@@ -1995,12 +1995,36 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 	//#endregion
 	//#region src/model-menu-layers.js
 	var MODEL_MENU_RECOMMENDED_IDS = [
-		"gpt-6.1-sol",
-		"claude-opus-4-6-thinking",
-		"deepseek-v4-flash"
+		"claude-sonnet-5.5",
+		"gpt-6.2-sol",
+		"gemini-4-neon"
 	];
-	var MODEL_MENU_CURRENT_IDS = ["gpt-6-sol", "gpt-6-sol-plus"];
-	var MODEL_MENU_OLDER_IDS = [];
+	var MODEL_MENU_CURRENT_IDS = [];
+	var MODEL_MENU_OLDER_IDS = [
+		"gpt-6-sol",
+		"gpt-6-sol-plus",
+		"gpt-6-sol-key",
+		"claude-opus-4-6",
+		"claude-opus-4-6-thinking",
+		"deepseek-v4-pro-0813",
+		"deepseek-v4-flash-0731"
+	];
+	var MODEL_MENU_OLDER_ID_PREFIXES = [
+		"qwen3-coder",
+		"qwen3.7-",
+		"gpt-6.1-",
+		"gemini-3.1-",
+		"gemini-3.6-",
+		"gemini-3.7-"
+	];
+	function matchesIdPrefix(id, prefixes) {
+		const s = String(id || "");
+		for (const p of prefixes) {
+			if (!p) continue;
+			if (s.startsWith(p) || s === p.replace(/-$/, "")) return true;
+		}
+		return false;
+	}
 	var LINE_QUALIFIER_WORDS = new Set([
 		"thinking",
 		"high",
@@ -2081,7 +2105,7 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 		if (major !== latestMajor) return major < latestMajor;
 		return (latest[1] || 0) - (version[1] || 0) >= 2;
 	}
-	function classifyModelMenuLayers(models, recommendedIds = MODEL_MENU_RECOMMENDED_IDS, { currentIds = MODEL_MENU_CURRENT_IDS, olderIds = MODEL_MENU_OLDER_IDS } = {}) {
+	function classifyModelMenuLayers(models, recommendedIds = MODEL_MENU_RECOMMENDED_IDS, { currentIds = MODEL_MENU_CURRENT_IDS, olderIds = MODEL_MENU_OLDER_IDS, olderPrefixes = MODEL_MENU_OLDER_ID_PREFIXES } = {}) {
 		const list = Array.isArray(models) ? models : [];
 		const byId = new Map(list.map((m) => [m.id, m]));
 		const recommended = recommendedIds.map((id) => byId.get(id)).filter(Boolean);
@@ -2102,8 +2126,8 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 			if (major > (latestMajorByFamily.get(info.family) || 0)) latestMajorByFamily.set(info.family, major);
 		}
 		const isOlder = (m) => {
+			if (pinnedOlder.has(m.id) || matchesIdPrefix(m.id, olderPrefixes)) return true;
 			if (pinnedCurrent.has(m.id)) return false;
-			if (pinnedOlder.has(m.id)) return true;
 			const info = parsed.get(m.id);
 			if (!info || !info.version) return false;
 			const latest = latestByLine.get(`${info.family}\u0000${info.line}`);

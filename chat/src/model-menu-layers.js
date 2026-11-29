@@ -13,26 +13,52 @@
 //     只差一个小版本（GPT 6 Sol / 6.1 Sol、Gemini 3.7 / 3.8 Flash、DeepSeek V4 / V4.1 Flash）
 //     是同时在售的两代主力，不算过时 —— 运营方 2026-10-21 明确：GPT 6 Sol 不是过时模型。
 //   • 没有线名的「裸名」模型（GPT-5.5、GLM-4-9B）只要同家族已有更高大版本，也算较早；
-//   • MODEL_MENU_CURRENT_IDS / MODEL_MENU_OLDER_IDS 两张表可人工钉死，优先于自动判定；
+//   • MODEL_MENU_CURRENT_IDS / MODEL_MENU_OLDER_IDS / MODEL_MENU_OLDER_ID_PREFIXES 可人工钉死，
+//     优先于自动判定（同时命中时「较早」钉死胜出 —— 运营下线一条线时不用再去另一张表摘）；
 //   • 其余 = 其他模型。
 // 纯函数、无 DOM 依赖，由 model-menu-layers.test.js 锁行为。
 
+// 2026-11-29 运营方指定：推荐 = Claude Sonnet 5.5 / GPT 6.2 Sol / Gemini 4 Neon。
 export const MODEL_MENU_RECOMMENDED_IDS = [
-  "gpt-6.1-sol",
-  "claude-opus-4-6-thinking",
-  "deepseek-v4-flash",
+  "claude-sonnet-5.5",
+  "gpt-6.2-sol",
+  "gemini-4-neon",
 ];
 
 // 人工钉死「不算过时」：自动规则判错时在这里加（填 catalog id）。
-export const MODEL_MENU_CURRENT_IDS = [
-  // GPT 6 Sol 一家（标准 / Plus）与 6.1 Sol 并行在售，见 模型运维总纲 §3.10 / §3.12。
-  // 2026-11-14: gpt-6-sol-xhigh 随 XHigh 普惠分组整体下架，移出本钉死表。
-  "gpt-6-sol",
-  "gpt-6-sol-plus",
-];
+// 2026-11-29: gpt-6-sol / gpt-6-sol-plus 已由运营方改判为较早的模型，移出本表。
+export const MODEL_MENU_CURRENT_IDS = [];
 
 // 人工钉死「较早」：自动规则看不出来、但运营上已是上一代的模型。
-export const MODEL_MENU_OLDER_IDS = [];
+// 2026-11-29 运营方指定一批（单条 id）；「全系」走下面的前缀表。
+export const MODEL_MENU_OLDER_IDS = [
+  "gpt-6-sol",
+  "gpt-6-sol-plus",
+  "gpt-6-sol-key",
+  "claude-opus-4-6",
+  "claude-opus-4-6-thinking",
+  "deepseek-v4-pro-0813",
+  "deepseek-v4-flash-0731",
+];
+
+// 人工钉死「较早」的整条系列：id 以这些前缀开头（或去掉末尾「-」后完全相等）即算。
+export const MODEL_MENU_OLDER_ID_PREFIXES = [
+  "qwen3-coder", // Qwen 3 Coder
+  "qwen3.7-", // Qwen 3.7 全系
+  "gpt-6.1-", // GPT 6.1 全系（Sol / Sol 官key / Terra 官key …）
+  "gemini-3.1-", // Gemini 3.1
+  "gemini-3.6-", // Gemini 3.6
+  "gemini-3.7-", // Gemini 3.7
+];
+
+function matchesIdPrefix(id, prefixes) {
+  const s = String(id || "");
+  for (const p of prefixes) {
+    if (!p) continue;
+    if (s.startsWith(p) || s === p.replace(/-$/, "")) return true;
+  }
+  return false;
+}
 
 // 线名里不算「产品线」的修饰词：同一条线的思考档 / 推理强度档 / 发布形态 / 渠道分组。
 const LINE_QUALIFIER_WORDS = new Set([
@@ -127,7 +153,11 @@ export function isOlderThan(version, latest) {
 export function classifyModelMenuLayers(
   models,
   recommendedIds = MODEL_MENU_RECOMMENDED_IDS,
-  { currentIds = MODEL_MENU_CURRENT_IDS, olderIds = MODEL_MENU_OLDER_IDS } = {},
+  {
+    currentIds = MODEL_MENU_CURRENT_IDS,
+    olderIds = MODEL_MENU_OLDER_IDS,
+    olderPrefixes = MODEL_MENU_OLDER_ID_PREFIXES,
+  } = {},
 ) {
   const list = Array.isArray(models) ? models : [];
   const byId = new Map(list.map((m) => [m.id, m]));
@@ -152,8 +182,8 @@ export function classifyModelMenuLayers(
   }
 
   const isOlder = (m) => {
+    if (pinnedOlder.has(m.id) || matchesIdPrefix(m.id, olderPrefixes)) return true;
     if (pinnedCurrent.has(m.id)) return false;
-    if (pinnedOlder.has(m.id)) return true;
     const info = parsed.get(m.id);
     if (!info || !info.version) return false;
     const latest = latestByLine.get(`${info.family}\u0000${info.line}`);

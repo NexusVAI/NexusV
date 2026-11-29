@@ -60,12 +60,12 @@ describe("classifyModelMenuLayers", () => {
       { id: "qwen3.7-max", displayName: "Qwen 3.7 Max" },
       { id: "qwen3.8-max", displayName: "Qwen 3.8 Max" },
     ];
-    const r = classifyModelMenuLayers(models, [], { currentIds: [], olderIds: [] });
+    const r = classifyModelMenuLayers(models, [], { currentIds: [], olderIds: [], olderPrefixes: [] });
     expect(ids(r.other)).toEqual(["qwen3.7-max", "qwen3.8-max"]);
     expect(ids(r.older)).toEqual(["qwen3.6-max"]);
   });
 
-  it("GPT 6 Sol stays current next to 6.1 Sol; GPT 5.6 Sol is older", () => {
+  it("GPT 6 Sol stays current next to 6.1 Sol when not pinned; GPT 5.6 Sol is older", () => {
     const models = [
       { id: "gpt-6.1-sol", displayName: "GPT-6.1 Sol" },
       { id: "gpt-6-sol", displayName: "GPT-6 Sol" },
@@ -73,7 +73,7 @@ describe("classifyModelMenuLayers", () => {
       { id: "gpt-5.6-sol", displayName: "GPT-5.6 Sol" },
       { id: "pro-gpt-5.6-sol", displayName: "GPT-5.6 Sol Pro" },
     ];
-    const r = classifyModelMenuLayers(models, ["gpt-6.1-sol"]);
+    const r = classifyModelMenuLayers(models, ["gpt-6.1-sol"], { currentIds: [], olderIds: [], olderPrefixes: [] });
     expect(ids(r.recommended)).toEqual(["gpt-6.1-sol"]);
     expect(ids(r.other)).toEqual(["gpt-6-sol", "gpt-6-sol-plus"]);
     expect(ids(r.older)).toEqual(["gpt-5.6-sol", "pro-gpt-5.6-sol"]);
@@ -86,7 +86,11 @@ describe("classifyModelMenuLayers", () => {
       { id: "deepseek-v4-flash-0731", displayName: "DeepSeek V4 Flash 0731" },
       { id: "gpt-6.1-sol", displayName: "GPT 6.1 Sol" },
     ];
-    const r = classifyModelMenuLayers(models, ["gpt-6.1-sol", "claude-opus-4-6-thinking", "deepseek-v4-flash"]);
+    const r = classifyModelMenuLayers(
+      models,
+      ["gpt-6.1-sol", "claude-opus-4-6-thinking", "deepseek-v4-flash"],
+      { currentIds: [], olderIds: [], olderPrefixes: [] },
+    );
     expect(ids(r.recommended)).toEqual(["gpt-6.1-sol", "deepseek-v4-flash"]);
     expect(ids(r.other)).toEqual(["deepseek-v4.1-flash", "deepseek-v4-flash-0731"]);
     expect(r.older).toEqual([]);
@@ -101,7 +105,7 @@ describe("classifyModelMenuLayers", () => {
       { id: "gemini-3.1-flash-lite-preview", displayName: "Gemini 3.1 Flash Lite Thinking" },
       { id: "gemini-2.5-flash-lite", displayName: "Gemini 2.5 Flash Lite" },
     ];
-    const r = classifyModelMenuLayers(models, []);
+    const r = classifyModelMenuLayers(models, [], { currentIds: [], olderIds: [], olderPrefixes: [] });
     expect(ids(r.other)).toEqual([
       "gpt-6-astra",
       "gpt-6.1-sol",
@@ -136,6 +140,51 @@ describe("classifyModelMenuLayers", () => {
     const r = classifyModelMenuLayers(models, [], { currentIds: ["a-1"], olderIds: ["a-3x"] });
     expect(ids(r.other)).toEqual(["a-1", "a-3"]);
     expect(ids(r.older)).toEqual(["a-3x"]);
+  });
+
+  it("default config: 2026-11-29 recommended trio and operator-pinned older models", () => {
+    const models = [
+      { id: "gpt-6.2-sol", displayName: "GPT-6.2 Sol" },
+      { id: "gpt-6.2-astra", displayName: "GPT-6.2 Astra" },
+      { id: "gpt-6.1-sol", displayName: "GPT-6.1 Sol" },
+      { id: "gpt-6.1-sol-key", displayName: "GPT-6.1 Sol 官key" },
+      { id: "gpt-6.1-terra-key", displayName: "GPT-6.1 Terra 官key" },
+      { id: "gpt-6-sol", displayName: "GPT-6 Sol" },
+      { id: "gpt-6-sol-key", displayName: "GPT-6 Sol 官key" },
+      { id: "gpt-6-luna-key", displayName: "GPT-6 Luna 官key" },
+      { id: "claude-sonnet-5.5", displayName: "Claude Sonnet 5.5" },
+      { id: "claude-opus-4-6-thinking", displayName: "Claude Opus 4.6 Thinking" },
+      { id: "gemini-4-neon", displayName: "Gemini 4 Neon" },
+      { id: "gemini-3.1-flash-lite-preview", displayName: "Gemini 3.1 Flash Lite Thinking" },
+      { id: "gemini-3.6-flash", displayName: "Gemini 3.6 Flash" },
+      { id: "gemini-3.7-flash", displayName: "Gemini 3.7 Flash" },
+      { id: "qwen3-coder-next", displayName: "Qwen3 Coder Next" },
+      { id: "qwen3.7-max", displayName: "Qwen 3.7 Max" },
+      { id: "qwen3.7-plus-0823", displayName: "Qwen 3.7 Plus 0823" },
+      { id: "qwen3.8-flash", displayName: "Qwen3.8 Flash" },
+      { id: "deepseek-v4-pro-0813", displayName: "DeepSeek V4 Pro 0813" },
+      { id: "deepseek-v4-flash-0731", displayName: "DeepSeek V4 Flash 0731" },
+      { id: "deepseek-v4.1-flash", displayName: "DeepSeek V4.1 Flash" },
+    ];
+    const r = classifyModelMenuLayers(models);
+    expect(ids(r.recommended)).toEqual(["claude-sonnet-5.5", "gpt-6.2-sol", "gemini-4-neon"]);
+    expect(ids(r.other)).toEqual(["gpt-6.2-astra", "gpt-6-luna-key", "qwen3.8-flash", "deepseek-v4.1-flash"]);
+    expect(ids(r.older)).toEqual([
+      "gpt-6.1-sol",
+      "gpt-6.1-sol-key",
+      "gpt-6.1-terra-key",
+      "gpt-6-sol",
+      "gpt-6-sol-key",
+      "claude-opus-4-6-thinking",
+      "gemini-3.1-flash-lite-preview",
+      "gemini-3.6-flash",
+      "gemini-3.7-flash",
+      "qwen3-coder-next",
+      "qwen3.7-max",
+      "qwen3.7-plus-0823",
+      "deepseek-v4-pro-0813",
+      "deepseek-v4-flash-0731",
+    ]);
   });
 
   it("leaves models without a version in 其他", () => {

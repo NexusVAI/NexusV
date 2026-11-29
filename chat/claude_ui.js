@@ -705,6 +705,14 @@
         document.body.classList.remove('is-tier-loading');
         document.body.classList.remove('is-account-tier-loading');
         document.body.classList.toggle('is-account-tier-degraded', !!(sub && sub.degraded));
+        // 2026-11-29：设置 →「额度」入口只对有有效套餐的用户显示（claude_quota_pace.js 按 body.has-active-plan 显隐）。
+        var activePlan = !!getPlanV4(sub) || !!(sub && sub.billing_mode_chat !== 'plan_v4' && sub.tier === 'paid');
+        document.body.classList.toggle('has-active-plan', activePlan);
+        if (!activePlan) {
+            var quotaSec = document.querySelector('.claude-snav-target.active[data-snav-target="quota"]');
+            var overviewNav = quotaSec && document.querySelector('.claude-snav-item[data-snav="overview"]');
+            if (overviewNav) overviewNav.click();
+        }
         if (sub && sub.tier === 'paid') {
             document.body.classList.add('is-paid-tier');
             updateBillingCopy(sub);

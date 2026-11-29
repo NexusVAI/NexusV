@@ -1789,29 +1789,12 @@
                                         </div>
                                     </div>
                                 </div>
-                                <!-- 额度 section：当前套餐档位 + 剩余套餐额度（claude_ui.js updateQuotaSection 注入） -->
+                                <!-- 额度 section（2026-11-29 重做，版式照 Claude 设置页 Usage）：
+                                     趣味速度文案 + 本月额度 / 本期时间两条 + API 额度卡片。claude_quota_pace.js 注入；
+                                     #claudeQuotaPlanName 由它生成（claude_ui.js updateQuotaSection / 免费计划块仍会写它）。 -->
                                 <div class="claude-settings-section claude-snav-target" data-snav-target="quota">
-                                    <h2 class="claude-settings-h2">套餐额度</h2>
-                                    <div class="claude-form-row">
-                                        <span class="claude-form-label">当前档位</span>
-                                        <div class="claude-form-control">
-                                            <span class="claude-form-label-strong" id="claudeQuotaPlanName">加载中…</span>
-                                        </div>
-                                    </div>
-                                    <div class="claude-form-row" data-quota-plan-row>
-                                        <span class="claude-form-label">已用额度</span>
-                                        <div class="claude-form-control">
-                                            <span class="claude-form-label-strong" id="claudeQuotaRemaining" style="font-size:18px">¥—</span>
-                                        </div>
-                                    </div>
-                                    <div class="claude-form-row" data-quota-plan-row>
-                                        <div class="claude-form-stacked" style="width:100%">
-                                            <div style="height:8px;border-radius:999px;background:var(--border-default,rgba(128,128,128,.2));overflow:hidden">
-                                                <div id="claudeQuotaBar" style="height:100%;width:0%;border-radius:999px;background:var(--accent,#c96442);transition:width .3s"></div>
-                                            </div>
-                                            <span class="claude-form-help" id="claudeQuotaMeta">正在加载套餐状态…</span>
-                                        </div>
-                                    </div>
+                                    <h2 class="claude-settings-h2">额度</h2>
+                                    <div id="claudeQuotaPace" class="claude-quota-pace"></div>
                                     <!-- 2026-10-25 免费计划（24h 滚动窗积分）+ Bot 云电脑积分：claude_ui.js CancriFreePlanUI 注入；付费用户整块隐藏 -->
                                     <div class="claude-form-row claude-freeplan-row" id="claudeFreePlanRow" hidden>
                                         <div class="claude-form-stacked" style="width:100%">
@@ -1830,11 +1813,6 @@
                                                 <span class="claude-tier-chip is-free">限时试用</span>
                                             </div>
                                             <div id="claudeBotQuotaRows"></div>
-                                        </div>
-                                    </div>
-                                    <div class="claude-form-row">
-                                        <div class="claude-form-control">
-                                            <a class="claude-secondary-btn" href="./pricing.html" style="text-decoration:none">管理套餐</a>
                                         </div>
                                     </div>
                                 </div>
@@ -2828,13 +2806,15 @@
         <script defer src="./adejia_promo_card.js?v=20260719-moon-day"></script>
         <script defer src="./model_launch_modal.js?v=20260809-f5lm2"></script>
         <script defer src="./glm52_fp8_launch_modal.js?v=20260814-ext0820"></script>
-        <script defer src="./cancri_chat.js?v=20261128-tier-limits"></script>
+        <script defer src="./cancri_chat.js?v=20261129-menu-rec"></script>
         <script type="module" src="./js/main.js?v=20260917-sb-blur"></script>
         <script defer src="./cancri_announcement.js?v=20260811-ann-expand"></script>
         <script defer src="./cancri_arena.js?v=arena-module-0504"></script>
         <!-- Claude 1:1 复刻交互层（5 pill 注入 prompt / 搜索弹窗 / 自定义打开设置 / 文物 toast 等） -->
         <script defer src="./celebrate_invite_capture.js?v=20261031-invitee"></script>
-        <script defer src="./claude_ui.js?v=20261031-invitee"></script>
+        <script defer src="./claude_ui.js?v=20261129-quota-gate"></script>
+        <!-- 2026-11-29 设置 → 额度页：每月额度速度文案 + 耗尽预测 + API 额度；无套餐不显示入口 -->
+        <script defer src="./claude_quota_pace.js?v=20261129-pace2"></script>
         <!-- 2026-06-25：钱包余额预警 ribbon + 升级弹窗。此前漏挂载+部署白名单文件名写错，
              导致 window.CancriUpgradeQuotaUI 永远 undefined、聊天页低余额警报从不显示。 -->
         <script defer src="./claude_upgrade_quota_ui.js?v=20261031-dl340"></script>
