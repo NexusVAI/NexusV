@@ -551,6 +551,22 @@
 .cnc-log-status[data-ok="1"] { background: color-mix(in srgb, #30a46c 16%, transparent); color: #30a46c; }
 .cnc-log-status[data-ok="0"] { background: color-mix(in srgb, #e5484d 16%, transparent); color: #e5484d; }
 
+/* ── 导出账单进度提示（左下角账号菜单触发）── */
+.cnc-export-toast {
+  position: fixed; left: 50%; bottom: 28px; z-index: 99999; transform: translateX(-50%);
+  max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 999px;
+  background: var(--color-background-primary-solid, #0d0d0d); color: var(--color-text-primary-solid, #fff);
+  font-family: var(--font-main); font-size: 13px; font-variant-numeric: tabular-nums;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cnc-export-toast[data-kind="busy"]::before {
+  content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; vertical-align: -1px;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+  animation: cnc-export-spin 0.8s linear infinite;
+}
+.cnc-export-toast[data-kind="err"] { background: #b42318; color: #fff; }
+@keyframes cnc-export-spin { to { transform: rotate(360deg); } }
+
 /* ── 日志页「今日概览」页签 ───────────────────────────────── */
 .cnc-today { padding: 20px 24px 32px; font-family: var(--font-main); color: var(--text-color); }
 .cnc-today-grid { display: flex; flex-direction: column; gap: 16px; max-width: 900px; }

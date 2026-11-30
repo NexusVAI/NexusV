@@ -570,7 +570,7 @@
     if (document.querySelector('link[href*="console.css"]')) return;
     var l = document.createElement("link");
     l.rel = "stylesheet";
-    l.href = "/chat/api/console.css?v=20261120";
+    l.href = "/chat/api/console.css?v=20261130-export";
     document.head.appendChild(l);
   }
 
@@ -814,6 +814,8 @@
       // 整条删除（重置卡系统下线，billing.html#reset 已不存在）。
       // 2026-10-30：邀请改为只记录人数、奖励人工发放，不再自动送额度。
       { label: "邀请好友", sub: "查看邀请链接与人数", act: function () { window.location.href = CHAT_SETTINGS_URL + "&pane=invite"; } },
+      // 2026-11-30：导出当前登录账号的账单（Excel）。账号以点击时的会话为准，见 console-export.js。
+      { label: "导出账单", sub: "请求、扣费、流水 · Excel", act: function () { startExport(anchor); } },
       { label: "退出登录", sub: "", act: function () { doSignOut(); } },
     ];
     var m = el("div");
@@ -871,6 +873,53 @@
       }
     } catch (e) { /* 落到兜底：至少把人送回首页 */ }
     done();
+  }
+
+  // ── 导出账单 ──
+  var EXPORT_SRC = "/chat/api/console-export.js?v=20261130-export";
+  var exportLoad = null;
+  function loadExporter() {
+    if (window.CancriConsoleExport) return Promise.resolve();
+    if (exportLoad) return exportLoad;
+    exportLoad = new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      s.src = EXPORT_SRC;
+      s.onload = function () { resolve(); };
+      s.onerror = function () { exportLoad = null; reject(new Error("导出组件加载失败，请刷新重试。")); };
+      document.head.appendChild(s);
+    });
+    return exportLoad;
+  }
+
+  var exportToast = null;
+  function showExportToast(text, kind) {
+    if (!exportToast) {
+      exportToast = el("div", "cnc-export-toast");
+      exportToast.setAttribute("role", "status");
+      exportToast.setAttribute("aria-live", "polite");
+      document.body.appendChild(exportToast);
+    }
+    exportToast.textContent = text;
+    exportToast.dataset.kind = kind || "busy";
+    clearTimeout(exportToast.__t);
+    if (kind === "ok" || kind === "err") {
+      exportToast.__t = setTimeout(function () { if (exportToast) { exportToast.remove(); exportToast = null; } }, kind === "err" ? 6000 : 3000);
+    }
+  }
+
+  var exporting = false;
+  function startExport() {
+    if (exporting) return;
+    exporting = true;
+    showExportToast("正在准备导出…");
+    loadExporter()
+      .then(function () { return window.CancriConsoleExport.run(function (msg) { showExportToast(msg); }); })
+      .then(function (r) { showExportToast("已导出 " + r.usage + " 条请求、" + r.ledger + " 条流水", "ok"); })
+      .catch(function (e) {
+        if (e && e.code === "not_logged_in" && window.PlatformAuth) { window.PlatformAuth.redirectToLogin(); return; }
+        showExportToast((e && e.message) || "导出失败，请稍后重试。", "err");
+      })
+      .then(function () { exporting = false; });
   }
 
   function flashChipHint(anchor, text) {
