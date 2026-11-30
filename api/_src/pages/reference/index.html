@@ -91,7 +91,7 @@ const client = new Anthropic({
 <tr><td>输出上限</td><td>没有设置 <code>max_tokens</code>、<code>max_completion_tokens</code> 或 <code>max_output_tokens</code> 时，网关按模型目录补上 <code>max_tokens</code>，取值与 <code>GET /v1/models</code> 中的 <code>max_output_tokens</code> 相同。</td></tr>
 <tr><td>字段转发</td><td>Chat Completions 原样转发参考页未列出的字段。Responses 与 Messages 会先转换成 Chat Completions，只转发参考页列出的字段，其余字段被忽略。</td></tr>
 <tr><td>ID</td><td>响应 ID 由 NexusVAI 生成（<code>chatcmpl-</code>、<code>resp_</code>、<code>msg_</code> 前缀）。工具调用 ID 改写为 <code>call_cx</code> 或 <code>toolu_cx</code> 开头，同一个调用在流式与非流式响应中、以及你在下一轮回传时保持一致。</td></tr>
-<tr><td><code>usage</code></td><td>只返回 token 数量（Chat Completions 另含 <code>completion_tokens_details.reasoning_tokens</code>），不返回缓存命中明细。缓存折扣已计入扣费，可在 <code>GET /v1/balance</code> 的 <code>cost</code> 中核对。</td></tr>
+<tr><td><code>usage</code></td><td>返回 token 数量与缓存命中数：Chat Completions 的 <code>prompt_tokens_details.cached_tokens</code>（另含 <code>completion_tokens_details.reasoning_tokens</code>）、Messages 的 <code>cache_read_input_tokens</code> / <code>cache_creation_input_tokens</code>、Responses 的 <code>input_tokens_details.cached_tokens</code>。缓存折扣已计入扣费，可在 <code>GET /v1/balance</code> 的 <code>cost</code> 中核对。</td></tr>
 <tr><td>超时</td><td>网关等待模型开始响应最多 180 秒，超时返回 <code>504</code>。流式响应开始输出后不再受这个限制。</td></tr>
 </tbody>
 </table>

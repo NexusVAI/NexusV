@@ -40,8 +40,8 @@ js: /api/assets/reference.js
 <div class="stldocs-property-description _description_mjoyi_68"><p>你的 API 密钥 <code>cancri_sk_…</code>。也可以改用 <code>Authorization: Bearer cancri_sk_…</code>（Anthropic SDK 的 <code>authToken</code> 或 Claude Code 的 <code>ANTHROPIC_AUTH_TOKEN</code>）。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="header-anthropic-version">
-<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">anthropic-version</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span><span class="ref-flag" data-flag="optional">可选</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>可以照常发送（例如 <code>2023-06-01</code>），网关不校验它的取值。<code>anthropic-beta</code> 同样不会改变网关行为。</p></div>
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">anthropic-version</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span><span class="ref-flag" data-flag="required">必填</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>例如 <code>2023-06-01</code>。缺少时返回 <code>400</code>；网关不校验取值。Anthropic SDK 与 Claude Code 会自动发送。<code>anthropic-beta</code> 不会改变网关行为。</p></div>
 </div></div>
 </div></div>
 </div>
@@ -203,7 +203,7 @@ js: /api/assets/reference.js
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-usage">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">usage</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">object</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p><code>input_tokens</code> 与 <code>output_tokens</code>。不返回 <code>cache_read_input_tokens</code> 等缓存字段；缓存折扣已计入扣费。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p><code>input_tokens</code>（不含缓存的输入）、<code>cache_creation_input_tokens</code>（写入缓存）、<code>cache_read_input_tokens</code>（命中缓存）与 <code>output_tokens</code>，与官方口径一致：三项输入相加是本次完整输入。缓存折扣已计入扣费。</p></div>
 </div></div>
 </div></div>
 </div>

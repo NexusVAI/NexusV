@@ -61,10 +61,10 @@ for (const block of message.content) {
   ],
   "stop_reason": "end_turn",
   "stop_sequence": null,
-  "usage": { "input_tokens": 28, "output_tokens": 19 }
+  "usage": { "input_tokens": 28, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0, "output_tokens": 19 }
 }</pre>
 <p><code>stop_reason</code> 的取值：<code>end_turn</code>（正常结束）、<code>max_tokens</code>（达到输出上限）、<code>tool_use</code>（模型要调用工具）。</p>
-<p>密钥可以放在 <code>x-api-key</code> 或 <code>Authorization: Bearer</code> 请求头中。<code>anthropic-version</code> 由 SDK 自动发送；网关不校验它的值。</p>
+<p>密钥可以放在 <code>x-api-key</code> 或 <code>Authorization: Bearer</code> 请求头中。<code>anthropic-version</code> 请求头必须带（SDK 会自动发送，取值不限），缺少时返回 <code>400</code>。与官方协议一致，<code>max_tokens</code> 超过 128000，或带了 <code>logprobs</code>、<code>n</code>、<code>response_format</code> 等 OpenAI 专属参数时也返回 <code>400</code>。每个响应都带 <code>request-id</code> 头，联系支持时请附上。</p>
 
 <h2 id="multi-turn">系统提示与多轮对话</h2>
 <p><code>system</code> 可以是字符串，也可以是 text 块数组。多轮对话时，把之前的 <code>user</code> 与 <code>assistant</code> 消息按顺序放进 <code>messages</code>：</p>

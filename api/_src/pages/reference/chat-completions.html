@@ -265,7 +265,7 @@ js: /api/assets/reference.js
 <details class="stldocs-expander _disclosure_mjoyi_138">
 <summary class="stldocs-expander-summary _summary_mjoyi_12"><span class="stldocs-expander-summary-icon _icon_mjoyi_143" aria-hidden="true"></span><div class="stldocs-expander-summary-content _summaryContent_mjoyi_12"><div class="stldocs-property-info _info_mjoyi_16" id="returns-usage">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">usage</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">object</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>本次请求的 token 用量。不返回缓存命中明细（<code>prompt_tokens_details</code>）；缓存折扣已计入扣费，可在 <a href="/api/reference/balance/">GET /v1/balance</a> 的 <code>cost</code> 中核对。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>本次请求的 token 用量。<code>prompt_tokens_details.cached_tokens</code> 是命中缓存的输入 token 数（包含在 <code>prompt_tokens</code> 里），有缓存写入时另带 <code>cached_creation_tokens</code>。缓存折扣已计入扣费，可在 <a href="/api/reference/balance/">GET /v1/balance</a> 的 <code>cost</code> 中核对。</p></div>
 </div></div></summary>
 <div class="stldocs-expander-content _disclosureContent_mjoyi_189"><div class="stldocs-property-children _children_mjoyi_192"><div class="stldocs-properties _properties_mjoyi_119">
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-usage-prompt_tokens">

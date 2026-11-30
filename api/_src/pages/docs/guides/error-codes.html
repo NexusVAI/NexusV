@@ -22,7 +22,7 @@ description: 错误响应使用标准 HTTP 状态码，error.code 给出具体�
     "code": "insufficient_balance"
   }
 }</pre>
-<callout type="warning"><p><code>/v1/messages</code> 上，鉴权、请求体大小、参数校验和密钥级限制这些在路由前完成的检查，返回的是 OpenAI 格式（没有外层的 <code>"type": "error"</code>）。<code>404</code> 模型不存在时返回 Anthropic 格式，但只有 <code>error.type</code>（<code>not_found_error</code>），没有 <code>error.code</code>。自己解析错误时，两种格式都要兼容：先读 <code>error.code</code>，没有时再读 <code>error.type</code>。</p></callout>
+<callout type="warning"><p><code>/v1/messages</code> 上，鉴权、请求体大小、参数校验和密钥级限制这些在路由前完成的检查，返回的是 OpenAI 格式（没有外层的 <code>"type": "error"</code>）。<code>404</code> 模型不存在时返回 Anthropic 格式，但只有 <code>error.type</code>（<code>not_found_error</code>），没有 <code>error.code</code>。缺少 <code>anthropic-version</code> 头、<code>max_tokens</code> 超过 128000、带了 OpenAI 专属参数时，返回 Anthropic 格式的 <code>400 invalid_request_error</code>，同样没有 <code>error.code</code>。自己解析错误时，两种格式都要兼容：先读 <code>error.code</code>，没有时再读 <code>error.type</code>。</p></callout>
 
 <h2 id="error-codes">错误码列表</h2>
 
