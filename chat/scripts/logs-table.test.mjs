@@ -121,6 +121,34 @@ test("upstream text is escaped in both visible cells and attributes", () => {
   assert.match(html, /&quot;&lt;script/);
 });
 
+test("sortable headers: each metric is its own button; the active one carries direction", () => {
+  const html = render({}, { sort: { key: "cost", dir: "asc" } });
+  for (const key of ["time", "cached", "hit", "input", "output", "ttft", "latency", "cost", "speed"]) {
+    assert.ok(html.includes(`data-sort-key="${key}"`), `missing sort key ${key}`);
+  }
+  assert.match(html, /data-sort-key="cost" data-dir="asc" aria-sort="ascending">成本<span class="cnc-log-sort__arrow" aria-hidden="true">↑</);
+  assert.equal((html.match(/data-dir=/g) || []).length, 1);
+  assert.doesNotMatch(html, /cnc-log-table-note/);
+});
+
+test("metrics() is the single source for table, sorting and summary", () => {
+  const m = context.CancriLogsTable.metrics(row);
+  assert.equal(m.input, 6743);
+  assert.equal(m.output, 941);
+  assert.equal(m.cached, 5248);
+  assert.equal(m.cost, 35218);
+  assert.equal(m.latency, 8140);
+  assert.equal(m.ttft, 820);
+  assert.equal(Math.round(m.hit * 10) / 10, 77.8);
+  assert.equal(Math.round(m.speed * 10) / 10, 128.6);
+  assert.equal(m.time, Date.parse("2026-11-08T14:42:34Z"));
+  const empty = context.CancriLogsTable.metrics({ tokens_cached: null, charged_micro: null, latency_ms: null });
+  assert.equal(empty.cached, null);
+  assert.equal(empty.cost, null);
+  assert.equal(empty.hit, null);
+  assert.equal(empty.speed, null);
+});
+
 test("English table uses the same data contract", () => {
   const html = render({}, { lang: "en" });
   assert.match(html, /Cache hit/);

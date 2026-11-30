@@ -273,6 +273,7 @@
 
   // ── API 额度（钱包）──
   function renderWallet(data) {
+    renderSpent(data);
     var wallet = data && data.wallet;
     var balEl = $("billing-balance");
     var metaEl = $("billing-meta");
@@ -288,6 +289,15 @@
         metaEl.textContent = "余额加载失败，请刷新重试。";
       }
     }
+  }
+
+  // 2026-11-30：总消耗额 = 钱包流水净消耗（预扣 − 结算回补 − 退款），口径见网关 wallet-ledger-view.ts。
+  function renderSpent(data) {
+    var el = $("billing-spent");
+    if (!el) return;
+    var ledger = data && data.ledger;
+    var micro = ledger ? Number(ledger.spent_micro) : NaN;
+    el.textContent = Number.isFinite(micro) ? fmtCny(micro / 1000000) : "¥ --";
   }
 
   // ── 套餐 ──
@@ -322,6 +332,7 @@
   function renderBills(data) {
     var orders = (data && data.orders) || [];
     var cards = (data && data.card_redemptions) || [];
+    var adjustments = (data && data.ledger && data.ledger.admin_adjustments) || [];
     var metaEl = $("bills-meta");
     var wrapEl = $("bills-table-wrap");
     if (!wrapEl) return;
@@ -359,6 +370,22 @@
         note: c.trade_no ? "发卡单号 " + esc(c.trade_no) : "—",
       });
     });
+    // 2026-11-30：管理员在后台给钱包加 / 减的额度。网关只下发时间与金额（不含操作人）。
+    adjustments.forEach(function (a) {
+      var micro = Number(a.delta_micro);
+      if (!isFinite(micro) || micro === 0) return;
+      var plus = micro > 0;
+      items.push({
+        at: a.at,
+        date: fmtDate(a.at),
+        kind: "API 额度",
+        spec: "管理员调整",
+        amountHtml: (plus ? "" : "-") + fmtCny(Math.abs(micro) / 1000000),
+        status: plus ? "activated" : "deducted",
+        statusLabel: plus ? "已到账" : "已扣减",
+        note: "管理员调整 有疑问请右下角进社群咨询",
+      });
+    });
 
     if (!items.length) {
       if (metaEl) metaEl.textContent = "暂无账单记录。";
@@ -369,8 +396,11 @@
       return new Date(b.at || 0).getTime() - new Date(a.at || 0).getTime();
     });
     if (metaEl) {
+      var parts = [];
+      if (cards.length) parts.push(cards.length + " 笔卡密兑换");
+      if (adjustments.length) parts.push(adjustments.length + " 笔管理员调整");
       metaEl.textContent = "共 " + items.length + " 条记录"
-        + (cards.length ? "（含 " + cards.length + " 笔卡密兑换）" : "");
+        + (parts.length ? "（含 " + parts.join("、") + "）" : "");
     }
     var rows = items.map(function (it) {
       return "<tr><td>" + esc(it.date) + "</td><td>" + esc(it.kind) + "</td><td>" + esc(it.spec) +

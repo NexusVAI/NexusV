@@ -165,6 +165,11 @@
 .bills-status[data-s="approved"]{background:var(--blue-a50,#e5f3ff);color:var(--blue-600,#004f99)}
 .bills-status[data-s="pending"]{background:var(--yellow-a50,#fff6d9);color:var(--yellow-700,#916f00)}
 .bills-status[data-s="rejected"]{background:var(--red-a50,#ffd9d9);color:var(--red-600,#ba2623)}
+.bills-status[data-s="deducted"]{background:rgba(128,128,128,.14);color:var(--color-text-secondary)}
+.bp-stats{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px 0}
+.bp-stats>div:first-child{padding-right:56px}
+.bp-stat-spent{padding-left:56px;border-left:1px solid var(--color-border-primary-surface,rgba(128,128,128,.25))}
+@media (max-width:640px){.bp-stats>div:first-child{padding-right:0;width:100%}.bp-stat-spent{border-left:0;padding-left:0}}
 #convert-card{border:1px solid var(--color-border,#e5e5e2);border-radius:12px;padding:16px 18px;background:var(--color-background-primary-soft,rgba(128,128,128,.06));color:var(--color-text)}
 #convert-card .convert-title{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
 #convert-card .convert-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--red-a50,#ffd9d9);color:var(--red-600,#ba2623)}
@@ -228,10 +233,16 @@ html.dark .redeem-promo__title,[data-theme="dark"] .redeem-promo__title{color:#f
 <div class="billing-section billing-plan">
 <h3>按量付费</h3>
 <div class="flex flex-col gap-4">
+<div class="bp-stats">
 <div>
 <span class="zxtJj inline-flex items-center gap-1" data-state="closed" tabindex="0"><span class="_8xsgM">API 额度余额</span><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" class="shrink-0"><path d="M13 12a1 1 0 1 0-2 0v4a1 1 0 1 0 2 0v-4Zm-1-2.5A1.25 1.25 0 1 0 12 7a1.25 1.25 0 0 0 0 2.5Z"></path><path fill-rule="evenodd" d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2ZM4 12a8 8 0 1 1 16 0 8 8 0 0 1-16 0Z" clip-rule="evenodd"></path></svg></span>
 <div class="guPvt" id="billing-balance">¥ --</div>
 <div id="billing-meta" style="margin-top:6px;font-size:13px;color:var(--color-text-secondary)">加载中…</div>
+</div>
+<div class="bp-stat-spent">
+<span class="zxtJj inline-flex items-center gap-1"><span class="_8xsgM">总消耗额</span></span>
+<div class="guPvt" id="billing-spent">¥ --</div>
+</div>
 </div>
 <div class="flex flex-row gap-2">
 <a href="https://wzyp.cn/shop/2ZSEX6O0" target="_blank" rel="noopener" class="lkCln" data-color="primary" data-variant="solid" data-size="md"><span class="NBPKZ">充值</span></a>
@@ -298,10 +309,10 @@ html.dark .redeem-promo__title,[data-theme="dark"] .redeem-promo__title{color:#f
 <script src="/chat/cancri_config.js?v=20260625-console"></script>
 <script src="/chat/api/platform-auth.js?v=20261117-loginreturn"></script>
 <link rel="stylesheet" href="/chat/api/console-metrics.css?v=20261120" />
-<script src="/chat/api/oai-console-data.js?v=20261120"></script>
+<script src="/chat/api/oai-console-data.js?v=20261130-sum"></script>
 <link rel="stylesheet" href="/chat/api/oai-community.css?v=20261030-mount" />
 <div data-community-mount data-asset-base="/chat/assets/community/"></div>
 <script src="/chat/api/oai-community.js?v=20261030-mount" defer></script>
-<script src="/chat/api/oai-billing.js?v=20260927-bonus-daily"></script>
+<script src="/chat/api/oai-billing.js?v=20261130-ledger"></script>
 
 </body></html>

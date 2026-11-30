@@ -191,8 +191,17 @@
       tdCalls: "Requests",
       tdTokens: "Tokens",
       tdFailed: "Failed",
-      tdSpendNote:
-        "Per-request spend in ¥ is not available yet: the request log table stores no amount, and the wallet ledger is admin-only.",
+      tdSpent: "Spent today",
+      tdSpentTotal: "Total spent",
+      sumAllModels: "All models",
+      sumCalls: "Requests",
+      sumTokens: "Tokens",
+      sumCache: "Cache",
+      sumIn: "Input",
+      sumOut: "Output",
+      sumCost: "Spent",
+      sumHit: "Hit",
+      sumModel: "Model",
       tdOrderTime: "Time",
       tdOrderMethod: "Method",
       tdOrderStatus: "Status",
@@ -294,8 +303,17 @@
       tdCalls: "调用次数",
       tdTokens: "Token 合计",
       tdFailed: "失败次数",
-      tdSpendNote:
-        "单次调用花了多少钱暂时显示不了：调用记录表里不存金额，钱包流水目前只有管理员能查。",
+      tdSpent: "今日消耗",
+      tdSpentTotal: "总消耗额",
+      sumAllModels: "全部模型",
+      sumCalls: "调用",
+      sumTokens: "Token",
+      sumCache: "缓存",
+      sumIn: "输入",
+      sumOut: "输出",
+      sumCost: "消耗",
+      sumHit: "命中率",
+      sumModel: "模型",
       tdOrderTime: "时间",
       tdOrderMethod: "方式",
       tdOrderStatus: "状态",
@@ -1813,10 +1831,46 @@
     model: "", // "" = 全部
     tok: "off", // off | most | least
     tokN: 20,
-    sort: "new", // new | old | tokdesc | tokasc
   };
   var logsAll = [];
   var logFilter = Object.assign({ q: "" }, LOG_FILTER_DEFAULTS);
+  // 2026-11-30：排序只有一个入口 = 表头。点一下降序、再点升序、第三下回到默认（时间新→旧）。
+  // key 与 logs-table.js metrics() 的字段同名；未记录（null）的行无论升降都沉底。
+  var LOG_SORT_DEFAULT = { key: "time", dir: "desc" };
+  var logSort = Object.assign({}, LOG_SORT_DEFAULT);
+  var LOG_SORT_LABEL = {
+    zh: { time: "时间", cached: "缓存", hit: "命中率", input: "输入", output: "输出", ttft: "首字", latency: "耗时", cost: "成本", speed: "速度" },
+    en: { time: "Time", cached: "Cache", hit: "Hit", input: "Input", output: "Output", ttft: "TTFT", latency: "Duration", cost: "Cost", speed: "Speed" },
+  };
+
+  function logMetric(r) {
+    if (!r.__m) {
+      Object.defineProperty(r, "__m", {
+        value: window.CancriLogsTable && window.CancriLogsTable.metrics ? window.CancriLogsTable.metrics(r) : {},
+        enumerable: false,
+      });
+    }
+    return r.__m;
+  }
+
+  function compareLogs(a, b) {
+    var k = logSort.key;
+    var va = logMetric(a)[k];
+    var vb = logMetric(b)[k];
+    var na = va === null || va === undefined || !isFinite(va);
+    var nb = vb === null || vb === undefined || !isFinite(vb);
+    if (na || nb) return na && nb ? 0 : na ? 1 : -1;
+    var d = logSort.dir === "asc" ? va - vb : vb - va;
+    if (d) return d;
+    return (logMetric(b).time || 0) - (logMetric(a).time || 0);
+  }
+
+  function cycleLogSort(key) {
+    if (logSort.key !== key) logSort = { key: key, dir: "desc" };
+    else if (logSort.dir === "desc") logSort = { key: key, dir: "asc" };
+    else logSort = Object.assign({}, LOG_SORT_DEFAULT);
+    paintLogsList();
+  }
   var LOG_ROW_CAP = 300;
   // 与网关 handleSubmitPaymentOrder 的 method 白名单一一对应
   var METHOD_LABEL = { wechat: "微信", alipay: "支付宝", unspecified: "未指定" };
@@ -1868,13 +1922,159 @@
       });
       list = list.slice(0, Math.max(1, Math.floor(logFilter.tokN) || 1));
     }
-    var s = logFilter.sort;
-    return list.slice().sort(function (a, b) {
-      if (s === "tokdesc") return logTokens(b) - logTokens(a);
-      if (s === "tokasc") return logTokens(a) - logTokens(b);
-      var d = new Date(b.created_at || 0) - new Date(a.created_at || 0);
-      return s === "old" ? -d : d;
+    return list.slice().sort(compareLogs);
+  }
+
+  // ── 响应页汇总条：跟随当前筛选（不受 300 行展示上限影响）───────────────────────
+  function summarizeLogs(rows) {
+    var s = { calls: 0, input: 0, output: 0, cached: 0, hitBase: 0, cost: 0, costKnown: 0 };
+    rows.forEach(function (r) {
+      var m = logMetric(r);
+      s.calls += 1;
+      s.input += m.input || 0;
+      s.output += m.output || 0;
+      // 命中率只在「记录了缓存读取」的行上计算，与行内口径一致；未记录不是 0%。
+      if (m.cached !== null && m.input > 0 && m.cached <= m.input) {
+        s.cached += m.cached;
+        s.hitBase += m.input;
+      }
+      if (m.cost !== null) { s.cost += m.cost; s.costKnown += 1; }
     });
+    s.tokens = s.input + s.output;
+    s.hit = s.hitBase > 0 ? s.cached / s.hitBase * 100 : null;
+    return s;
+  }
+
+  function compactNum(n) {
+    var v = Number(n) || 0;
+    var a = Math.abs(v);
+    if (a >= 1e9) return (v / 1e9).toFixed(a >= 1e10 ? 1 : 2).replace(/\.0+$/, "") + "B";
+    if (a >= 1e6) return (v / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace(/\.0+$/, "") + "M";
+    if (a >= 1e4) return (v / 1e3).toFixed(1).replace(/\.0$/, "") + "k";
+    return v.toLocaleString("en-US");
+  }
+
+  function microMoney(micro) {
+    var v = (Number(micro) || 0) / 1e6;
+    return "¥" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: v > 0 && v < 1 ? 4 : 2 });
+  }
+
+  function hitTone(h) {
+    return h === null ? "none" : h > 70 ? "green" : h >= 30 ? "yellow" : "red";
+  }
+
+  /** 模型拆分：只看模型以外的筛选，这样选中某个模型后仍能看到其它模型、一键切换。 */
+  function modelBreakdown() {
+    var keep = logFilter.model;
+    logFilter.model = "";
+    var rows = filteredLogs();
+    logFilter.model = keep;
+    var by = {};
+    rows.forEach(function (r) {
+      var k = String(r.model || "—");
+      (by[k] = by[k] || []).push(r);
+    });
+    var total = summarizeLogs(rows);
+    var list = Object.keys(by).map(function (k) {
+      var s = summarizeLogs(by[k]);
+      s.model = k;
+      return s;
+    });
+    list.sort(function (a, b) { return b.cost - a.cost || b.tokens - a.tokens || b.calls - a.calls; });
+    return { total: total, list: list };
+  }
+
+  var sumPopEl = null;
+  function closeSumPop() {
+    if (!sumPopEl) return;
+    sumPopEl.remove();
+    sumPopEl = null;
+    document.removeEventListener("click", onSumDocClick, true);
+    document.removeEventListener("keydown", onSumEsc);
+    var btn = document.querySelector(".cnc-sum__model");
+    if (btn) btn.setAttribute("aria-expanded", "false");
+  }
+  function onSumDocClick(e) {
+    if (sumPopEl && !sumPopEl.contains(e.target) && !e.target.closest(".cnc-sum__model")) closeSumPop();
+  }
+  function onSumEsc(e) {
+    if (e.key === "Escape") closeSumPop();
+  }
+
+  function openSumPop(anchor) {
+    if (sumPopEl) { closeSumPop(); return; }
+    var data = modelBreakdown();
+    var max = data.list.reduce(function (m, s) { return Math.max(m, s.cost); }, 0);
+    function row(s, isAll) {
+      var on = isAll ? !logFilter.model : logFilter.model === s.model;
+      var share = !isAll && max > 0 ? Math.max(2, s.cost / max * 100) : 0;
+      return '<button type="button" class="cnc-sum-row" role="menuitemradio" aria-checked="' + (on ? "true" : "false") +
+        '" data-model="' + esc(isAll ? "" : s.model) + '"' + (on ? ' data-on="1"' : "") + ">" +
+        '<span class="cnc-sum-row__name" title="' + esc(isAll ? t("sumAllModels") : s.model) + '">' + esc(isAll ? t("sumAllModels") : s.model) + "</span>" +
+        '<span class="cnc-sum-row__n">' + esc(compactNum(s.calls)) + "</span>" +
+        '<span class="cnc-sum-row__n">' + esc(compactNum(s.tokens)) + "</span>" +
+        '<span class="cnc-sum-row__n" data-tone="' + hitTone(s.hit) + '">' + (s.hit === null ? "—" : s.hit.toFixed(1) + "%") + "</span>" +
+        '<span class="cnc-sum-row__n cnc-sum-row__cost">' + esc(microMoney(s.cost)) + "</span>" +
+        (isAll ? "" : '<span class="cnc-sum-row__bar" aria-hidden="true"><span style="width:' + share.toFixed(1) + '%"></span></span>') +
+        "</button>";
+    }
+    var pop = el("div", "cnc-sum-pop");
+    pop.setAttribute("role", "menu");
+    pop.innerHTML =
+      '<div class="cnc-sum-row cnc-sum-row--head" aria-hidden="true"><span class="cnc-sum-row__name">' + esc(t("sumModel")) + "</span>" +
+      '<span class="cnc-sum-row__n">' + esc(t("sumCalls")) + '</span><span class="cnc-sum-row__n">' + esc(t("sumTokens")) +
+      '</span><span class="cnc-sum-row__n">' + esc(t("sumHit")) + '</span><span class="cnc-sum-row__n">' + esc(t("sumCost")) + "</span></div>" +
+      row(data.total, true) + data.list.map(function (s) { return row(s, false); }).join("");
+    document.body.appendChild(pop);
+    var r = anchor.getBoundingClientRect();
+    pop.style.left = Math.round(Math.max(8, Math.min(r.right - pop.offsetWidth, window.innerWidth - pop.offsetWidth - 8))) + "px";
+    pop.style.top = Math.round(Math.min(r.bottom + 8, Math.max(8, window.innerHeight - pop.offsetHeight - 8))) + "px";
+    pop.querySelectorAll("button[data-model]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        logFilter.model = b.getAttribute("data-model") || "";
+        closeSumPop();
+        paintLogsList();
+      });
+    });
+    anchor.setAttribute("aria-expanded", "true");
+    sumPopEl = pop;
+    setTimeout(function () {
+      document.addEventListener("click", onSumDocClick, true);
+      document.addEventListener("keydown", onSumEsc);
+    }, 0);
+  }
+
+  function renderLogSummary(rows) {
+    var host = document.querySelector(".xCfRI");
+    if (!host) return;
+    var box = document.getElementById("cnc-log-sum");
+    if (!logsAll.length) { if (box) box.remove(); return; }
+    if (!box) {
+      box = el("div", "cnc-sum");
+      box.id = "cnc-log-sum";
+      host.appendChild(box);
+      box.addEventListener("click", function (e) {
+        var b = e.target.closest(".cnc-sum__model");
+        if (b) { e.stopPropagation(); openSumPop(b); }
+      });
+    }
+    var s = summarizeLogs(rows);
+    function stat(label, value, extra) {
+      return '<span class="cnc-sum__item"><span class="cnc-sum__k">' + esc(label) + '</span><span class="cnc-sum__v">' + value + "</span>" + (extra || "") + "</span>";
+    }
+    var hit = s.hit === null ? "" :
+      '<span class="cnc-sum__hit" data-tone="' + hitTone(s.hit) + '">' + s.hit.toFixed(1) + "%</span>";
+    box.innerHTML =
+      stat(t("sumCalls"), esc(compactNum(s.calls))) +
+      stat(t("sumTokens"), esc(compactNum(s.tokens))) +
+      stat(t("sumCache"), esc(compactNum(s.cached)), hit) +
+      stat(t("sumIn") + " / " + t("sumOut"), esc(compactNum(s.input)) + '<span class="cnc-sum__sep">/</span>' + esc(compactNum(s.output))) +
+      stat(t("sumCost"), esc(microMoney(s.cost))) +
+      '<button type="button" class="cnc-sum__model" aria-haspopup="menu" aria-expanded="' + (sumPopEl ? "true" : "false") + '"' +
+        (logFilter.model ? ' data-on="1"' : "") + ">" +
+        '<span class="cnc-sum__model-name">' + esc(logFilter.model || t("sumAllModels")) + "</span>" +
+        '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.3 8.3a1 1 0 0 1 1.4 0L12 13.6l5.3-5.3a1 1 0 1 1 1.4 1.4l-6 6a1 1 0 0 1-1.4 0l-6-6a1 1 0 0 1 0-1.4Z" clip-rule="evenodd"/></svg>' +
+      "</button>";
   }
 
   /** 只列用户真的调用过的模型，避免下拉里塞一堆他没用过的。 */
@@ -1916,6 +2116,7 @@
           : t("results").replace("{n}", rows.length);
     }
     renderLogFilterChips();
+    renderLogSummary(rows);
 
     // 一条记录都没有 → 留着快照自带的空态（有插画和文档链接，比一行干字好看）。
     // 有记录但被筛没了 → 那张空态会误导成「你还没调用过」，改用自己的提示。
@@ -1950,11 +2151,23 @@
     }
 
     if (window.CancriLogsTable) {
-      list.innerHTML = window.CancriLogsTable.render(rows.slice(0, LOG_ROW_CAP), { lang: LANG }) +
+      // 保住横向滚动位置：排序会重绘整张表，点右侧列头时不该被弹回最左。
+      var prevScroll = list.querySelector(".cnc-log-scroll");
+      var scrollLeft = prevScroll ? prevScroll.scrollLeft : 0;
+      list.innerHTML = window.CancriLogsTable.render(rows.slice(0, LOG_ROW_CAP), { lang: LANG, sort: logSort }) +
         (rows.length > LOG_ROW_CAP
           ? '<div class="cnc-keys-empty">' +
             esc(t("resultsOf").replace("{n}", LOG_ROW_CAP).replace("{total}", rows.length)) + "</div>"
           : "");
+      var nextScroll = list.querySelector(".cnc-log-scroll");
+      if (nextScroll && scrollLeft) nextScroll.scrollLeft = scrollLeft;
+      if (!list.dataset.cncSortWired) {
+        list.dataset.cncSortWired = "1";
+        list.addEventListener("click", function (e) {
+          var b = e.target.closest("[data-sort-key]");
+          if (b) cycleLogSort(b.getAttribute("data-sort-key"));
+        });
+      }
       return;
     }
 
@@ -2028,20 +2241,13 @@
         ),
       });
     }
-    if (logFilter.sort !== "new") {
-      chips.push({
-        k: "sort",
-        label: t(
-          logFilter.sort === "old"
-            ? "lfSortOld"
-            : logFilter.sort === "tokdesc"
-            ? "lfSortTokDesc"
-            : "lfSortTokAsc"
-        ),
-      });
+    if (logSort.key !== LOG_SORT_DEFAULT.key || logSort.dir !== LOG_SORT_DEFAULT.dir) {
+      var names = LOG_SORT_LABEL[LANG === "en" ? "en" : "zh"];
+      chips.push({ k: "sort", label: (names[logSort.key] || logSort.key) + (logSort.dir === "asc" ? " ↑" : " ↓") });
     }
     renderFilterChips(box, chips, function (k) {
-      logFilter[k] = LOG_FILTER_DEFAULTS[k];
+      if (k === "sort") logSort = Object.assign({}, LOG_SORT_DEFAULT);
+      else logFilter[k] = LOG_FILTER_DEFAULTS[k];
       paintLogsList();
     });
   }
@@ -2113,16 +2319,6 @@
               { v: "least", label: t("lfTokLeastOpt") },
             ],
             num: { key: "tokN", suffix: t("lfRowsUnit"), max: LOG_ROW_CAP },
-          },
-          {
-            label: t("lfSortTitle"),
-            field: "sort",
-            rows: [
-              { v: "new", label: t("lfSortNew") },
-              { v: "old", label: t("lfSortOld") },
-              { v: "tokdesc", label: t("lfSortTokDesc") },
-              { v: "tokasc", label: t("lfSortTokAsc") },
-            ],
           },
         ];
         // 一个模型都没调用过时这一段是空的，别放个空标题在那儿
@@ -2224,9 +2420,10 @@
   }
 
   /**
-   * 日志页的今日概览来自有限量的明细列表，不以这些样本估算当天实扣金额。
+   * 今日概览。金额（今日消耗 / 总消耗额）只读 list_my_orders.ledger（网关按钱包流水净额算），
+   * 不拿调用明细去估算——明细只有公开 API 且有 30 天窗口。
    */
-  function renderTodayPanel(orders, wallet) {
+  function renderTodayPanel(orders, wallet, ledger) {
     var panel = document.getElementById("cnc-today-panel");
     if (!panel) return;
 
@@ -2293,6 +2490,8 @@
 
     var bal = wallet && wallet.balance_cny != null ? wallet.balance_cny : null;
     var cum = wallet && wallet.cumulative_recharge_cny != null ? wallet.cumulative_recharge_cny : null;
+    var spentToday = ledger && isFinite(Number(ledger.today_spent_micro)) ? microToCny(ledger.today_spent_micro) : null;
+    var spentTotal = ledger && isFinite(Number(ledger.spent_micro)) ? microToCny(ledger.spent_micro) : null;
 
     panel.innerHTML =
       '<div class="cnc-today-grid">' +
@@ -2307,17 +2506,15 @@
       ) +
       statCard(t("tdWalletTitle"), [
         { v: bal == null ? "—" : fmtMoney(bal), l: t("tdBalance") },
+        { v: spentTotal == null ? "—" : fmtMoney(spentTotal), l: t("tdSpentTotal") },
         { v: cum == null ? "—" : fmtMoney(cum), l: t("tdCumulative") },
       ]) +
-      statCard(
-        t("tdCallsTitle"),
-        [
-          { v: nf(todayRows.length), l: t("tdCalls") },
-          { v: nf(tokens), l: t("tdTokens") },
-          { v: nf(failed), l: t("tdFailed") },
-        ],
-        '<p class="cnc-today-note">' + esc(t("tdSpendNote")) + "</p>"
-      ) +
+      statCard(t("tdCallsTitle"), [
+        { v: spentToday == null ? "—" : fmtMoney(spentToday), l: t("tdSpent") },
+        { v: nf(todayRows.length), l: t("tdCalls") },
+        { v: nf(tokens), l: t("tdTokens") },
+        { v: nf(failed), l: t("tdFailed") },
+      ]) +
       "</div>";
   }
 
@@ -2700,7 +2897,8 @@
         renderLogsList(usage);
         renderTodayPanel(
           ordersRes && ordersRes.orders,
-          (ordersRes && ordersRes.wallet) || (walletRes && walletRes.wallet)
+          (ordersRes && ordersRes.wallet) || (walletRes && walletRes.wallet),
+          ordersRes && ordersRes.ledger
         );
       }
 

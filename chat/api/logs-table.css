@@ -229,6 +229,161 @@ body[data-console-page="logs"] .cnc-logs-host {
   font-size: 11px;
   line-height: 1.8;
 }
+/* ── 表头排序：列名本身就是按钮，点一下 ↓、再点 ↑、第三下复位 ── */
+.cnc-log-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 3px;
+  margin: 0 -3px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cnc-log-sort:hover { color: var(--text-color); background: color-mix(in srgb, currentColor 8%, transparent); }
+.cnc-log-sort[data-dir] { color: var(--text-color); font-weight: 600; }
+.cnc-log-sort__arrow { font-family: var(--font-mono); font-size: 11px; }
+.cnc-log-sort:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.cnc-log-table--detail th .cnc-log-separator { padding: 0 3px; }
+
+/* ── 汇总条：搜索行右侧，跟随当前筛选 ──
+   放得下就贴在「N 条结果」右边；放不下整条换到下一行，而不是把左侧挤换行。 */
+body[data-console-page="logs"] .xCfRI { flex-wrap: wrap; row-gap: 10px; }
+body[data-console-page="logs"] .xCfRI > .qydUl { flex: 0 1 auto; }
+body[data-console-page="logs"] .xCfRI ._9Mz6K { white-space: nowrap; }
+.cnc-sum {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  max-width: 100%;
+  margin-left: auto;
+  height: 36px;
+  padding: 0 4px 0 14px;
+  border: 1px solid var(--log-rule);
+  border-radius: 999px;
+  background: var(--log-soft);
+  font-family: var(--font-main);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cnc-sum::-webkit-scrollbar { display: none; }
+.cnc-sum__item { display: inline-flex; align-items: baseline; gap: 6px; }
+.cnc-sum__item + .cnc-sum__item::before {
+  content: "";
+  align-self: center;
+  width: 1px;
+  height: 14px;
+  margin: 0 12px;
+  background: var(--log-rule);
+}
+.cnc-sum__k { color: var(--log-muted); }
+.cnc-sum__v {
+  color: var(--text-color);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.cnc-sum__sep { padding: 0 3px; color: var(--log-muted); font-weight: 400; }
+.cnc-sum__hit {
+  padding: 0 6px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, currentColor 11%, transparent);
+}
+.cnc-sum__hit[data-tone="green"], .cnc-sum-row__n[data-tone="green"] { color: var(--log-green); }
+.cnc-sum__hit[data-tone="yellow"], .cnc-sum-row__n[data-tone="yellow"] { color: var(--log-yellow); }
+.cnc-sum__hit[data-tone="red"], .cnc-sum-row__n[data-tone="red"] { color: var(--log-red); }
+.cnc-sum__model {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  max-width: 220px;
+  margin-left: 12px;
+  padding: 0 10px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pill-bg, color-mix(in srgb, currentColor 8%, transparent));
+  color: var(--text-color);
+  font: inherit;
+  cursor: pointer;
+  flex: none;
+}
+.cnc-sum__model:hover { background: color-mix(in srgb, var(--text-color) 12%, transparent); }
+.cnc-sum__model[data-on="1"] { background: var(--text-color); color: var(--bg-color, #fff); }
+.cnc-sum__model-name { overflow: hidden; text-overflow: ellipsis; }
+.cnc-sum__model svg { flex: none; opacity: 0.7; }
+
+.cnc-sum-pop {
+  position: fixed;
+  z-index: 99997;
+  width: min(560px, calc(100vw - 16px));
+  max-height: min(440px, calc(100vh - 24px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: var(--bg-card);
+  color: var(--text-color);
+  font-family: var(--font-main);
+  font-size: 13px;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.22);
+}
+.cnc-sum-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px 72px 64px 88px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+button.cnc-sum-row:hover { background: var(--log-soft); }
+.cnc-sum-row[data-on="1"] { background: var(--log-soft); font-weight: 600; }
+.cnc-sum-row--head { cursor: default; color: var(--log-muted); font-size: 12px; padding-top: 6px; padding-bottom: 6px; }
+.cnc-sum-row__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cnc-sum-row__n {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.cnc-sum-row--head .cnc-sum-row__n { font-family: var(--font-main); letter-spacing: 0; }
+.cnc-sum-row__cost { font-weight: 600; }
+.cnc-sum-row__bar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 3px;
+  height: 2px;
+  pointer-events: none;
+}
+.cnc-sum-row__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text-color) 22%, transparent);
+}
+
 .cnc-log-sr-only {
   position: absolute;
   width: 1px;
@@ -243,5 +398,6 @@ body[data-console-page="logs"] .cnc-logs-host {
 @media (max-width: 767px) {
   body[data-console-page="logs"] .cnc-logs-host { padding: 0 16px 24px; }
   .cnc-log-table.cnc-log-table--detail { min-width: 1132px; }
-  .cnc-log-table-note { max-width: 320px; }
+  .cnc-sum-row { grid-template-columns: minmax(0, 1fr) 52px 64px 80px; }
+  .cnc-sum-row > :nth-child(4) { display: none; }
 }
