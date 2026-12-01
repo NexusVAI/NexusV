@@ -74,6 +74,56 @@
   width: 55%;
 }
 
+/* One rhythm for flagship, free, vendor grids and their server-rendered skeletons. */
+[data-models-grid],
+[data-models-groups][aria-busy] .grid,
+.models-catalog-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.75rem 2rem;
+}
+@media (min-width: 48rem) {
+  [data-models-grid], [data-models-groups][aria-busy] .grid, .models-catalog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 80rem) {
+  [data-models-page="catalog"] { max-width: 80rem; }
+  [data-models-grid], [data-models-groups][aria-busy] .grid, .models-catalog-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 2.25rem;
+  }
+  [data-models-grid][aria-busy] > :nth-child(n+4),
+  [data-models-groups][aria-busy] .grid > :nth-child(n+4) { display: none; }
+}
+.models-catalog-grid > [data-card] { min-width: 0; }
+.models-card-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 20px;
+}
+.models-specs-wrap { margin-top: 12px; }
+.models-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 14px 0;
+}
+.models-metrics > div + div {
+  border-inline-start: 1px solid var(--color-background-primary-soft);
+  padding-inline-start: 10px;
+}
+.models-metrics dt { color: var(--color-text-secondary); font-size: 13px; line-height: 20px; }
+.models-metrics dd { margin: 4px 0 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 20px; }
+.models-metric-unit { display: inline-block; margin-inline-start: 3px; font-size: 12px; font-weight: 500; }
+.models-metrics .models-metric-empty { color: var(--color-text-secondary); font-size: 13px; font-weight: 400; }
+
 /* ── 近 24 小时状态条（数据：chat-gateway model_health，按小时 24 格） ── */
 .models-uptime {
   display: flex;

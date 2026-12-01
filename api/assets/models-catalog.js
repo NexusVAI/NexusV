@@ -20,6 +20,9 @@
 
   var cat = null;
   var healthReady = false;
+  var performanceRequest = null;
+  var performanceSnapshot = null;
+  var performanceEndpoint = "https://chat.nexusvai.xyz/public/model-performance-24h.json";
   var picked = {};
   var expanded = { flagship: false, free: false };
   var skeletons = {};
@@ -76,7 +79,7 @@
   // What a card currently shows: the picked line, or the card itself with the group's cheapest price.
   function cardState(card) {
     var gi = card.groupInfo;
-    var pick = picked[card.id] ? cat.get(picked[card.id]) : null;
+    var pick = gi && picked[card.id] ? cat.get(picked[card.id]) : null;
     var priceFrom = pick || M.cheapestMember(card);
     return {
       shown: pick || card,
@@ -84,6 +87,59 @@
       tag: gi && !pick && M.modelId(priceFrom) !== M.modelId(card) ? M.variantOf(priceFrom) : "",
       healthIds: pick ? [pick.id] : gi ? gi.variants.map(function (v) { return v.id; }) : [card.id],
     };
+  }
+
+  // One public batch per page. Brand filters, variant picks and expand/collapse only read it.
+  function loadPerformance() {
+    if (!performanceRequest) {
+      var ctrl = new AbortController();
+      var timer = setTimeout(function () { ctrl.abort(); }, 8000);
+      performanceRequest = fetch(performanceEndpoint, { credentials: "omit", referrerPolicy: "no-referrer", signal: ctrl.signal })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (data && data.version === 1 && data.models && data.groups && typeof data.models === "object" && typeof data.groups === "object") {
+            performanceSnapshot = data;
+            var remaining = Date.parse(data.window_end) + 90 * 60000 - Date.now();
+            if (remaining > 0 && remaining <= 91 * 60000) {
+              setTimeout(function () {
+                performanceSnapshot = null;
+                paintSlots("[data-metrics-slot]", metricsHtml);
+              }, remaining);
+            }
+          }
+        })
+        .catch(function () { /* Optional stats never block the catalog or its status bars. */ })
+        .finally(function () { clearTimeout(timer); });
+    }
+    return performanceRequest;
+  }
+
+  function performanceRow(card) {
+    var snap = performanceSnapshot;
+    if (!snap) return null;
+    var age = Date.now() - Date.parse(snap.window_end);
+    if (!Number.isFinite(age) || age < -60000 || age >= 90 * 60000) return null;
+    var grouped = card.groupInfo && !picked[card.id];
+    var table = grouped ? snap.groups : snap.models;
+    var id = grouped ? card.groupInfo.id : M.modelId(cardState(card).shown);
+    return Object.prototype.hasOwnProperty.call(table, id) ? table[id] : null;
+  }
+  function metric(label, val, unit, upper) {
+    var known = Number.isFinite(val) && val >= 0 && (upper == null || val <= upper);
+    var text = "暂无数据";
+    if (known) {
+      if (unit === "ms" && val >= 1000) { val /= 1000; unit = "s"; }
+      var digits = unit === "ms" ? 0 : unit === "s" ? 2 : 1;
+      text = String(Number(val.toFixed(digits))) + '<span class="models-metric-unit">' + unit + "</span>";
+    }
+    return '<div><dt>' + label + '</dt><dd' + (known ? "" : ' class="models-metric-empty"') + '>' + text + "</dd></div>";
+  }
+  function metricsHtml(card) {
+    var r = performanceRow(card) || {};
+    return metric("首包", r.ttft_ms, "ms") + metric("总缓存率", r.cache_read_pct, "%", 100) + metric("输出速度", r.output_tokens_per_s, "token/s");
+  }
+  function statusHtml(card) {
+    return M.uptimeHtml(healthReady ? M.bestHourly(cardState(card).healthIds) : null);
   }
 
   function specsHtml(card, section) {
@@ -108,7 +164,7 @@
       html += row("分组", '<span class="' + CHIP + '">' + esc(M.variantOf(card)) + "</span>");
     }
     html += priceRows(st.priceFrom, st.tag);
-    html += row("近 24 小时", '<div class="flex justify-end" data-uptime-slot>' + M.uptimeHtml(healthReady ? M.bestHourly(st.healthIds) : null) + "</div>");
+    html += '<dl class="models-metrics" aria-label="近 24 小时性能" data-metrics-slot>' + metricsHtml(card) + "</dl>";
     var maxOut = M.compactTokens(st.shown.maxOutputTokens);
     // 全部模型 has no 查看更多 button of its own (one button would sit far below most of its groups),
     // so its cards always show the full spec list.
@@ -145,7 +201,8 @@
       '<div class="mt-5 flex flex-col gap-1"><div class="flex items-center gap-1.5 text-base font-semibold text-emphasis">' + M.brandLogo(card) + "<span>" + esc(name) + "</span>" + badges + guideLink + "</div>" +
       (desc ? '<div class="text-sm text-secondary">' + esc(desc) + "</div>" : "") +
       "</div></div>" +
-      '<div class="mt-8"><div class="flex flex-col gap-4"><div class="_SectionContent_1tiej_1" data-card-specs>' + (opts.specs || specsHtml(card, section)) + "</div></div></div></div>"
+      (opts.specs ? "" : '<div class="models-card-status"><span>近 24 小时</span><div data-uptime-slot>' + statusHtml(card) + "</div></div>") +
+      '<div class="' + (opts.specs ? "mt-8" : "models-specs-wrap") + '"><div class="_SectionContent_1tiej_1" data-card-specs>' + (opts.specs || specsHtml(card, section)) + "</div></div></div>"
     );
   }
 
@@ -210,7 +267,7 @@
     return (
       '<div><div id="' + esc(id) + '" class="models-anchor flex scroll-mt-24 flex-col gap-1 pt-4 pb-6">' +
       '<div class="text-base font-semibold text-emphasis">' + esc(title) + '</div><div class="text-sm text-secondary">' + esc(sub) + "</div></div>" +
-      '<div class="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-x-8 xl:grid-cols-4">' + cards + "</div>" +
+      '<div class="models-catalog-grid">' + cards + "</div>" +
       '<div class="mt-8 h-px w-full bg-primary-soft"></div></div>'
     );
   }
@@ -227,13 +284,12 @@
     return '<div class="models-grid-full py-6 text-sm text-secondary">' + esc(text) + "</div>";
   }
 
-  function fillGrid(section, cards, three) {
+  function fillGrid(section, cards) {
     var grid = root.querySelector('[data-models-grid="' + section + '"]');
     var more = root.querySelector('[data-models-more="' + section + '"]');
     grid.removeAttribute("aria-busy");
     grid.removeAttribute("aria-label");
-    grid.classList.toggle("xl:grid-cols-3", three);
-    grid.classList.toggle("xl:grid-cols-4", !three);
+    grid.className = "models-catalog-grid";
     grid.innerHTML = cards.length ? cards.map(function (c) { return bigCard(c, section); }).join("") : note(section === "free" ? "当前没有免费模型。" : "暂无旗舰模型。");
     more.innerHTML = cards.length ? moreButton(section) : "";
     more.hidden = !cards.length;
@@ -242,11 +298,8 @@
   function render() {
     var flagship = cat.featured().filter(matchesBrand).slice(0, FLAGSHIP_LIMIT);
     var free = cat.free().filter(matchesBrand);
-    // Full flagship rows: three columns when the count splits into threes but not fours (9 → 3×3), else
-    // four. The free grid follows so cards keep one width down the page.
-    var three = flagship.length % 4 !== 0 && flagship.length % 3 === 0;
-    fillGrid("flagship", flagship, three);
-    fillGrid("free", free, three);
+    fillGrid("flagship", flagship);
+    fillGrid("free", free);
     // With a vendor filter on, sections that have none of its models disappear.
     flagshipSection.hidden = Boolean(brandFilter) && !flagship.length;
     root.querySelector('[data-models-section="free"]').hidden = Boolean(brandFilter) && !free.length;
@@ -283,10 +336,10 @@
     return el.getAttribute("data-card-section") === "free" || !card || M.modelId(card) !== id ? cat.get(id) : card;
   }
 
-  function paintUptime(scope) {
-    scope.querySelectorAll("[data-uptime-slot]").forEach(function (slot) {
+  function paintSlots(selector, html) {
+    root.querySelectorAll(selector).forEach(function (slot) {
       var model = modelForCard(slot.closest("[data-card]"));
-      if (model) slot.innerHTML = M.uptimeHtml(M.bestHourly(cardState(model).healthIds));
+      if (model) slot.innerHTML = html(model);
     });
   }
 
@@ -295,7 +348,14 @@
     if (!model) return;
     var st = cardState(model);
     el.querySelector("[data-card-specs]").innerHTML = specsHtml(model, el.getAttribute("data-card-section"));
+    el.querySelector("[data-uptime-slot]").innerHTML = statusHtml(model);
     el.querySelector("[data-card-link]").href = M.detailUrl(st.shown.id);
+  }
+
+  function refreshGroupCopies(cardId) {
+    root.querySelectorAll("[data-card]").forEach(function (el) {
+      if (el.getAttribute("data-card") === cardId && el.querySelector("[data-variant-pick]")) refreshCard(el);
+    });
   }
 
   root.addEventListener("click", function (e) {
@@ -316,7 +376,7 @@
       var cardId = el.getAttribute("data-card");
       var id = pick.getAttribute("data-variant-pick");
       picked[cardId] = picked[cardId] === id ? null : id;
-      refreshCard(el);
+      refreshGroupCopies(cardId);
       var again = el.querySelector('[data-variant-pick="' + id.replace(/["\\]/g, "\\$&") + '"]');
       if (again) again.focus();
       return;
@@ -353,12 +413,12 @@
       var rid = cat.repId(requested);
       var member = cat.get(requested);
       target = root.querySelector('[data-flagship="' + rid.replace(/["\\]/g, "\\$&") + '"]');
-      // A link to one line of a folded card opens the card on that line.
+      target = target || document.getElementById("model-" + rid) || document.getElementById("model-" + requested);
+      // A link to one line of a folded card opens every copy on that line.
       if (target && member && member.id !== rid && cat.members(member.id)) {
         picked[rid] = member.id;
-        refreshCard(target);
+        refreshGroupCopies(rid);
       }
-      target = target || document.getElementById("model-" + rid) || document.getElementById("model-" + requested);
     }
     if (!target) return;
     setTimeout(function () {
@@ -371,6 +431,14 @@
     }, 80);
   }
   window.addEventListener("hashchange", locate);
+  function discardExpiredPerformance() {
+    if (performanceSnapshot && Date.now() - Date.parse(performanceSnapshot.window_end) >= 90 * 60000) {
+      performanceSnapshot = null;
+      paintSlots("[data-metrics-slot]", metricsHtml);
+    }
+  }
+  window.addEventListener("pageshow", discardExpiredPerformance);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) discardExpiredPerformance(); });
 
   function showError(err) {
     var grid = root.querySelector('[data-models-grid="flagship"]');
@@ -402,8 +470,9 @@
         requestAnimationFrame(function () {
           M.loadHealth().then(function () {
             healthReady = true;
-            paintUptime(root);
+            paintSlots("[data-uptime-slot]", statusHtml);
           });
+          loadPerformance().then(function () { paintSlots("[data-metrics-slot]", metricsHtml); });
         });
       },
       showError,
