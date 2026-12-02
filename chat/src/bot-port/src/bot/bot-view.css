@@ -2514,3 +2514,51 @@ body[data-product="bot"] .sidebar-collapsed-rail,
   #bot-view .bot-panel[data-kind="bot"] .bot-cloud--xl { width: 68px; height: 68px; }
   #bot-view .bot-panel[data-kind="bot"] .bot-profile-tabs { margin-block: 16px 12px; }
 }
+
+/* Bot 会话与资料栏的窗口材质 */
+@media (min-width: 961px) {
+  /* 桌面左右栏都看向 .app-shell 已绘制的同一层 Mica。去掉舞台和父面的实底，
+     让中间会话面自己的圆角成为唯一边界。保留原有边框宽度，开关面板时不移动内容。 */
+  :root body.app-view-bot #app-shell > .main-pane.has-bot-panel,
+  :root body.app-view-bot #app-shell > .main-pane.has-bot-panel > #main-stage {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  /* 左栏展开时由 Bot 列表画镜像左角；折叠时沿用原生壳左上小圆角与左下直角。 */
+  :root body.app-view-bot:not(.sidebar-collapsed) #app-shell > .main-pane.has-bot-panel,
+  :root body.app-view-bot:not(.sidebar-collapsed) #app-shell > .main-pane.has-bot-panel > #main-stage {
+    border-radius: 0 !important;
+  }
+  #bot-view.has-bot-panel {
+    --bot-split-inset: 16px;
+    --bot-split-composer-radius: 20px;
+    --bot-split-radius: calc(var(--bot-split-inset) + var(--bot-split-composer-radius));
+    --bot-split-face: rgb(var(--dv-bg-page));
+    background: transparent;
+  }
+  #bot-view.has-bot-panel .bot-chat > :is(.bot-list, .bot-convo) {
+    background: var(--bot-split-face);
+  }
+  :root body.app-view-bot:not(.sidebar-collapsed) #app-shell .main-pane.has-bot-panel #bot-view .bot-chat > .bot-list {
+    border-radius: var(--bot-split-radius) 0 0 var(--bot-split-radius);
+    overflow: clip;
+  }
+  #bot-view.has-bot-panel .bot-chat > .bot-convo {
+    border-radius: 0 var(--bot-split-radius) var(--bot-split-radius) 0;
+  }
+  #bot-view.has-bot-panel .bot-chat > .bot-panel {
+    border-inline-start: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  #bot-view.has-bot-panel .bot-composer-wrap {
+    width: calc(100% - 2 * var(--bot-split-inset));
+    margin: 0 auto var(--bot-split-inset);
+  }
+  #bot-view.has-bot-panel :is(.bot-composer, .bot-composer-input) {
+    border-radius: var(--bot-split-composer-radius);
+  }
+}

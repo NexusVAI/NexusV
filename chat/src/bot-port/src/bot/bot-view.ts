@@ -313,6 +313,11 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
   const remote = !!deps.remote;
   if (remote) root.dataset.botRemote = "";
   stage.appendChild(root);
+  const desktopPane = stage.closest(".main-pane");
+  const setPanelLayout = (open: boolean): void => {
+    root.classList.toggle("has-bot-panel", open);
+    desktopPane?.classList.toggle("has-bot-panel", open);
+  };
 
   /**
    * 每个 Bot 一台电脑、每个群一台共用（ComputerPool）。测试注入了 deps.computer 时退回老行为：大家共用那一台。
@@ -597,6 +602,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
   // ── 引导页 ────────────────────────────────────────────────────────────────
 
   const renderOnboarding = (): void => {
+    setPanelLayout(false);
     destroyMascots();
     root.dataset.botPage = "onboarding";
     root.innerHTML = `
@@ -615,6 +621,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
   const q = <T extends HTMLElement = HTMLElement>(sel: string): T | null => root.querySelector<T>(sel);
 
   const renderChat = (): void => {
+    setPanelLayout(visible && panelOpen && state.bots.length > 0);
     root.dataset.botConversation = state.activeId;
     if (!state.bots.length) {
       destroyMascots();
@@ -638,7 +645,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
       renderLive();
       renderComposer();
       renderPcPill();
-      if (panelOpen) renderPanelDom();
+      if (panelOpen || q("[data-bot-panel]:not([hidden])")) renderPanelDom();
       if (screenOpen) renderScreen();
       renderNewGroupDom();
       const input = q<HTMLTextAreaElement>("[data-bot-input]");
@@ -1721,6 +1728,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
   const renderPanelDomInner = (forceBody: boolean): void => {
     const panel = q("[data-bot-panel]");
     if (!panel) return;
+    setPanelLayout(visible && panelOpen);
     panel.hidden = !panelOpen;
     q(".bot-chat")?.classList.toggle("has-panel", panelOpen);
     if (!panelOpen) {
@@ -3633,6 +3641,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
     hide() {
       if (!visible) return;
       visible = false;
+      setPanelLayout(false);
       // ⛔ 不中断正在跑的那一轮：Bot 在后台继续干活，切回来接着看
       closePopover();
       document.querySelectorAll(".chat-image-lightbox").forEach((node) => node.remove());

@@ -83,11 +83,19 @@ body {
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
+  /* 网页没有系统窗口材质；会话和透明资料栏共用这一张主题底图。 */
+  background-color: rgb(var(--dv-bg-wash, 255 255 255));
+  background-image: var(--cc-chrome-bg, none);
 }
-/* 桌面端 --cc-pane-surface 是半透明的窗口材质；网页没有窗口底色，换成实色 */
 .bw-stage #bot-view {
   --cc-pane-surface: rgb(var(--dv-bg-wash, 255 255 255));
   z-index: 1;
+}
+@media (min-width: 961px) {
+  .bw-stage #bot-view.has-bot-panel .bot-chat > .bot-list {
+    border-radius: var(--bot-split-radius) 0 0 var(--bot-split-radius);
+    overflow: clip;
+  }
 }
 /* 手机：Bot 自己的会话头已有返回键，顶栏只在列表页显示，省出纵向空间 */
 @media (max-width: 640px) {

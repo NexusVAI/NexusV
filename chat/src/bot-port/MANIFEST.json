@@ -15,8 +15,8 @@
     "@tauri-apps/plugin-opener"
   ],
   "files": {
-    "src/bot/bot-view.ts": "50c39323af084712",
-    "src/bot/bot-view.css": "7e88be3c9c65848e",
+    "src/bot/bot-view.ts": "d090b26afc85d12e",
+    "src/bot/bot-view.css": "e88b5538d1033b45",
     "src/ui/image-viewer.ts": "59d53843e3c30617",
     "src/contextMenu.ts": "2d0757989d64a987",
     "src/ui/liquid-glass-surface.ts": "d5cb40a140a7800f",
