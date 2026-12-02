@@ -16,7 +16,7 @@
   ],
   "files": {
     "src/bot/bot-view.ts": "d090b26afc85d12e",
-    "src/bot/bot-view.css": "e88b5538d1033b45",
+    "src/bot/bot-view.css": "c04bbb0b9592516a",
     "src/ui/image-viewer.ts": "59d53843e3c30617",
     "src/contextMenu.ts": "2d0757989d64a987",
     "src/ui/liquid-glass-surface.ts": "d5cb40a140a7800f",
@@ -73,7 +73,7 @@
     "src/ui/grok-bot/cancri-crab.js": "4fd28a4254d7f087"
   },
   "css": {
-    "kept": 809,
+    "kept": 811,
     "dropped": 5584
   }
 }

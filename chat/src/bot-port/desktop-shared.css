@@ -3212,6 +3212,17 @@ body {
   background: transparent;
 }
 
+:root[data-theme="codex"] {
+  --cc-pane-edge-radius: var(--cc-composer-r);
+  --cc-pane-edge-shape: round;
+}
+@supports (corner-shape: squircle) {
+  :root[data-theme="codex"] {
+    --cc-pane-edge-radius: calc(var(--cc-composer-r) * 1.84);
+    --cc-pane-edge-shape: squircle;
+  }
+}
+
 /* ── 裁自 cancri-code/src/chat-port.css ── */
 @keyframes cc-send-pop {
   0% { transform: translateX(12px) scale(0.88); opacity: 0.5; }

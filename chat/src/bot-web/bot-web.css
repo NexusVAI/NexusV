@@ -92,9 +92,30 @@ body {
   z-index: 1;
 }
 @media (min-width: 961px) {
-  .bw-stage #bot-view.has-bot-panel .bot-chat > .bot-list {
-    border-radius: var(--bot-split-radius) 0 0 var(--bot-split-radius);
+  /* 网页没有桌面的 .main-pane，由列表绘制左边界，与右侧会话共用 Agent 的轮廓。 */
+  .bw-stage #bot-view[data-bot-page="chat"] {
+    background: transparent;
+  }
+  .bw-stage #bot-view[data-bot-page="chat"]:not(.has-bot-panel) .bot-chat > :is(.bot-list, .bot-convo) {
+    background: var(--cc-pane-surface);
+  }
+  .bw-stage #bot-view[data-bot-page="chat"] .bot-chat > .bot-list {
+    position: relative;
+    isolation: isolate;
     overflow: clip;
+    border-left: var(--bot-split-rule, 1px) solid rgb(var(--dv-border) / 0.08);
+    border-radius: var(--cc-pane-edge-radius) 0 0 var(--cc-pane-edge-radius);
+    corner-shape: var(--cc-pane-edge-shape);
+  }
+  .bw-stage #bot-view[data-bot-page="chat"] .bot-chat > .bot-list::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    corner-shape: inherit;
+    background: var(--bot-split-face, var(--cc-pane-surface));
+    content: "";
+    pointer-events: none;
   }
 }
 /* 手机：Bot 自己的会话头已有返回键，顶栏只在列表页显示，省出纵向空间 */
