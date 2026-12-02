@@ -9,13 +9,38 @@
 import { escapeAttr, escapeHtml } from "../core/escape";
 import { NOTE_KINDS, SELF_BLOCK_MAX, USER_BLOCK_MAX, type BotNote, type BotProfile } from "./bot-store";
 import { ScreenStream, type ComputerView, type ScreenState } from "./bot-computer";
+import type { CloudPhase } from "./bot-cloud-link";
 import type { SandboxTrialQuota, SandboxTrialWindow, SandboxUsageReport } from "../sandbox/backend";
 // 试用额度卡片的图标取自 Codex 自绘图标集（见 src/ui/codex-menu-icons.ts 文件头），尺寸由 CSS 定。
 import QUOTA_GAUGE_RAW from "../../tasks/_codex-icons/svg/custom/app-initial-219.svg?raw";
 import QUOTA_CLOCK_RAW from "../../tasks/_codex-icons/svg/custom/app-initial-12.svg?raw";
 import QUOTA_WEEK_RAW from "../../tasks/_codex-icons/svg/custom/app-initial-117.svg?raw";
 
-export type PanelTab = "details" | "library" | "computer";
+const navigation = [
+  ["overview", "概览"], ["access", "权限与管理"], ["details", "资料"], ["computer", "电脑"],
+] as const;
+type MainTab = typeof navigation[number][0];
+export type PanelTab = MainTab | "profile" | "self" | "library";
+export function activePanelTab(tab: PanelTab): MainTab {
+  return tab === "profile" || tab === "self" || tab === "library" ? "details" : tab;
+}
+
+const statusLabel: Record<CloudPhase, string> = {
+  unknown: "云端状态未知", off: "云端未连接", starting: "正在连接云端", on: "云端已连接", unavailable: "云端不可用", error: "云端连接失败",
+};
+export function profileStatus(phase: CloudPhase): string { return statusLabel[phase]; }
+
+function profileIcon(paths: string): string {
+  return `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+}
+const profileIcons = {
+  overview: profileIcon('<path d="M4 20h16M7 16v-4m5 4V5m5 11v-7"/>'),
+  access: profileIcon('<path d="m12 3 8 3v5c0 5-4 8-8 10-4-2-8-5-8-10V6l8-3Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'),
+  details: profileIcon('<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="10" r="2.5"/><path d="M7.5 17c1-4 8-4 9 0"/>'),
+  computer: profileIcon('<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/>'),
+  edit: profileIcon('<path d="m14.5 5.5 4 4M4 20l4.5-1 12-12a2.8 2.8 0 0 0-4-4l-12 12L4 20Z"/>'),
+  back: profileIcon('<path d="m14.5 5-7 7 7 7"/>'),
+};
 
 const KIND_LABEL: Record<BotNote["kind"], string> = { fact: "事实", preference: "偏好", todo: "待办", event: "事件" };
 
@@ -36,23 +61,30 @@ function daysSince(ms: number, now: number): number {
   return Math.max(1, Math.ceil((now - ms) / 86_400_000));
 }
 
-function detailsHtml(bot: BotProfile, now: number): string {
+function overviewHtml(bot: BotProfile, now: number): string {
   const msgs = bot.thread.filter((m) => m.role !== "event").length;
+  const created = new Date(bot.createdAt);
+  const hasDate = Number.isFinite(created.getTime());
   return `
     <div class="bot-stats">
-      <span><b>${daysSince(bot.createdAt, now)}</b>天</span>
+      ${hasDate ? `<span><b>${daysSince(bot.createdAt, now)}</b>天</span>` : ""}
       <span><b>${msgs}</b>条消息</span>
       <span><b>${bot.notes.length}</b>条记忆</span>
     </div>
-    <label class="bot-field">
-      <span class="bot-field-head">关于我<em>${bot.memory.self.length}/${SELF_BLOCK_MAX}</em></span>
-      <textarea class="bot-textarea" data-bot-memory="self" maxlength="${SELF_BLOCK_MAX}" rows="5" placeholder="${escapeAttr(bot.name)} 会自己补充这里的内容，也可以直接填写">${escapeHtml(bot.memory.self)}</textarea>
-    </label>
-    <label class="bot-field">
-      <span class="bot-field-head">关于你<em>${bot.memory.user.length}/${USER_BLOCK_MAX}</em></span>
-      <textarea class="bot-textarea" data-bot-memory="user" maxlength="${USER_BLOCK_MAX}" rows="6" placeholder="聊天中提到的信息会自动记录在这里，也可以直接填写">${escapeHtml(bot.memory.user)}</textarea>
-    </label>
-    <div class="bot-activity" role="radiogroup" aria-label="云端操作权限">
+    ${hasDate ? `<div class="bot-field"><span class="bot-field-head">创建时间</span><time datetime="${created.toISOString()}">${escapeHtml(created.toLocaleDateString("zh-CN"))}</time></div>` : ""}`;
+}
+
+function memoryField(bot: BotProfile, block: "self" | "user"): string {
+  const limit = block === "self" ? SELF_BLOCK_MAX : USER_BLOCK_MAX;
+  const label = block === "self" ? "关于我" : "关于你";
+  return `<label class="bot-field">
+    <span class="bot-field-head">${label}<em>${bot.memory[block].length}/${limit}</em></span>
+    <textarea class="bot-textarea" data-bot-memory="${block}" data-owner="${escapeAttr(bot.id)}" maxlength="${limit}" rows="5" placeholder="${block === "self" ? "填写 Bot 的性格与设定" : "填写你的偏好和希望它记住的事情"}">${escapeHtml(bot.memory[block])}</textarea>
+  </label>`;
+}
+
+function accessHtml(bot: BotProfile): string {
+  return `<div class="bot-activity" role="radiogroup" aria-label="云端操作权限">
       <span class="bot-activity-label">云端操作权限</span>
       ${(["ask", "full"] as const).map((v) => {
         const on = (bot.access ?? "ask") === v;
@@ -251,28 +283,53 @@ export function renderPanelTags(tags: string[]): string {
   return `${tags.map((t) => `<span class="bot-tag">${escapeHtml(t)}<button type="button" data-bot-action="tag-remove" data-tag="${escapeAttr(t)}" aria-label="移除标签">${ICON_CLOSE}</button></span>`).join("")}${tags.length < 8 ? `<button type="button" class="bot-tag-add" data-bot-action="tag-add">添加标签</button>` : ""}`;
 }
 
-export function renderPanelBody(bot: BotProfile, tab: PanelTab, view: ComputerView, now: number = Date.now(), quota: SandboxTrialQuota | null = null, usage: UsageView | null = null): string {
-  return tab === "details" ? detailsHtml(bot, now) : tab === "library" ? libraryHtml(bot) : computerHtml(bot, view, quota, now, usage);
+function subhead(label: string): string {
+  return `<div class="bot-profile-subhead"><button class="bot-profile-back" type="button" data-bot-action="panel-tab" data-tab="details" aria-label="返回资料" title="返回资料">${profileIcons.back}</button><h3>${label}</h3></div>`;
 }
 
-export function renderPanel(bot: BotProfile, tab: PanelTab, view: ComputerView, now: number = Date.now(), quota: SandboxTrialQuota | null = null, usage: UsageView | null = null): string {
-  const tabs: Array<[PanelTab, string]> = [["details", "详情"], ["library", "记忆"], ["computer", "电脑"]];
+function profileHome(bot: BotProfile): string {
+  return `<section class="bot-profile-summary">
+    <div class="bot-profile-section-head"><h3>${escapeHtml(bot.name)}</h3></div>
+    ${bot.memory.self.trim() ? `<p class="bot-profile-summary-text">${escapeHtml(bot.memory.self.trim())}</p>` : ""}
+    ${bot.tags.length ? `<div class="bot-profile-summary-tags">${bot.tags.map((tag) => `<span>${escapeHtml(tag)}</span>`).join("")}</div>` : ""}
+    <button type="button" class="bot-profile-edit" data-bot-action="panel-tab" data-tab="profile" aria-label="编辑资料">${profileIcons.edit}<span>编辑</span></button>
+  </section>
+  <div class="bot-profile-cards">
+    <button type="button" class="bot-profile-card" data-bot-action="panel-tab" data-tab="self"><span class="bot-profile-cover bot-profile-cover--self" aria-hidden="true"></span><span class="bot-profile-card-caption"><strong>人设</strong><small>关于我</small></span></button>
+    <button type="button" class="bot-profile-card" data-bot-action="panel-tab" data-tab="library"><span class="bot-profile-cover bot-profile-cover--library" aria-hidden="true"></span><span class="bot-profile-card-caption"><strong>记忆</strong><small>关于你与资料库</small></span></button>
+  </div>`;
+}
+
+export function renderPanelBody(bot: BotProfile, tab: PanelTab, view: ComputerView, now: number = Date.now(), quota: SandboxTrialQuota | null = null, usage: UsageView | null = null): string {
+  switch (tab) {
+    case "details": return profileHome(bot);
+    case "overview": return overviewHtml(bot, now);
+    case "access": return accessHtml(bot);
+    case "computer": return computerHtml(bot, view, quota, now, usage);
+    case "self": return subhead("人设") + memoryField(bot, "self");
+    case "library": return subhead("记忆") + memoryField(bot, "user") + libraryHtml(bot);
+    case "profile": return `${subhead("编辑资料")}
+      <div class="bot-field"><span class="bot-field-head">名称</span><button type="button" class="bot-link-btn" data-bot-action="rename" title="修改名称">${escapeHtml(bot.name)} ${profileIcons.edit}</button></div>
+      <div class="bot-field"><span class="bot-field-head">标签</span><div class="bot-tags">${renderPanelTags(bot.tags)}</div></div>
+      ${memoryField(bot, "self")}`;
+  }
+}
+
+export function renderPanel(bot: BotProfile, tab: PanelTab, view: ComputerView, now: number = Date.now(), quota: SandboxTrialQuota | null = null, usage: UsageView | null = null, phase: CloudPhase = "unknown"): string {
+  const selected = activePanelTab(tab);
   const body = renderPanelBody(bot, tab, view, now, quota, usage);
   return `
     <div class="bot-panel-top">
       <button type="button" class="bot-icon-btn bot-icon-btn--round" data-bot-action="panel-close" aria-label="关闭面板">${ICON_CLOSE}</button>
     </div>
-    <div class="bot-panel-hero">
-      <span class="bot-avatar bot-avatar--xl"><span class="bot-cloud bot-cloud--xl" data-bot-cloud="panel"></span></span>
-      <button type="button" class="bot-panel-name" data-bot-action="rename" title="改名">${escapeHtml(bot.name)}</button>
-      <div class="bot-tags">
-        ${renderPanelTags(bot.tags)}
-      </div>
+    <div class="bot-panel-hero bot-profile-hero">
+      <div class="bot-profile-avatar"><span class="bot-avatar bot-avatar--xl"><span class="bot-cloud bot-cloud--xl" data-bot-cloud="panel"></span></span><button type="button" class="bot-profile-pencil" data-bot-action="panel-tab" data-tab="profile" aria-label="编辑 Bot 名称与标签" title="编辑 Bot 名称与标签">${profileIcons.edit}</button></div>
+      <div class="bot-profile-identity"><span class="bot-panel-name">${escapeHtml(bot.name)}</span><span class="bot-profile-status" data-phase="${phase}"><i class="bot-profile-dot" aria-hidden="true"></i><span class="bot-profile-status-text">${profileStatus(phase)}</span></span></div>
     </div>
-    <div class="bot-tabs" role="tablist">
-      ${tabs.map(([key, label]) => `<button type="button" role="tab" class="bot-tab${key === tab ? " is-active" : ""}" aria-selected="${key === tab}" data-bot-action="panel-tab" data-tab="${key}">${label}</button>`).join("")}
+    <div class="bot-tabs bot-profile-tabs" role="tablist" aria-label="Bot 资料导航">
+      ${navigation.map(([key, label]) => `<button type="button" role="tab" class="bot-tab${key === selected ? " is-active" : ""}" id="bot-profile-tab-${key}" aria-controls="bot-profile-body" aria-selected="${key === selected}" tabindex="${key === selected ? 0 : -1}" data-bot-action="panel-tab" data-tab="${key}" aria-label="${label}" title="${label}">${profileIcons[key]}<span class="bot-profile-nav-label">${label}</span></button>`).join("")}
     </div>
-    <div class="bot-panel-body" data-tab-body="${tab}">${body}</div>`;
+    <div class="bot-panel-body" id="bot-profile-body" role="tabpanel" aria-labelledby="bot-profile-tab-${selected}" data-tab-body="${tab}">${body}</div>`;
 }
 
 export function renderScreenOverlay(botName: string, view: ComputerView): string {

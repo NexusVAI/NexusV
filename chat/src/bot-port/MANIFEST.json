@@ -15,8 +15,8 @@
     "@tauri-apps/plugin-opener"
   ],
   "files": {
-    "src/bot/bot-view.ts": "44e4002e60b29cbf",
-    "src/bot/bot-view.css": "eb33cec6be010d46",
+    "src/bot/bot-view.ts": "50c39323af084712",
+    "src/bot/bot-view.css": "7e88be3c9c65848e",
     "src/ui/image-viewer.ts": "59d53843e3c30617",
     "src/contextMenu.ts": "2d0757989d64a987",
     "src/ui/liquid-glass-surface.ts": "d5cb40a140a7800f",
@@ -59,7 +59,7 @@
     "src/bot/bot-cloud.ts": "80aaa3e937b2a455",
     "src/bot/bot-images.ts": "bd22ebdcc782c567",
     "src/composer-media.ts": "f8c5e24b60c1af71",
-    "src/bot/bot-panel.ts": "999b9adab3ee8eca",
+    "src/bot/bot-panel.ts": "1f8b023e343b194a",
     "tasks/_codex-icons/svg/custom/app-initial-219.svg": "25ecec1577d9d244",
     "tasks/_codex-icons/svg/custom/app-initial-12.svg": "99719e9773f1bb6d",
     "tasks/_codex-icons/svg/custom/app-initial-117.svg": "d63ce83bcf27e610",

@@ -102,7 +102,7 @@ import { BOT_REACTIONS, describeToolActivity, uploadLocalFiles, type LocalFile, 
 import { base64ToBlob, deleteBotImages, getBotImage, putBotImage } from "./bot-images";
 import { COMPOSER_MAX_IMAGES, fileToImageAttachment, isImageFile, readFileAsDataUrl, type ComposerImageAttachment } from "../composer-media";
 import { THREAD_PAGE, attachmentLabel, botScope, plainPreview, receiptHtml, renderBotText, renderMessage, renderThread, singleReceipt, splitBubbles, type ThreadScope } from "./bot-thread";
-import { PHASE_LABEL, ScreenHost, formatSpan, renderPanel, renderPanelBody, renderPanelTags, renderScreenOverlay, type PanelTab, type UsageView } from "./bot-panel";
+import { PHASE_LABEL, ScreenHost, activePanelTab, formatSpan, profileStatus, renderPanel, renderPanelBody, renderScreenOverlay, type PanelTab, type UsageView } from "./bot-panel";
 import type { SandboxTrialQuota } from "../sandbox/backend";
 import { CF_GATEWAY_URL } from "../gateway-config";
 import { BotCloudLink, cloudCardHtml } from "./bot-cloud-link";
@@ -470,6 +470,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
         renderList();
         renderHead();
         if (room.id === state.activeId) renderThreadDom();
+        if (panelOpen && bot.id === state.activeId) renderPanelDom();
       }
       return next;
     },
@@ -1455,8 +1456,8 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
     quotaCardShown = Boolean(card);
   };
 
-  const renderPanelDom = (): void => {
-    renderPanelDomInner();
+  const renderPanelDom = (forceBody = false): void => {
+    renderPanelDomInner(forceBody);
     refreshCloudCard();
   };
 
@@ -1511,8 +1512,14 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
   const refreshCloudCard = (): void => {
     const panel = q("[data-bot-panel]");
     if (!panel || !panelOpen) return;
+    const status = panel.querySelector<HTMLElement>(".bot-profile-status");
+    if (status) {
+      const phase = cloud?.info.phase ?? "off";
+      status.dataset.phase = phase;
+      status.querySelector(".bot-profile-status-text")!.textContent = profileStatus(phase);
+    }
     panel.querySelector("[data-cloud-card]")?.remove();
-    if (!cloud || panelTab === "computer") return;
+    if (!cloud || (activeGroup() ? panelTab === "computer" : panelTab !== "access")) return;
     const device = deps.device ? { enabled: deps.device.enabled(), phase: deps.device.phase, ...(deps.device.error ? { error: deps.device.error } : {}) } : undefined;
     const html = cloudCardHtml(cloud.info, escapeHtml, device);
     if (!html) return;
@@ -1576,6 +1583,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
       renderHead();
       renderThreadDom();
       renderLive();
+      if (panelOpen && !isGroup(cur)) renderPanelDom();
       stickToBottom();
     }
   };
@@ -1710,7 +1718,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
     refreshCloudCard();
   };
 
-  const renderPanelDomInner = (): void => {
+  const renderPanelDomInner = (forceBody: boolean): void => {
     const panel = q("[data-bot-panel]");
     if (!panel) return;
     panel.hidden = !panelOpen;
@@ -1745,6 +1753,8 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
     // 刚从群资料切过来：骨架是群的，不能原位更新
     const wasGroup = panel.dataset.kind === "group";
     panel.dataset.kind = "bot";
+    const sameBot = !wasGroup && panel.dataset.owner === curBot.id;
+    panel.dataset.owner = curBot.id;
     const heroEl = wasGroup ? null : panel.querySelector(".bot-panel-hero");
     const bodyEl = wasGroup ? null : panel.querySelector<HTMLElement>(".bot-panel-body");
 
@@ -1754,22 +1764,25 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
       if (nameBtn && nameBtn.textContent !== curBot.name) {
         nameBtn.textContent = curBot.name;
       }
-      const tagsEl = panel.querySelector<HTMLElement>(".bot-tags");
-      if (tagsEl) {
-        tagsEl.innerHTML = renderPanelTags(curBot.tags);
-      }
+      const selected = activePanelTab(panelTab);
       panel.querySelectorAll<HTMLElement>(".bot-tab").forEach((tabEl) => {
-        const isCur = tabEl.dataset.tab === panelTab;
+        const isCur = tabEl.dataset.tab === selected;
         tabEl.classList.toggle("is-active", isCur);
         tabEl.setAttribute("aria-selected", String(isCur));
+        tabEl.tabIndex = isCur ? 0 : -1;
       });
+      bodyEl.setAttribute("aria-labelledby", `bot-profile-tab-${selected}`);
 
       const activeEl = document.activeElement;
-      const isEditingMemory = Boolean(activeEl?.matches?.("[data-bot-memory], .bot-usage-date") && panel.contains(activeEl));
-      if (!isEditingMemory) {
+      const editing = sameBot && bodyEl.dataset.tabBody === panelTab && bodyEl.contains(activeEl) &&
+        activeEl?.matches("input, textarea, select");
+      if (forceBody || !editing) {
         const prevScroll = panel.scrollTop;
+        const noteForm = sameBot && panelTab === "library" && bodyEl.dataset.tabBody === "library"
+          ? bodyEl.querySelector<HTMLFormElement>('[data-bot-form="note"]') : null;
         bodyEl.dataset.tabBody = panelTab;
         bodyEl.innerHTML = renderPanelBody(curBot, panelTab, pcView, Date.now(), pcQuota, panelTab === "computer" ? usageFor(`bot:${curBot.id}`) : null);
+        if (noteForm) bodyEl.querySelector('[data-bot-form="note"]')?.replaceWith(noteForm);
         markQuotaEnter(bodyEl);
         panel.scrollTop = prevScroll;
       }
@@ -1780,7 +1793,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
     }
 
     quotaCardShown = false;
-    panel.innerHTML = renderPanel(curBot, panelTab, pcView, Date.now(), pcQuota, panelTab === "computer" ? usageFor(`bot:${curBot.id}`) : null);
+    panel.innerHTML = renderPanel(curBot, panelTab, pcView, Date.now(), pcQuota, panelTab === "computer" ? usageFor(`bot:${curBot.id}`) : null, cloud?.info.phase ?? "off");
     markQuotaEnter(panel);
     mountMascots(panel);
     screen.sync(pcView.phase === "running", pcView.userControl);
@@ -2514,6 +2527,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
       if (openedBefore.length > 32) openedBefore.shift();
     }
     state.activeId = id;
+    if (switching && !findGroup(id)) panelTab = "details";
     setPane("convo");
     deps.onActive?.(findGroup(id) ? `group:${id}` : `bot:${id}`);
     bindComputer();
@@ -2816,6 +2830,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
       // 面板
       case "panel-toggle":
         panelOpen = !panelOpen;
+        if (panelOpen && !activeGroup()) panelTab = "details";
         renderHead();
         renderPanelDom();
         break;
@@ -2824,10 +2839,17 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
         renderHead();
         renderPanelDom();
         break;
-      case "panel-tab":
+      case "panel-tab": {
+        const previous = panelTab;
         panelTab = (btn.dataset.tab as PanelTab) || "details";
         renderPanelDom();
+        if (btn.classList.contains("bot-profile-back")) {
+          q<HTMLElement>(`.bot-panel-body [data-bot-action="panel-tab"][data-tab="${previous}"]`)?.focus();
+        } else if (!activeGroup() && activePanelTab(panelTab) !== panelTab) {
+          q<HTMLElement>(".bot-profile-back")?.focus();
+        }
         break;
+      }
       case "pc-panel":
         closePopover();
         panelOpen = true;
@@ -2872,14 +2894,14 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
           note.status = note.status === "done" ? "open" : "done";
           note.updatedAt = Date.now();
           persist();
-          renderPanelDom();
+          renderPanelDom(true);
         }
         break;
       }
       case "note-delete":
         bot.notes = bot.notes.filter((n) => n.id !== id);
         persist();
-        renderPanelDom();
+        renderPanelDom(true);
         break;
       case "clear-thread":
         void showConfirmDialog({
@@ -3309,6 +3331,16 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
 
   root.addEventListener("keydown", (event) => {
     const t = event.target as HTMLElement | null;
+    if (t?.matches(".bot-profile-tabs [role=tab]") && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+      event.preventDefault();
+      const tabs = [...root.querySelectorAll<HTMLButtonElement>(".bot-profile-tabs [role=tab]")];
+      const index = tabs.indexOf(t as HTMLButtonElement);
+      const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 :
+        (index + (event.key === "ArrowLeft" ? -1 : 1) + tabs.length) % tabs.length;
+      tabs[next].focus();
+      tabs[next].click();
+      return;
+    }
     if (t?.matches("[data-bot-ask-input]") && event.key === "Enter" && !event.isComposing) {
       event.preventDefault();
       pickName((t as HTMLInputElement).value);
@@ -3423,12 +3455,17 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
     if (t?.matches("[data-bot-input]")) persist();
     const block = t?.getAttribute("data-bot-memory");
     if (block === "self" || block === "user") {
-      const bot = active();
-      const value = (t as HTMLTextAreaElement).value.trim();
-      if (value !== bot.memory[block]) {
+      const bot = findBot(t?.dataset.owner);
+      if (!bot) return;
+      const field = t as HTMLTextAreaElement;
+      const value = field.value.trim();
+      if (value !== field.defaultValue.trim() && value !== bot.memory[block]) {
         bot.memory[block] = value;
         persist();
       }
+      field.value = field.defaultValue = bot.memory[block];
+      const count = field.closest("label")?.querySelector("em");
+      if (count) count.textContent = `${field.value.length}/${field.maxLength}`;
     }
   });
 
@@ -3457,7 +3494,8 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
     const now = Date.now();
     bot.notes.push({ id: uuidv4(), text: text.slice(0, 500), kind: NOTE_KINDS.includes(kind) ? kind : "fact", createdAt: now, updatedAt: now, ...(kind === "todo" ? { status: "open" as const } : {}) });
     persist();
-    renderPanelDom();
+    form.reset();
+    renderPanelDom(true);
     q<HTMLInputElement>('[data-bot-form="note"] input[name="text"]')?.focus();
   });
 
