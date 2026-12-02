@@ -314,6 +314,12 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
   if (remote) root.dataset.botRemote = "";
   stage.appendChild(root);
   const desktopPane = stage.closest(".main-pane");
+  let panelExit = 0;
+  const setPanelClosing = (closing: boolean): number => {
+    root.classList.toggle("is-bot-panel-closing", closing);
+    desktopPane?.classList.toggle("is-bot-panel-closing", closing);
+    return ++panelExit;
+  };
   const setPanelLayout = (open: boolean): void => {
     root.classList.toggle("has-bot-panel", open);
     desktopPane?.classList.toggle("has-bot-panel", open);
@@ -352,6 +358,8 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
   let query = "";
   let panelOpen = false;
   let panelTab: PanelTab = "details";
+  let panelOpener: HTMLElement | null = null;
+  const noteDrafts = new Map<string, { kind: string; text: string }>();
   let screenOpen = false;
   let replyTo: string | null = null;
   let threadLimit = THREAD_PAGE;
@@ -602,6 +610,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
   // ── 引导页 ────────────────────────────────────────────────────────────────
 
   const renderOnboarding = (): void => {
+    setPanelClosing(false);
     setPanelLayout(false);
     destroyMascots();
     root.dataset.botPage = "onboarding";
@@ -621,6 +630,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
   const q = <T extends HTMLElement = HTMLElement>(sel: string): T | null => root.querySelector<T>(sel);
 
   const renderChat = (): void => {
+    if (!state.bots.length || root.dataset.botConversation !== state.activeId) setPanelClosing(false);
     setPanelLayout(visible && panelOpen && state.bots.length > 0);
     root.dataset.botConversation = state.activeId;
     if (!state.bots.length) {
@@ -638,14 +648,14 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
     }
     const chatEl = q(".bot-chat");
     if (root.dataset.botPage === "chat" && chatEl) {
-      chatEl.classList.toggle("has-panel", panelOpen);
+      chatEl.dataset.panelKind = activeGroup() ? "group" : "bot";
       renderList();
       renderHead();
       renderThreadDom();
       renderLive();
       renderComposer();
       renderPcPill();
-      if (panelOpen || q("[data-bot-panel]:not([hidden])")) renderPanelDom();
+      renderPanelDom();
       if (screenOpen) renderScreen();
       renderNewGroupDom();
       const input = q<HTMLTextAreaElement>("[data-bot-input]");
@@ -664,7 +674,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
     screen.disconnect();
     root.dataset.botPage = "chat";
     root.innerHTML = `
-      <div class="bot-chat${panelOpen ? " has-panel" : ""}">
+      <div class="bot-chat${panelOpen ? " has-panel" : ""}" data-panel-kind="${activeGroup() ? "group" : "bot"}">
         <aside class="bot-list" aria-label="Bot 列表">
           <div class="bot-list-top">
             <button type="button" class="bot-icon-btn bot-icon-btn--round${searching ? " is-on" : ""}" data-bot-action="search" aria-label="搜索" title="搜索">${ICON_SEARCH}</button>
@@ -701,7 +711,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
             </div>
           </div>
         </div>
-        <aside class="bot-panel" data-bot-panel ${panelOpen ? "" : "hidden"} aria-label="Bot 信息"></aside>
+        <aside class="bot-panel" id="bot-info-panel" data-bot-panel ${panelOpen ? "" : "hidden inert"} aria-hidden="${!panelOpen}" aria-label="Bot 信息"><div class="bot-panel-content"></div></aside>
       </div>
       <div class="bot-screen" data-bot-screen ${screenOpen ? "" : "hidden"} role="dialog" aria-label="云电脑画面"></div>
       <div class="bot-pop" data-bot-pop hidden></div>
@@ -907,7 +917,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
       const title = groupTitle(group, state.bots);
       const members = groupMembers(group, state.bots);
       head.innerHTML = `${backBtn}
-      <button type="button" class="bot-convo-pill bot-convo-pill--group${panelOpen ? " is-on" : ""}" data-bot-action="panel-toggle" aria-expanded="${panelOpen}" title="查看群成员">
+      <button type="button" class="bot-convo-pill bot-convo-pill--group${panelOpen ? " is-on" : ""}" data-bot-action="panel-toggle" aria-controls="bot-info-panel" aria-expanded="${panelOpen}" title="查看群成员">
         ${avatarStackHtml(members, "sm")}<span>${escapeHtml(title)}</span><span class="bot-convo-pill-count">${members.length}</span>
       </button>
       <span class="bot-convo-typing" data-bot-typing-head aria-live="polite" hidden></span>`;
@@ -923,7 +933,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
     }
     const bot = active();
     head.innerHTML = `${backBtn}
-      <button type="button" class="bot-convo-pill${panelOpen ? " is-on" : ""}" data-bot-action="panel-toggle" aria-expanded="${panelOpen}" title="查看 ${escapeAttr(bot.name)} 的资料">
+      <button type="button" class="bot-convo-pill${panelOpen ? " is-on" : ""}" data-bot-action="panel-toggle" aria-controls="bot-info-panel" aria-expanded="${panelOpen}" title="查看 ${escapeAttr(bot.name)} 的资料">
         <span class="bot-cloud bot-cloud--pill" data-bot-cloud="pill"></span><span>${escapeHtml(bot.name)}</span>
       </button>`;
     mountMascots(head);
@@ -1468,6 +1478,36 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
     refreshCloudCard();
   };
 
+  const setPanelOpen = (open: boolean, opener?: HTMLElement): void => {
+    const focused = document.activeElement;
+    const panel = q("[data-bot-panel]");
+    const leavingPanel = focused instanceof HTMLElement && panel?.contains(focused);
+    if (!open && leavingPanel) focused.blur(); // 在隐藏前提交当前会话的内联编辑。
+    if (open && opener) panelOpener = opener;
+    const closing = panelOpen && !open && !!panel;
+    const exit = setPanelClosing(closing);
+    panelOpen = open;
+    renderPanelDom();
+    if (!open && leavingPanel) {
+      const trigger = panelOpener?.isConnected ? panelOpener : q('[data-bot-action="panel-toggle"]');
+      trigger?.focus({ preventScroll: true });
+    }
+    if (closing) {
+      const transitions = [...(panel.getAnimations?.() ?? []), ...(panel.parentElement?.getAnimations?.() ?? [])];
+      if (!transitions.length) setPanelClosing(false);
+      else void Promise.allSettled(transitions.map((animation) => animation.finished)).then(() => {
+        if (panelExit === exit) setPanelClosing(false);
+      });
+    }
+  };
+
+  const restoreNoteDraft = (form: HTMLFormElement, id: string): void => {
+    const draft = noteDrafts.get(id);
+    if (!draft) return;
+    (form.elements.namedItem("text") as HTMLInputElement).value = draft.text;
+    (form.elements.namedItem("kind") as HTMLSelectElement).value = draft.kind;
+  };
+
   // ── 电脑页的用量明细：按电脑归属键（bot:<id> / group:<id>）分开记，默认最近 7 天 ──
   const usageViews = new Map<string, UsageView>();
   const ymd = (ms: number): string => {
@@ -1547,6 +1587,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
     for (const key of convs) {
       const id = key.replace(/^(bot|group):/, "");
       if (!findConvo(id)) {
+        noteDrafts.delete(id);
         // 别的端删掉了：本机这边正在跑的、排着的、它的电脑一并收掉（和本地删除一样）
         stopConvo(id);
         if (key.startsWith("group:")) runtime.forgetGroup(id);
@@ -1727,15 +1768,26 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
 
   const renderPanelDomInner = (forceBody: boolean): void => {
     const panel = q("[data-bot-panel]");
-    if (!panel) return;
+    const content = panel?.querySelector<HTMLElement>(".bot-panel-content");
+    if (!panel || !content) return;
     setPanelLayout(visible && panelOpen);
+    panel.toggleAttribute("inert", !panelOpen);
+    panel.setAttribute("aria-hidden", String(!panelOpen));
     panel.hidden = !panelOpen;
     q(".bot-chat")?.classList.toggle("has-panel", panelOpen);
+    const trigger = q('[data-bot-action="panel-toggle"]');
+    trigger?.classList.toggle("is-on", panelOpen);
+    trigger?.setAttribute("aria-expanded", String(panelOpen));
     if (!panelOpen) {
       quotaCardShown = false;
-      panel.innerHTML = "";
-      sweepMascots();
-      screen.sync(false, false);
+      // CSS 负责收起、反向和减弱动态效果；仅在离开原会话时立即移除它的资料。
+      if (panel.dataset.owner && panel.dataset.owner !== state.activeId) {
+        content.replaceChildren();
+        delete panel.dataset.owner;
+        delete panel.dataset.kind;
+        sweepMascots();
+      }
+      screen.sync(screenOpen && pcView.phase === "running", pcView.userControl);
       return;
     }
 
@@ -1748,8 +1800,13 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
         ? renderPanelBody({ ...members[0], name: groupTitle(group, state.bots) }, "computer", pcView, Date.now(), pcQuota, usageFor(`group:${group.id}`))
         : "";
       const prevScroll = panel.scrollTop;
+      const editing = panel.dataset.owner === group.id && panel.dataset.groupTab === tab &&
+        panel.contains(document.activeElement) && document.activeElement?.matches(".bot-inline-input");
+      if (editing && !forceBody) return;
       panel.dataset.kind = "group";
-      panel.innerHTML = renderGroupPanel(group, state.bots, tab, computerBody);
+      panel.dataset.owner = group.id;
+      panel.dataset.groupTab = tab;
+      content.innerHTML = renderGroupPanel(group, state.bots, tab, computerBody);
       panel.scrollTop = prevScroll;
       markQuotaEnter(panel);
       screen.sync(pcView.phase === "running", pcView.userControl);
@@ -1790,7 +1847,9 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
           ? bodyEl.querySelector<HTMLFormElement>('[data-bot-form="note"]') : null;
         bodyEl.dataset.tabBody = panelTab;
         bodyEl.innerHTML = renderPanelBody(curBot, panelTab, pcView, Date.now(), pcQuota, panelTab === "computer" ? usageFor(`bot:${curBot.id}`) : null);
-        if (noteForm) bodyEl.querySelector('[data-bot-form="note"]')?.replaceWith(noteForm);
+        const newForm = bodyEl.querySelector<HTMLFormElement>('[data-bot-form="note"]');
+        if (noteForm) newForm?.replaceWith(noteForm);
+        else if (newForm) restoreNoteDraft(newForm, curBot.id);
         markQuotaEnter(bodyEl);
         panel.scrollTop = prevScroll;
       }
@@ -1801,7 +1860,9 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
     }
 
     quotaCardShown = false;
-    panel.innerHTML = renderPanel(curBot, panelTab, pcView, Date.now(), pcQuota, panelTab === "computer" ? usageFor(`bot:${curBot.id}`) : null, cloud?.info.phase ?? "off");
+    content.innerHTML = renderPanel(curBot, panelTab, pcView, Date.now(), pcQuota, panelTab === "computer" ? usageFor(`bot:${curBot.id}`) : null, cloud?.info.phase ?? "off");
+    const noteForm = content.querySelector<HTMLFormElement>('[data-bot-form="note"]');
+    if (noteForm) restoreNoteDraft(noteForm, curBot.id);
     markQuotaEnter(panel);
     mountMascots(panel);
     screen.sync(pcView.phase === "running", pcView.userControl);
@@ -2530,6 +2591,9 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
     composing = null;
     mention = null;
     const switching = id !== state.activeId || leavingComposer;
+    const focused = document.activeElement;
+    const leavingPanel = switching && focused instanceof HTMLElement && q("[data-bot-panel]")?.contains(focused);
+    if (leavingPanel) focused.blur();
     if (switching) {
       if (state.activeId) openedBefore.push(state.activeId);
       if (openedBefore.length > 32) openedBefore.shift();
@@ -2543,7 +2607,10 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
     threadLimit = opts.limit ?? THREAD_PAGE;
     flashId = opts.flash ?? null;
     persist();
-    if (switching) renderChat();
+    if (switching) {
+      renderChat();
+      if (leavingPanel) q('[data-bot-action="panel-toggle"]')?.focus({ preventScroll: true });
+    }
     else {
       renderThreadDom();
       renderList();
@@ -2837,15 +2904,14 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
         break;
       // 面板
       case "panel-toggle":
-        panelOpen = !panelOpen;
-        if (panelOpen && !activeGroup()) panelTab = "details";
-        renderHead();
-        renderPanelDom();
+        if (!panelOpen && !activeGroup()) panelTab = "details";
+        setPanelOpen(!panelOpen, btn);
+        if (panelOpen && event instanceof MouseEvent && event.detail === 0 && document.activeElement === btn) {
+          q('[data-bot-action="panel-close"]')?.focus({ preventScroll: true });
+        }
         break;
       case "panel-close":
-        panelOpen = false;
-        renderHead();
-        renderPanelDom();
+        setPanelOpen(false);
         break;
       case "panel-tab": {
         const previous = panelTab;
@@ -2860,10 +2926,8 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
       }
       case "pc-panel":
         closePopover();
-        panelOpen = true;
         panelTab = "computer";
-        renderHead();
-        renderPanelDom();
+        setPanelOpen(true, btn);
         break;
       case "rename":
         inlineEdit(btn, {
@@ -2954,6 +3018,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
           if (!r.ok || !state.bots.includes(target)) return;
           stopConvo(target.id);
           (state.removedConversations ??= {})[`bot:${target.id}`] = "pending";
+          noteDrafts.delete(target.id);
           runtime.forgetBot(target.id);
           void pool?.drop(`bot:${target.id}`).catch(() => {});
           queues.delete(target.id);
@@ -3000,11 +3065,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
       }
       case "back-list":
         closePopover();
-        if (panelOpen) {
-          panelOpen = false;
-          renderHead();
-          renderPanelDom();
-        }
+        if (panelOpen) setPanelOpen(false);
         setPane("list");
         deps.onActive?.(null);
         renderList();
@@ -3232,8 +3293,20 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
 
   // ── 事件委托 ──────────────────────────────────────────────────────────────
 
+  root.addEventListener("mousedown", (event) => {
+    if (event.button !== 0) return;
+    const action = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-bot-action]")?.dataset.botAction;
+    const toggle = action === "panel-toggle" || action === "panel-close";
+    const focused = document.activeElement;
+    if (toggle && focused?.matches("[data-bot-input]")) event.preventDefault();
+    // 改名失焦会重绘群列表和按钮。等 click 确定目标后由 setPanelOpen/selectBot 提交。
+    if ((toggle || action === "select" || action === "new-bot") &&
+      focused?.matches("input, textarea, select") && focused.closest("[data-bot-panel]")) event.preventDefault();
+  });
+
   root.addEventListener("click", (event) => {
     const target = event.target as HTMLElement | null;
+    if (target?.closest("[data-bot-panel][inert]")) return;
     const link = target?.closest<HTMLAnchorElement>(".bot-msg-body a[href]");
     if (link) {
       event.preventDefault();
@@ -3339,6 +3412,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
 
   root.addEventListener("keydown", (event) => {
     const t = event.target as HTMLElement | null;
+    if (t?.closest("[data-bot-panel][inert]")) return;
     if (t?.matches(".bot-profile-tabs [role=tab]") && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
       event.preventDefault();
       const tabs = [...root.querySelectorAll<HTMLButtonElement>(".bot-profile-tabs [role=tab]")];
@@ -3421,6 +3495,11 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
     if (event.key === "Escape") {
       if (popover) { closePopover(); return; }
       if (screenOpen && !pcView.userControl) { screenOpen = false; renderScreen(); if (panelOpen) renderPanelDom(); return; }
+      if (panelOpen && !event.isComposing && t?.closest('[data-bot-panel], [data-bot-action="panel-toggle"]')) {
+        event.preventDefault();
+        setPanelOpen(false);
+        return;
+      }
       if (searching && t?.matches("[data-bot-search-input]")) { searching = false; query = ""; renderChat(); return; }
       if (replyTo) { replyTo = null; renderComposer(); }
     }
@@ -3428,7 +3507,13 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
 
   root.addEventListener("input", (event) => {
     const t = event.target as HTMLElement | null;
-    if (t?.matches("[data-bot-input]")) {
+    const noteForm = t?.closest<HTMLFormElement>('[data-bot-form="note"]');
+    if (noteForm) {
+      const text = (noteForm.elements.namedItem("text") as HTMLInputElement).value;
+      const kind = (noteForm.elements.namedItem("kind") as HTMLSelectElement).value;
+      if (text || kind !== "fact") noteDrafts.set(state.activeId, { text, kind });
+      else noteDrafts.delete(state.activeId);
+    } else if (t?.matches("[data-bot-input]")) {
       autoGrow(t as HTMLTextAreaElement);
       current().draft = (t as HTMLTextAreaElement).value;
       renderComposer();
@@ -3478,6 +3563,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
   });
 
   root.addEventListener("submit", (event) => {
+    if ((event.target as HTMLElement | null)?.closest("[data-bot-panel][inert]")) { event.preventDefault(); return; }
     const usageForm = (event.target as HTMLElement | null)?.closest<HTMLFormElement>('[data-bot-form="usage"]');
     if (usageForm) {
       event.preventDefault();
@@ -3499,6 +3585,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
     const kind = String(data.get("kind") ?? "fact") as BotNoteKind;
     if (!text) return;
     const bot = active();
+    noteDrafts.delete(bot.id);
     const now = Date.now();
     bot.notes.push({ id: uuidv4(), text: text.slice(0, 500), kind: NOTE_KINDS.includes(kind) ? kind : "fact", createdAt: now, updatedAt: now, ...(kind === "todo" ? { status: "open" as const } : {}) });
     persist();
@@ -3542,6 +3629,9 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
   auth.onAuthChange(() => {
     const next = owner();
     if (next === state.owner) return;
+    setPanelClosing(false);
+    noteDrafts.clear();
+    q(".bot-panel-content")?.replaceChildren();
     runtime.forgetAll();
     for (const live of lives.values()) live.mascot.destroy();
     lives.clear();
@@ -3640,6 +3730,10 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
     },
     hide() {
       if (!visible) return;
+      const focused = document.activeElement;
+      if (focused instanceof HTMLElement && q("[data-bot-panel]")?.contains(focused)) focused.blur();
+      setPanelClosing(false);
+      panelOpener = null;
       visible = false;
       setPanelLayout(false);
       // ⛔ 不中断正在跑的那一轮：Bot 在后台继续干活，切回来接着看

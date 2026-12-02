@@ -3223,6 +3223,15 @@ body {
   }
 }
 
+:root {
+  --cc-sidebar-ease: cubic-bezier(.4, 0, .2, 1);
+  --cc-pane-motion-duration: 400ms;
+}
+:root:is(.cc-perf-mode) { --cc-pane-motion-duration: 0ms; }
+@media (prefers-reduced-motion: reduce) {
+  :root { --cc-pane-motion-duration: 0ms; }
+}
+
 /* ── 裁自 cancri-code/src/chat-port.css ── */
 @keyframes cc-send-pop {
   0% { transform: translateX(12px) scale(0.88); opacity: 0.5; }

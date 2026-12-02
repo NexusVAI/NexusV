@@ -15,8 +15,8 @@
     "@tauri-apps/plugin-opener"
   ],
   "files": {
-    "src/bot/bot-view.ts": "d090b26afc85d12e",
-    "src/bot/bot-view.css": "c04bbb0b9592516a",
+    "src/bot/bot-view.ts": "7b19f4838347caa2",
+    "src/bot/bot-view.css": "d0596e02f35be120",
     "src/ui/image-viewer.ts": "59d53843e3c30617",
     "src/contextMenu.ts": "2d0757989d64a987",
     "src/ui/liquid-glass-surface.ts": "d5cb40a140a7800f",
@@ -73,7 +73,7 @@
     "src/ui/grok-bot/cancri-crab.js": "4fd28a4254d7f087"
   },
   "css": {
-    "kept": 811,
+    "kept": 814,
     "dropped": 5584
   }
 }

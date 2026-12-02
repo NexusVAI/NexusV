@@ -8,6 +8,9 @@
  */
 
 #bot-view {
+  --bot-list-width: 232px;
+  --bot-single-panel-width: clamp(330px, 26vw, 354px);
+  --bot-group-panel-width: 300px;
   --bot-text: rgb(var(--dv-text-primary) / 0.92);
   --bot-text-dim: rgb(var(--dv-text-primary) / 0.55);
   --bot-fill: rgb(var(--dv-tint) / 0.06);
@@ -292,7 +295,7 @@ body[data-product="bot"] .sidebar-collapsed-rail,
 
 /* 列表 */
 #bot-view .bot-list {
-  flex: 0 0 232px;
+  flex: 0 0 var(--bot-list-width);
   /* 预览文案是 nowrap：不清 min-width 的话列宽会被它撑开，随消息内容跳 */
   min-width: 0;
   display: flex;
@@ -1122,7 +1125,7 @@ body[data-product="bot"] .sidebar-collapsed-rail,
 
 /* 右侧信息面板 */
 #bot-view .bot-panel {
-  flex: 0 0 300px;
+  flex: 0 0 var(--bot-group-panel-width);
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -2205,7 +2208,7 @@ body[data-product="bot"] .sidebar-collapsed-rail,
 
 /* 单聊资料面板 */
 #bot-view .bot-panel[data-kind="bot"] {
-  --profile-width: clamp(330px, 26vw, 354px);
+  --profile-width: var(--bot-single-panel-width);
   --profile-bg: rgb(var(--dv-bg-wash));
   --profile-card: rgb(var(--dv-bg-elevated));
   --profile-border: rgb(var(--dv-border) / 0.08);
@@ -2225,7 +2228,7 @@ body[data-product="bot"] .sidebar-collapsed-rail,
   --profile-card-shadow: 0 2px 7px rgb(0 0 0 / 0.14);
   --profile-selected: color-mix(in srgb, var(--profile-card) 89%, white);
 }
-#bot-view .bot-panel[data-kind="bot"] > * { flex: 0 0 auto; min-width: 0; }
+#bot-view .bot-panel[data-kind="bot"] > .bot-panel-content > * { flex: 0 0 auto; min-width: 0; }
 #bot-view .bot-panel[data-kind="bot"] .bot-panel-top { margin-inline-end: -6px; }
 #bot-view .bot-panel[data-kind="bot"] .bot-panel-top button {
   width: 32px;
@@ -2518,26 +2521,28 @@ body[data-product="bot"] .sidebar-collapsed-rail,
 /* Bot 会话与资料栏的窗口材质 */
 @media (min-width: 961px) {
   /* 左侧沿用 Agent 宿主与舞台的实际裁切；右资料栏透出与左栏相同的 .app-shell 材质。 */
-  :root body.app-view-bot #app-shell > .main-pane.has-bot-panel,
-  :root body.app-view-bot #app-shell > .main-pane.has-bot-panel > #main-stage {
+  :root body.app-view-bot #app-shell > .main-pane:is(.has-bot-panel, .is-bot-panel-closing),
+  :root body.app-view-bot #app-shell > .main-pane:is(.has-bot-panel, .is-bot-panel-closing) > #main-stage {
     /* 宿主左框和舞台相隔一个边框宽度，两层各自绘制的抗锯齿也是 Agent 轮廓的一部分。 */
     background: linear-gradient(rgb(var(--dv-bg-page)) 0 0) left top / var(--cc-pane-edge-radius) 100% no-repeat border-box !important;
     box-shadow: none !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }
-  #bot-view.has-bot-panel {
+  #bot-view[data-bot-page="chat"] {
     --bot-split-composer-radius: 20px;
     --bot-split-rule: 1px;
     /* 输入胶囊到面板外缘的留白随实际曲线半径一起变化，包括普通圆角回退。 */
     --bot-split-inset: max(0px, calc(var(--cc-pane-edge-radius) - var(--bot-split-composer-radius)));
     --bot-split-face: rgb(var(--dv-bg-page));
+  }
+  #bot-view:is(.has-bot-panel, .is-bot-panel-closing) {
     background: transparent;
   }
-  #bot-view.has-bot-panel .bot-chat > :is(.bot-list, .bot-convo) {
+  #bot-view:is(.has-bot-panel, .is-bot-panel-closing) .bot-chat > :is(.bot-list, .bot-convo) {
     background: var(--bot-split-face);
   }
-  #bot-view.has-bot-panel .bot-chat > .bot-convo {
+  #bot-view:is(.has-bot-panel, .is-bot-panel-closing) .bot-chat > .bot-convo {
     isolation: isolate;
     overflow: clip;
     border-right: var(--bot-split-rule) solid rgb(var(--dv-border) / 0.08);
@@ -2545,7 +2550,7 @@ body[data-product="bot"] .sidebar-collapsed-rail,
     corner-shape: var(--cc-pane-edge-shape);
   }
   /* 镜像宿主边框内的舞台：绝对定位相对于 padding box，起点与外层相隔一个边框。 */
-  #bot-view.has-bot-panel .bot-chat > .bot-convo::before {
+  #bot-view:is(.has-bot-panel, .is-bot-panel-closing) .bot-chat > .bot-convo::before {
     position: absolute;
     inset: 0;
     z-index: -1;
@@ -2555,16 +2560,94 @@ body[data-product="bot"] .sidebar-collapsed-rail,
     content: "";
     pointer-events: none;
   }
-  #bot-view.has-bot-panel .bot-chat > .bot-panel {
+  #bot-view:is(.has-bot-panel, .is-bot-panel-closing) .bot-chat > .bot-panel {
     border-inline-start: 0;
     background: transparent;
     box-shadow: none;
   }
-  #bot-view.has-bot-panel .bot-composer-wrap {
-    width: auto;
-    margin: 0 calc(var(--bot-split-inset) - var(--bot-split-rule)) var(--bot-split-inset) var(--bot-split-inset);
+}
+
+/* Bot 资料栏切换与输入位置 */
+@property --bot-panel-reveal {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+#bot-view[data-bot-page="chat"] { container: bot-layout / inline-size; }
+#bot-view .bot-chat { --bot-panel-target-width: var(--bot-single-panel-width); }
+#bot-view .bot-chat[data-panel-kind="group"] { --bot-panel-target-width: var(--bot-group-panel-width); }
+#bot-view .bot-panel-content { display: contents; }
+#bot-view .bot-chat > .bot-panel {
+  --bot-panel-reveal: 1;
+  opacity: 1;
+  visibility: visible;
+  transition: --bot-panel-reveal var(--cc-pane-motion-duration) var(--cc-sidebar-ease),
+    opacity var(--cc-pane-motion-duration) ease, visibility 0s;
+}
+#bot-view .bot-chat > .bot-panel[hidden] {
+  /* hidden 和 inert 立即关闭交互；保留盒子让 CSS 收完，沿用 Agent 右栏末段淡出。 */
+  --bot-panel-reveal: 0;
+  display: flex !important;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: --bot-panel-reveal var(--cc-pane-motion-duration) var(--cc-sidebar-ease),
+    opacity calc(var(--cc-pane-motion-duration) * .3) ease-in calc(var(--cc-pane-motion-duration) * .7),
+    visibility 0s var(--cc-pane-motion-duration);
+}
+@media (min-width: 961px) {
+  @container bot-layout (min-width: 800px) {
+    #bot-view .bot-chat > .bot-panel {
+      box-sizing: border-box;
+      flex: 0 0 auto;
+      width: calc(var(--bot-panel-target-width) * var(--bot-panel-reveal));
+      overflow: hidden auto;
+      padding: 0;
+      border: 0;
+    }
+    #bot-view .bot-panel > .bot-panel-content {
+      box-sizing: border-box;
+      display: flex;
+      flex: 0 0 auto;
+      flex-direction: column;
+      width: var(--bot-panel-target-width);
+      min-height: 100%;
+      padding: 10px 16px 20px;
+    }
+    #bot-view .bot-panel[data-kind="bot"] > .bot-panel-content {
+      padding: 12px 20px max(24px, env(safe-area-inset-bottom, 0px));
+    }
+    #bot-view .bot-chat .bot-composer-wrap {
+      /* 锚在完整舞台而非正在收展的会话列。预留当前资料页的最终宽度，逐帧保持输入位置。 */
+      align-self: flex-start;
+      width: calc(100cqi - var(--bot-list-width) - var(--bot-panel-target-width) - 2 * var(--bot-split-inset));
+      margin: 0 0 var(--bot-split-inset) var(--bot-split-inset);
+    }
   }
-  #bot-view.has-bot-panel :is(.bot-composer, .bot-composer-input) {
-    border-radius: var(--bot-split-composer-radius);
+  @container bot-layout (width < 800px) {
+    /* 外层桌面侧栏拖宽后，剩余舞台也可能只够覆盖式布局。 */
+    #bot-view .bot-chat > .bot-panel,
+    #bot-view:is(.has-bot-panel, .is-bot-panel-closing) .bot-chat > .bot-panel {
+      position: absolute;
+      inset: 0 0 0 auto;
+      z-index: 50;
+      width: min(100%, var(--bot-panel-target-width));
+      background: var(--profile-bg, var(--bot-card));
+      box-shadow: -12px 0 32px rgb(0 0 0 / 0.12);
+      transform: translateX(calc((1 - var(--bot-panel-reveal)) * 100%));
+    }
+    #bot-view:is(.has-bot-panel, .is-bot-panel-closing) .bot-chat > .bot-convo {
+      border: 0;
+      border-radius: 0;
+    }
   }
 }
+@media (max-width: 960px) {
+  #bot-view .bot-chat > .bot-panel {
+    transform: translateX(calc((1 - var(--bot-panel-reveal)) * 100%));
+  }
+}
+@media (max-width: 640px) {
+  #bot-view[data-bot-pane="list"] .bot-chat > .bot-panel { display: none !important; }
+}
+:root body:is(.no-anim, .is-resizing) #bot-view .bot-chat > .bot-panel { transition: none; }

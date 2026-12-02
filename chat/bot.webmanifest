@@ -3,7 +3,7 @@
   "short_name": "Cancri Bot",
   "description": "在云端常驻的 Cancri Bot：手机、网页和 Cancri Code 桌面端共用同一套 Bot 与聊天记录。",
   "id": "/chat/bot.html",
-  "start_url": "/chat/bot.html?v=20261202-contour-fade35b1-5b2c24ec",
+  "start_url": "/chat/bot.html?v=20261202-motion-cf07a88b-ef25fe4a",
   "scope": "/chat/",
   "display": "standalone",
   "orientation": "any",

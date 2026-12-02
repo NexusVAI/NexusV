@@ -96,7 +96,7 @@ body {
   .bw-stage #bot-view[data-bot-page="chat"] {
     background: transparent;
   }
-  .bw-stage #bot-view[data-bot-page="chat"]:not(.has-bot-panel) .bot-chat > :is(.bot-list, .bot-convo) {
+  .bw-stage #bot-view[data-bot-page="chat"]:not(.has-bot-panel, .is-bot-panel-closing) .bot-chat > :is(.bot-list, .bot-convo) {
     background: var(--cc-pane-surface);
   }
   .bw-stage #bot-view[data-bot-page="chat"] .bot-chat > .bot-list {
@@ -113,7 +113,7 @@ body {
     z-index: -1;
     border-radius: inherit;
     corner-shape: inherit;
-    background: var(--bot-split-face, var(--cc-pane-surface));
+    background: inherit;
     content: "";
     pointer-events: none;
   }
