@@ -367,9 +367,10 @@ export class BotCloudLink {
    * 游标接到快照的位置，之后 WebSocket / sync 只补增量。
    */
   async hydrate(): Promise<void> {
+    const st = this.d.state();
     // 快照不带审批结论：顺手并行拉一份审批列表，把批过 / 拒过 / 过期的卡片校正过来（拉不到就算了）
     const [snap, approvals] = await Promise.all([this.client.snapshot(), this.recentApprovals()]);
-    const st = this.d.state();
+    if (st !== this.d.state()) return;
     const convs = new Set(this.applyRoster(snap, this.readKnown()));
     for (const c of applyRemovals(st, snap)) convs.add(c);
     const r = applyHubEvents(st, [...this.withoutPending(snapshotEvents(snap)), ...approvalEvents(approvals)]);
@@ -377,8 +378,8 @@ export class BotCloudLink {
     // 快照也不带已读游标：不推一下的话，首屏每条用户消息都挂着「未读」
     for (const c of inferReadCursors(st, snap)) convs.add(c);
     if (typeof snap.cursor === "number") this.client.cursor = Math.max(this.client.cursor, snap.cursor);
-    if (st.bots.length && !st.onboardedAt) st.onboardedAt = Date.now();
-    this.writeKnown({ bots: st.bots.map((b) => b.id), groups: st.groups.map((g) => g.id) });
+    if ((st.bots.length || Object.keys(st.removedConversations ?? {}).length) && !st.onboardedAt) st.onboardedAt = Date.now();
+    this.writeKnown({ bots: snap.bots.map((b) => b.id), groups: snap.groups.map((g) => g.id) });
     this.d.onChanged([...convs]);
     for (const key of r.images) void this.fetchImage(key, r.convs);
   }
@@ -473,16 +474,22 @@ export class BotCloudLink {
         const known = this.readKnown();
         // 「这次推了哪些」按发请求这一刻记：请求在路上时新建的 Bot 还没上云，不能算 known（否则网页端会把它当成别处删掉的）
         const sent = { bots: st.bots.map((b) => b.id), groups: st.groups.map((g) => g.id) };
-        const removed = { bots: known.bots.filter((id) => !sent.bots.includes(id)), groups: known.groups.filter((id) => !sent.groups.includes(id)) };
+        const removed = { bots: new Set(known.bots.filter((id) => !sent.bots.includes(id))), groups: new Set(known.groups.filter((id) => !sent.groups.includes(id))) };
+        for (const [key, status] of Object.entries(st.removedConversations ?? {})) {
+          if (status !== "pending") continue;
+          if (key.startsWith("bot:")) removed.bots.add(key.slice(4));
+          else if (key.startsWith("group:")) removed.groups.add(key.slice(6));
+        }
         const pending = this.readPending();
         const payload: SyncPayload = {
-          ...this.deltaPayload(toSyncPayload(st, undefined, removed)),
+          ...this.deltaPayload(toSyncPayload(st, undefined, { bots: [...removed.bots], groups: [...removed.groups] })),
           clientId: this.clientId,
           ...(pending.messages.length ? { removedMessages: pending.messages } : {}),
           ...(pending.cleared.length ? { cleared: pending.cleared } : {}),
         };
         try {
           const res = await this.client.call<{ cursor: number; events?: HubEventWire[]; roster?: HubRoster; reset?: boolean }>(`/sync?since=${this.client.cursor}`, "POST", payload);
+          if (this.stopped || st !== this.d.state()) return;
           // 已经推上去的删除从待办里划掉（请求在路上时又删的留着下次）
           if (pending.messages.length || pending.cleared.length) {
             const now = this.readPending();
@@ -491,7 +498,22 @@ export class BotCloudLink {
             this.writePending({ messages: now.messages.filter((m) => !sentMsg.has(m.id)), cleared: now.cleared.filter((c) => !sentClear.has(`${c.conv}@${c.before}`)) });
           }
           const changed = this.applyRoster(res.roster, known);
-          this.writeKnown(sent);
+          const roster = res.roster;
+          if (roster) {
+            for (const [kind, ids, live] of [["bot", payload.removedBots, roster.bots], ["group", payload.removedGroups, roster.groups]] as const) {
+              for (const id of ids ?? []) {
+                const key = `${kind}:${id}`;
+                if (st.removedConversations?.[key] === "pending" && !live.some((entry) => entry.id === id)) {
+                  st.removedConversations[key] = "synced";
+                  changed.push(key);
+                }
+              }
+            }
+            const more = removed.bots.size > (payload.removedBots?.length ?? 0) || removed.groups.size > (payload.removedGroups?.length ?? 0);
+            if (more && ((payload.removedBots ?? []).some((id) => !roster.bots.some((b) => b.id === id)) ||
+                (payload.removedGroups ?? []).some((id) => !roster.groups.some((g) => g.id === id)))) this.again = true;
+          }
+          this.writeKnown(roster ? { bots: roster.bots.map((b) => b.id), groups: roster.groups.map((g) => g.id) } : sent);
           if (changed.length) this.d.onChanged(changed);
           // /sync 回的是从 since 起连续的一段，它给的游标可以直接用（实时通道可能已经走到更后面了，取大的）
           if (typeof res.cursor === "number") this.client.cursor = res.reset ? res.cursor : Math.max(this.client.cursor, res.cursor);
@@ -499,7 +521,9 @@ export class BotCloudLink {
           if (res.reset) void this.recover();
           this.writeCursor();
           // 名册里新冒出来的会话：之前它的消息事件被跳过了，补一下
-          const fresh = changed.filter((c) => !known.bots.includes(c.slice(4)) && !known.groups.includes(c.slice(6)));
+          const fresh = changed.filter((key) => key.startsWith("bot:")
+            ? st.bots.some((b) => key === `bot:${b.id}` && !known.bots.includes(b.id))
+            : st.groups.some((g) => key === `group:${g.id}` && !known.groups.includes(g.id)));
           if (fresh.length) void this.backfill(fresh);
           // 一页没拉完（离线久了）：接着拉
           if ((res.events?.length ?? 0) >= SYNC_EVENTS_PAGE) this.again = true;

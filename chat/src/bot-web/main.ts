@@ -161,8 +161,12 @@ function signedOut(stage: HTMLElement): void {
 }
 
 function convFromHash(): string | null {
-  const h = decodeURIComponent(location.hash.replace(/^#/, "")).trim();
-  return /^(bot|group):[\w-]+$/.test(h) ? h : null;
+  try {
+    const h = decodeURIComponent(location.hash.slice(1)).trim();
+    return /^(bot|group):[\w-]+$/.test(h) ? h : null;
+  } catch {
+    return null;
+  }
 }
 
 async function boot(): Promise<void> {
@@ -191,30 +195,31 @@ async function boot(): Promise<void> {
   const reg = registerWorker();
   wireNotify(notify, tip);
 
-  let view: BotViewHandle | null = null;
-  view = createBotView(stage, {
+  let activeConv: string | null = null;
+  const showActive = (conv: string | null) => {
+    activeConv = conv;
+    const url = location.pathname + location.search + (conv ? `#${conv}` : "");
+    if (location.pathname + location.search + location.hash !== url) history.replaceState(null, "", url);
+    void reg.then((r) => r?.active?.postMessage({ type: "active", conv }));
+  };
+  const first = convFromHash();
+  const view: BotViewHandle = createBotView(stage, {
     remote: true,
     computer: botComputer() as never,
-    onActive: (conv) => {
-      if (conv) {
-        if (location.hash !== `#${conv}`) history.replaceState(null, "", `#${conv}`);
-      } else if (location.hash) {
-        history.replaceState(null, "", location.pathname + location.search);
-      }
-      // 告诉 Service Worker 正在看哪个会话：这条会话的新消息不再弹系统通知
-      void reg.then((r) => r?.active?.postMessage({ type: "active", conv }));
-    },
+    onActive: showActive,
   });
+  // 旧通知与书签可以晚于删除到达。已删目标立即回到当前有效会话；云端还没同步的新目标仍能排队打开。
+  const openLink = (conv: string | null) => {
+    if (conv && /^(bot|group):[\w-]+$/.test(conv) && view.open(conv) === false) {
+      showActive(activeConv === conv ? null : activeConv);
+    }
+  };
   view.show();
-  const first = convFromHash();
-  if (first) view.open(first);
-  window.addEventListener("hashchange", () => {
-    const c = convFromHash();
-    if (c) view?.open(c);
-  });
+  openLink(first);
+  window.addEventListener("hashchange", () => openLink(convFromHash()));
   navigator.serviceWorker?.addEventListener("message", (ev: MessageEvent) => {
     const d = ev.data as { type?: string; conv?: string } | null;
-    if (d?.type === "open" && d.conv) view?.open(d.conv);
+    if (d?.type === "open") openLink(d.conv ?? null);
   });
   document.addEventListener("visibilitychange", () => {
     void reg.then((r) => r?.active?.postMessage({ type: "visible", visible: document.visibilityState === "visible" }));

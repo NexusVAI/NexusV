@@ -152,6 +152,8 @@ export interface BotState {
   activeId: string;
   bots: BotProfile[];
   groups: BotGroup[];
+  /** 删除以稳定会话 id 为准。pending 待推云端，synced 阻止旧快照再次导入同一 id。 */
+  removedConversations?: Record<string, "pending" | "synced">;
   /**
    * 每台云电脑归谁：电脑主人 key（`bot:<id>` / `group:<id>`）→ 服务端会话 id。
    * 重启后按它认领，不会把 A 的机器错认成 B 的。缺省 = 旧存档（所有 Bot 共用一台）。
@@ -183,7 +185,7 @@ export function createBot(name: string = BOT_DEFAULT_NAME, now: number = Date.no
       id: uuidv4(),
       role: "bot",
       at: now,
-      text: `你好，我是 ${name}。我有自己的电脑，可以帮你查资料、上网、写代码，也会记住你说过的事。`,
+      text: `你好，我是 ${name}。`,
     }],
     modelMessages: [],
     draft: "",
@@ -193,6 +195,39 @@ export function createBot(name: string = BOT_DEFAULT_NAME, now: number = Date.no
 
 function isObj(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === "object" && !Array.isArray(v);
+}
+
+/** 会话 UUID 不复用。不同窗口或先后到达的快照合并删除记录，同步确认只能向前。 */
+export function applyConversationRemovals(state: BotState, incoming: unknown): string[] {
+  if (!isObj(incoming) || !Object.keys(incoming).length) return [];
+  const removed = state.removedConversations ??= {};
+  const changed = new Set<string>();
+  for (const [key, status] of Object.entries(incoming)) {
+    if (!/^(bot|group):.+/.test(key) || (status !== "synced" && status !== "pending")) continue;
+    if (removed[key] !== status && removed[key] !== "synced") {
+      removed[key] = status;
+      changed.add(key);
+    }
+  }
+  state.bots = state.bots.filter((b) => {
+    const key = `bot:${b.id}`;
+    if (!removed[key]) return true;
+    changed.add(key);
+    return false;
+  });
+  state.groups = state.groups.filter((g) => {
+    const key = `group:${g.id}`;
+    if (removed[key]) { changed.add(key); return false; }
+    const members = g.memberIds.filter((id) => !removed[`bot:${id}`]);
+    if (members.length === g.memberIds.length) return true;
+    changed.add(key);
+    g.memberIds = members;
+    return members.length > 0;
+  });
+  if (!state.bots.some((b) => b.id === state.activeId) && !state.groups.some((g) => g.id === state.activeId)) {
+    state.activeId = state.bots[0]?.id ?? "";
+  }
+  return [...changed];
 }
 
 function isMessage(v: unknown): v is Message {
@@ -318,21 +353,21 @@ export function loadBotState(owner: string, storage: Storage = localStorage): Bo
       const parsed = JSON.parse(raw) as Record<string, unknown>;
       if (parsed.version === 2 && parsed.owner === owner && Array.isArray(parsed.bots)) {
         const bots = parsed.bots.map(sanitizeBot).filter((b): b is BotProfile => !!b);
-        if (bots.length) {
+        if (bots.length || parsed.bots.length === 0) {
           const botIds = new Set(bots.map((b) => b.id));
           // 群组是后加的字段：旧存档没有就是空
           const groups = Array.isArray(parsed.groups)
             ? parsed.groups.map((g) => sanitizeGroup(g, botIds)).filter((g): g is BotGroup => !!g)
             : [];
           const ids = new Set([...botIds, ...groups.map((g) => g.id)]);
-          const activeId = ids.has(parsed.activeId as string) ? (parsed.activeId as string) : bots[0].id;
+          const activeId = ids.has(parsed.activeId as string) ? (parsed.activeId as string) : bots[0]?.id ?? "";
           const computers: Record<string, string> = {};
           if (isObj(parsed.computers)) {
             for (const [k, v] of Object.entries(parsed.computers)) {
               if (typeof v === "string" && /^(bot|group):/.test(k)) computers[k] = v;
             }
           }
-          return {
+          const state: BotState = {
             version: 2,
             owner,
             onboardedAt: typeof parsed.onboardedAt === "number" ? parsed.onboardedAt : null,
@@ -342,6 +377,8 @@ export function loadBotState(owner: string, storage: Storage = localStorage): Bo
             // 没有这个字段 = 改版前的存档（所有 Bot 共用一台）：bot-view 会把那台迁给第一个 Bot
             ...(isObj(parsed.computers) ? { computers } : {}),
           };
+          applyConversationRemovals(state, parsed.removedConversations);
+          return state;
         }
       }
     }
@@ -350,8 +387,7 @@ export function loadBotState(owner: string, storage: Storage = localStorage): Bo
   }
   const legacy = fromLegacy(owner, storage);
   if (legacy) return legacy;
-  const bot = createBot();
-  return { version: 2, owner, onboardedAt: null, activeId: bot.id, bots: [bot], groups: [], computers: {} };
+  return { version: 2, owner, onboardedAt: null, activeId: "", bots: [], groups: [], computers: {} };
 }
 
 function clipToolResults(messages: Message[]): Message[] {
@@ -399,6 +435,7 @@ export function trimModelMessages(rawMessages: Message[]): Message[] {
 export function saveBotState(state: BotState, storage: Storage = localStorage): void {
   const slim: BotState = {
     ...state,
+    ...(state.removedConversations ? { removedConversations: { ...state.removedConversations } } : {}),
     bots: state.bots.map((b) => ({
       ...b,
       thread: b.thread.slice(-THREAD_MAX),
@@ -411,6 +448,13 @@ export function saveBotState(state: BotState, storage: Storage = localStorage): 
       modelMessages: Object.fromEntries(Object.entries(g.modelMessages).map(([id, list]) => [id, trimModelMessages(list)])),
     })),
   };
+  // 另一窗口可能在本页收到 storage 事件之前已保存了删除。旧页不能把那条记录写回去。
+  const raw = storage.getItem(ownerKey(state.owner));
+  if (raw?.includes('"removedConversations"')) {
+    let previous: Partial<BotState> | null = null;
+    try { previous = JSON.parse(raw); } catch { /* 原存档已损坏，用当前快照修复 */ }
+    applyConversationRemovals(slim, previous?.removedConversations);
+  }
   storage.setItem(ownerKey(state.owner), JSON.stringify(slim));
 }
 

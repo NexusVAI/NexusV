@@ -14,7 +14,7 @@
  * 约定：桌面端本地发的消息经 `/sync` 上去只存档，云端**不会**再回一遍；
  * 想让云端来回复（例如电脑要关了），走 `send()`。
  */
-import { BOT_DEFAULT_NAME, createBot, defaultSelfBlock, type BotChatMessage, type BotGroup, type BotProfile, type BotState } from "./bot-store";
+import { applyConversationRemovals, defaultSelfBlock, type BotChatMessage, type BotGroup, type BotProfile, type BotState } from "./bot-store";
 
 export const BOT_CLOUD_PATH = "/functions/v1/bot-hub";
 /** 每个会话最多带多少条最近消息上去（云端只需要上下文，不是备份） */
@@ -556,7 +556,7 @@ export interface RosterMerge {
  *   · 删除墓碑（removedBots / removedGroups）：别的端删掉的，两端都照删。
  *   · 本地没有的：补上（网页 / 手机 / 另一台电脑新建的）。
  *   · 网页端（authoritative=true）另外：云端没有、而本地以前同步过（known）的 → 别的端删了，本地也删（兼容不带墓碑的老云端）；
- *     本地新建还没上传的保留（下次 sync 带上去）。从没用过的默认 Bot（没发过消息）在云端已有 Bot 时直接丢掉，免得多出一个空 Bot。
+ *     本地显式新建但还没上传的保留（下次 sync 带上去），包括尚无用户消息的对话。
  */
 export function mergeRoster(
   state: BotState,
@@ -571,11 +571,18 @@ export function mergeRoster(
   const follow = (key: string, localSig: string): boolean => (base ? base.get(key) === localSig : !!opts.authoritative);
   const hubBots = new Map(roster.bots.filter((b) => b && typeof b.id === "string").map((b) => [b.id, b]));
   const hubGroups = new Map(roster.groups.filter((g) => g && typeof g.id === "string").map((g) => [g.id, g]));
-  const goneBots = new Set((roster.removedBots ?? []).filter((id) => typeof id === "string" && !hubBots.has(id)));
-  const goneGroups = new Set((roster.removedGroups ?? []).filter((id) => typeof id === "string" && !hubGroups.has(id)));
+  const tombstones: NonNullable<BotState["removedConversations"]> = {};
+  for (const id of roster.removedBots ?? []) if (typeof id === "string") tombstones[`bot:${id}`] = "synced";
+  for (const id of roster.removedGroups ?? []) if (typeof id === "string") tombstones[`group:${id}`] = "synced";
+  if (opts.authoritative) {
+    for (const id of known.bots) if (!hubBots.has(id) && state.removedConversations?.[`bot:${id}`] !== "pending") tombstones[`bot:${id}`] = "synced";
+    for (const id of known.groups) if (!hubGroups.has(id) && state.removedConversations?.[`group:${id}`] !== "pending") tombstones[`group:${id}`] = "synced";
+  }
+  for (const key of applyConversationRemovals(state, tombstones)) convs.add(key);
   for (const hb of hubBots.values()) {
     const local = state.bots.find((b) => b.id === hb.id);
     const key = `bot:${hb.id}`;
+    if (state.removedConversations?.[key]) continue;
     // 操作权限只能经云端改（setAccess 直接 PUT /rules），所以总是跟云端：手机上切了，电脑上也跟着变
     const access = accessFromRules(hb.rules);
     if (!local) {
@@ -599,27 +606,9 @@ export function mergeRoster(
       convs.add(key);
     }
   }
-  if (goneBots.size && state.bots.some((b) => goneBots.has(b.id))) {
-    for (const b of state.bots) if (goneBots.has(b.id)) convs.add(`bot:${b.id}`);
-    state.bots = state.bots.filter((b) => !goneBots.has(b.id));
-    // 一个 Bot 都不剩时界面没法画：和本地删光时一样，补一个新的
-    if (!state.bots.length) state.bots.push(createBot(BOT_DEFAULT_NAME, now));
-  }
-  if (opts.authoritative) {
-    const keep = state.bots.filter((b) => {
-      if (hubBots.has(b.id)) return true;
-      if (known.bots.has(b.id)) return false;
-      const untouched = !b.thread.some((m) => m.role === "user");
-      return !(untouched && hubBots.size > 0);
-    });
-    // 一个 Bot 都不剩时界面没法画：留着本地的（它会被同步上去）
-    if (keep.length && keep.length !== state.bots.length) {
-      for (const b of state.bots) if (!keep.includes(b)) convs.add(`bot:${b.id}`);
-      state.bots = keep;
-    }
-  }
   const botIds = new Set(state.bots.map((b) => b.id));
   for (const hg of hubGroups.values()) {
+    if (state.removedConversations?.[`group:${hg.id}`]) continue;
     const members = hg.memberIds.filter((id) => botIds.has(id));
     if (members.length < 2) continue;
     const local = state.groups.find((g) => g.id === hg.id);
@@ -637,10 +626,6 @@ export function mergeRoster(
   }
   state.groups = state.groups.filter((g) => {
     const key = `group:${g.id}`;
-    if (goneGroups.has(g.id) || (opts.authoritative && !hubGroups.has(g.id) && known.groups.has(g.id))) {
-      convs.add(key);
-      return false;
-    }
     // 网页端：成员不全的群不画（云端名册里成员都在）
     if (opts.authoritative) return g.memberIds.every((id) => botIds.has(id));
     // 桌面端：成员被别的端删掉了 → 和本地删 Bot 一样，移出成员；一个都不剩的群一起删
@@ -651,7 +636,7 @@ export function mergeRoster(
     return members.length > 0;
   });
   if (!state.bots.some((b) => b.id === state.activeId) && !state.groups.some((g) => g.id === state.activeId)) {
-    state.activeId = state.bots[0]?.id ?? state.activeId;
+    state.activeId = state.bots[0]?.id ?? "";
   }
   return { changed: convs.size > 0, convs: [...convs] };
 }

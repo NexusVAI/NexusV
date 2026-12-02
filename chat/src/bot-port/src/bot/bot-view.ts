@@ -37,10 +37,12 @@ import {
   BOT_DEFAULT_NAME,
   GROUP_NAME_MAX,
   NOTE_KINDS,
+  applyConversationRemovals,
   createBot,
   createGroup,
   loadBotState,
   nextBotName,
+  ownerKey,
   renameBot,
   saveBotState,
   setBotReaction,
@@ -268,7 +270,7 @@ export interface BotViewHandle {
   hide(): void;
   readonly visible: boolean;
   /** 打开某个会话（`bot:<id>` / `group:<id>` / 裸 id）；还没同步到的先记着，到了再开（网页通知点进来） */
-  open(conv: string): void;
+  open(conv: string): boolean;
 }
 
 export interface BotViewDeps {
@@ -325,14 +327,14 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
   let pool: ComputerPool | null = null;
   const fallbackComputer = deps.computer ?? botComputer();
   const keyOf = (c: Convo): ComputerKey => (isGroup(c) ? `group:${c.id}` : `bot:${c.id}`);
-  const computerOf = (c: Convo): BotComputer => (pool ? pool.get(keyOf(c)) : fallbackComputer);
+  const computerOf = (c: Convo | undefined): BotComputer => (pool && c ? pool.get(keyOf(c)) : fallbackComputer);
   let computer: BotComputer = fallbackComputer;
   const pace = Math.max(0, deps.social?.pace ?? 1);
   const rng: Rng = deps.social?.rng ?? Math.random;
   /** 改版前的存档（没有 computers）：那台共用电脑迁给第一个 Bot，它接着用原来的驱动 */
   const loadState = (who: string): BotState => {
     const s = loadBotState(who);
-    if (!s.computers) s.computers = { [`bot:${s.bots[0].id}`]: LEGACY_COMPUTER };
+    if (!s.computers) s.computers = s.bots[0] ? { [`bot:${s.bots[0].id}`]: LEGACY_COMPUTER } : {};
     return s;
   };
   let state: BotState = loadState(owner());
@@ -600,7 +602,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
       <div class="bot-onb" data-step="${step}">
         <div class="bot-onb-content">${stepHtml(step)}</div>
         <div class="bot-onb-actions">
-          <button type="button" class="bot-btn bot-btn--primary" data-bot-action="next">${step + 1 >= ONBOARDING_STEPS ? "开始使用" : "下一步"}</button>
+          <button type="button" class="bot-btn bot-btn--primary" data-bot-action="next">${step + 1 >= ONBOARDING_STEPS ? (state.bots.length ? "开始使用" : "创建第一个 Bot") : "下一步"}</button>
           ${step > 0 ? `<button type="button" class="bot-btn bot-btn--ghost" data-bot-action="back">返回</button>` : ""}
         </div>
       </div>`;
@@ -612,6 +614,20 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
   const q = <T extends HTMLElement = HTMLElement>(sel: string): T | null => root.querySelector<T>(sel);
 
   const renderChat = (): void => {
+    root.dataset.botConversation = state.activeId;
+    if (!state.bots.length) {
+      destroyMascots();
+      screen.disconnect();
+      panelOpen = screenOpen = false;
+      composing = mention = null;
+      root.dataset.botPage = "empty";
+      setPane("list");
+      root.innerHTML = `<div class="bot-onb" data-bot-empty>
+        <div class="bot-onb-content">还没有 Bot 对话</div>
+        <div class="bot-onb-actions"><button type="button" class="bot-btn bot-btn--primary" data-bot-action="new-bot">新建 Bot</button></div>
+      </div>`;
+      return;
+    }
     const chatEl = q(".bot-chat");
     if (root.dataset.botPage === "chat" && chatEl) {
       chatEl.classList.toggle("has-panel", panelOpen);
@@ -1020,7 +1036,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
   };
 
   const fileOf = (id: string): NonNullable<BotChatMessage["file"]> | undefined => {
-    for (const c of [current(), ...state.bots, ...state.groups]) {
+    for (const c of [...state.bots, ...state.groups]) {
       const hit = c.thread.find((m) => m.file?.id === id)?.file;
       if (hit) return hit;
     }
@@ -1507,8 +1523,13 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
   deps.device?.onChange(() => refreshCloudCard());
 
   /** 云端改了本地状态：只落盘（不回推），重画受影响的会话 */
-  const onCloudChanged = (convs: string[]): void => {
-    persistLocal();
+  const onCloudChanged = (convs: string[], save = true): void => {
+    if (!state.onboardedAt && (state.bots.length || Object.keys(state.removedConversations ?? {}).length)) state.onboardedAt = Date.now();
+    if (save) persistLocal();
+    if (pendingOpen && (state.removedConversations?.[`bot:${pendingOpen}`] || state.removedConversations?.[`group:${pendingOpen}`])) {
+      pendingOpen = null;
+      deps.onActive?.(state.activeId ? keyOf(current()) : null);
+    }
     for (const key of convs) {
       const id = key.replace(/^(bot|group):/, "");
       if (!findConvo(id)) {
@@ -1523,8 +1544,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
       }
       if (id !== state.activeId || !visible || page !== "chat") unread.set(id, "done");
     }
-    // 网页端第一次打开：云端已经有 Bot 了就不走引导
-    if (remote && page === "onboarding" && state.onboardedAt) {
+    if (page === "onboarding" && state.onboardedAt) {
       page = "chat";
       if (visible) renderChat();
       if (visible && pendingOpen && findConvo(pendingOpen)) {
@@ -1540,8 +1560,18 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
       selectBot(id);
       return;
     }
+    if (root.dataset.botConversation !== state.activeId) {
+      deps.onActive?.(state.activeId ? keyOf(current()) : null);
+      replyTo = null;
+      flashId = null;
+      threadLimit = THREAD_PAGE;
+      bindComputer();
+      renderChat();
+      return;
+    }
     renderList();
     const cur = current();
+    if (!cur) return;
     if (convs.includes(isGroup(cur) ? `group:${cur.id}` : `bot:${cur.id}`)) {
       renderHead();
       renderThreadDom();
@@ -1549,6 +1579,14 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
       stickToBottom();
     }
   };
+
+  window.addEventListener("storage", (event) => {
+    if (event.key !== ownerKey(state.owner) || !event.newValue) return;
+    let saved: Partial<BotState>;
+    try { saved = JSON.parse(event.newValue); } catch { return; }
+    const changed = applyConversationRemovals(state, saved?.removedConversations);
+    if (changed.length) onCloudChanged(changed, false);
+  });
 
   /**
    * 云端 Bot 正在输入 / 在用工具：在本地 lives 里挂一个「云端那一轮」的占位（没有 agent loop），
@@ -2366,7 +2404,6 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
     const name = renameBot(bot, typed) ?? bot.name;
     bot.thread.push({ id: uuidv4(), role: "event", text: `已重命名为 ${name}`, at: now });
     bot.thread.push({ id: uuidv4(), role: "bot", text: `好，以后就叫 ${name}。`, at: now + 1 });
-    bot.thread.push({ id: uuidv4(), role: "bot", text: "我有自己的云电脑，可以帮你查资料、上网、写代码。你平时主要做些什么？", at: now + 2 });
     persist();
     renderList();
     renderHead();
@@ -2473,7 +2510,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
     mention = null;
     const switching = id !== state.activeId || leavingComposer;
     if (switching) {
-      openedBefore.push(state.activeId);
+      if (state.activeId) openedBefore.push(state.activeId);
       if (openedBefore.length > 32) openedBefore.shift();
     }
     state.activeId = id;
@@ -2493,6 +2530,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
 
   /** 删群：停掉正在跑的那一轮，丢掉成员在群里的 controller 与群里的图片。Bot 本身不动 */
   const dropGroup = (group: BotGroup): void => {
+    (state.removedConversations ??= {})[`group:${group.id}`] = "pending";
     stopConvo(group.id);
     // 群共用的那台电脑跟着群走：关机、去掉映射（按秒计费，不能留孤儿机器）
     void pool?.drop(`group:${group.id}`).catch(() => {});
@@ -2588,6 +2626,12 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
       // 引导
       case "next":
         if (step + 1 >= ONBOARDING_STEPS) {
+          if (!state.bots.length) {
+            const first = createBot();
+            state.bots.push(first);
+            state.activeId = first.id;
+            bindComputer();
+          }
           state.onboardedAt = Date.now();
           persist();
           page = "chat";
@@ -2869,20 +2913,22 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
       case "delete-bot": {
         // 信息面板里的按钮不带 id = 当前这个；左侧列表右键带 id
         closePopover();
-        const target = (id && state.bots.find((b) => b.id === id)) || bot;
+        const target = btn.hasAttribute("data-id") ? findBot(id) : findBot(state.activeId);
+        if (!target) break;
         void showConfirmDialog({
           title: `删除 ${target.name}？`,
           message: "聊天记录、记忆和资料库都会一起删除，无法恢复。",
           confirmText: "删除",
           danger: true,
         }).then((r) => {
-          if (!r.ok) return;
+          if (!r.ok || !state.bots.includes(target)) return;
+          stopConvo(target.id);
+          (state.removedConversations ??= {})[`bot:${target.id}`] = "pending";
           runtime.forgetBot(target.id);
           void pool?.drop(`bot:${target.id}`).catch(() => {});
           queues.delete(target.id);
           void deleteBotImages(imageIdsOf(target.thread));
           state.bots = state.bots.filter((b) => b !== target);
-          if (!state.bots.length) state.bots.push(createBot());
           // 它在的群：移出成员（它说过的话留着）；一个成员都不剩的群一起删
           for (const g of state.groups) {
             if (!g.memberIds.includes(target.id)) continue;
@@ -2896,7 +2942,9 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
             if (!findConvo(openedBefore[i])) openedBefore.splice(i, 1);
           }
           if (!findConvo(state.activeId)) {
-            state.activeId = openedBefore.pop() ?? state.bots[0].id;
+            state.activeId = openedBefore.pop() ?? state.bots[0]?.id ?? "";
+            deps.onActive?.(state.activeId ? keyOf(current()) : null);
+            bindComputer();
             replyTo = null;
             threadLimit = THREAD_PAGE;
             flashId = null;
@@ -3082,7 +3130,7 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
       }
       case "group-delete": {
         closePopover();
-        const group = (id && findGroup(id)) || activeGroup();
+        const group = btn.hasAttribute("data-id") ? findGroup(id) : activeGroup();
         if (!group) break;
         void showConfirmDialog({
           title: `删除群聊「${groupTitle(group, state.bots)}」？`,
@@ -3090,13 +3138,15 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
           confirmText: "删除",
           danger: true,
         }).then((r) => {
-          if (!r.ok) return;
+          if (!r.ok || !state.groups.includes(group)) return;
           dropGroup(group);
           for (let i = openedBefore.length - 1; i >= 0; i--) {
             if (!findConvo(openedBefore[i])) openedBefore.splice(i, 1);
           }
           if (!findConvo(state.activeId)) {
-            state.activeId = openedBefore.pop() ?? state.bots[0].id;
+            state.activeId = openedBefore.pop() ?? state.bots[0]?.id ?? "";
+            deps.onActive?.(state.activeId ? keyOf(current()) : null);
+            bindComputer();
             replyTo = null;
             threadLimit = THREAD_PAGE;
             flashId = null;
@@ -3516,11 +3566,16 @@ export function createBotView(stage: HTMLElement, deps: BotViewDeps = {}): BotVi
     },
     open(conv: string) {
       const id = conv.replace(/^(bot|group):/, "");
+      if (state.removedConversations?.[`bot:${id}`] || state.removedConversations?.[`group:${id}`]) {
+        pendingOpen = null;
+        return false;
+      }
       if (!findConvo(id) || !visible || page !== "chat") {
         pendingOpen = id;
-        return;
+        return true;
       }
       selectBot(id);
+      return true;
     },
     show() {
       if (visible) return;
