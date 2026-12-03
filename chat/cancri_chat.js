@@ -970,6 +970,61 @@
 			"thinking": true,
 			"tools": false,
 			"costTier": "normal"
+		},
+		{
+			"id": "grok-4.5",
+			"name": "Grok 4.5",
+			"brand": "xAI",
+			"kind": "chat",
+			"vision": true,
+			"thinking": true,
+			"costTier": "normal",
+			"proMaxOnly": false,
+			"proPlusOnly": false
+		},
+		{
+			"id": "grok-4.6",
+			"name": "Grok 4.6",
+			"brand": "xAI",
+			"kind": "chat",
+			"vision": true,
+			"thinking": true,
+			"costTier": "normal",
+			"proMaxOnly": false,
+			"proPlusOnly": false
+		},
+		{
+			"id": "grok-4.7",
+			"name": "Grok 4.7",
+			"brand": "xAI",
+			"kind": "chat",
+			"vision": true,
+			"thinking": true,
+			"costTier": "normal",
+			"proMaxOnly": false,
+			"proPlusOnly": false
+		},
+		{
+			"id": "grok-imagine-image-2.0",
+			"name": "grok-imagine-image-2.0",
+			"brand": "xAI",
+			"kind": "image",
+			"vision": false,
+			"thinking": false,
+			"costTier": "normal",
+			"proMaxOnly": false,
+			"proPlusOnly": false
+		},
+		{
+			"id": "grok-imagine-video-1.5",
+			"name": "grok-imagine-video-1.5",
+			"brand": "xAI",
+			"kind": "video",
+			"vision": false,
+			"thinking": false,
+			"costTier": "normal",
+			"proMaxOnly": false,
+			"proPlusOnly": false
 		}
 	];
 	//#endregion
@@ -4797,7 +4852,6 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 		"gpt-6.1-sol-bps": "gpt-6.1-sol-codex",
 		"gpt-6-astra": DEFAULT_MODEL_ID,
 		"gpt-6.1-terra": DEFAULT_MODEL_ID,
-		"grok-4.7": DEFAULT_MODEL_ID,
 		"gemini-3.8-flash-high": DEFAULT_MODEL_ID,
 		"gemini-3-flash-preview": DEFAULT_MODEL_ID,
 		"gpt-image-2": DEFAULT_MODEL_ID,
@@ -6055,13 +6109,15 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 		return modelId === "kimi-k2.7-code";
 	}
 	function getAttachmentLimitForModel(modelId = currentModel) {
+		if (modelId === "grok-imagine-video-1.5") return 1;
+		if (modelId === "grok-imagine-image-2.0") return 5;
 		if (isReferenceVideoModel(modelId)) return 9;
 		if (isVideoEditModel(modelId)) return 6;
 		return MAX_ATTACHMENT_COUNT;
 	}
 	function getAttachmentAcceptForModel(modelId = currentModel) {
 		if (isVideoEditModel(modelId)) return "image/*,video/*";
-		if (isReferenceVideoModel(modelId)) return "image/*";
+		if (isReferenceVideoModel(modelId) || modelId === "grok-imagine-video-1.5") return "image/*";
 		if (isOmniVideoModel(modelId)) return "image/*,video/*,.txt,.md,.json,.csv";
 		if (isImageOnlyModel(modelId)) return "image/*";
 		return "image/*,.txt,.md,.json,.csv";
@@ -11942,7 +11998,7 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 	async function generateImageFromPrompt(prompt, imageModel, attachments = []) {
 		const value = String(prompt || "").trim();
 		if (!value || state.isImageGenerating) return;
-		const isOpenAIImage = imageModel === "grok-imagine-image" || imageModel === "gpt-image-2-all" || imageModel === "gpt-image-2" || imageModel === "gpt-image-2-5-sunburst" || imageModel === "gpt-image-2.6-web" || imageModel === "doubao-seedream-4-5" || imageModel === "z-image-turbo";
+		const isOpenAIImage = imageModel === "grok-imagine-image" || imageModel === "gpt-image-2-all" || imageModel === "gpt-image-2" || imageModel === "gpt-image-2-5-sunburst" || imageModel === "gpt-image-2.6-web" || imageModel === "grok-imagine-image-2.0" || imageModel === "doubao-seedream-4-5" || imageModel === "z-image-turbo";
 		const imageSize = "1024x1024";
 		const controller = new AbortController();
 		state.activeRequestController = controller;
@@ -11963,8 +12019,9 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 			if (state.activeRequestController === controller) state.activeRequestController = null;
 			return;
 		}
-		const referenceImages = imageAttachments.slice(0, MAX_IMAGE_REFERENCE_COUNT);
-		if (imageAttachments.length > MAX_IMAGE_REFERENCE_COUNT) showToast(`参考图最多 ${MAX_IMAGE_REFERENCE_COUNT} 张，已使用前 ${MAX_IMAGE_REFERENCE_COUNT} 张。`);
+		const maxImages = imageModel === "grok-imagine-image-2.0" ? 5 : MAX_IMAGE_REFERENCE_COUNT;
+		const referenceImages = imageAttachments.slice(0, maxImages);
+		if (imageAttachments.length > maxImages) showToast(`参考图最多 ${maxImages} 张，已使用前 ${maxImages} 张。`);
 		try {
 			const requestBody = {
 				endpoint: "image",
@@ -12188,7 +12245,7 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 			...u,
 			url: await shrinkVideoMediaUrl(u.url)
 		})));
-		if (modelId === "happyhorse-1.0-i2v") {
+		if (modelId === "happyhorse-1.0-i2v" || modelId === "grok-imagine-video-1.5") {
 			const first = usable.find((u) => /image|jpeg|png|webp/i.test(u.mime));
 			return first ? [{
 				type: "first_frame",
@@ -16258,10 +16315,10 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 	}
 	function updateAttachBtnVisibility() {
 		const meta = getModelMeta(currentModel);
-		const chatLike = meta.kind === "chat" || isMultimodal || isImageOnlyModel(currentModel) || isReferenceVideoModel(currentModel) || isVideoEditModel(currentModel);
+		const chatLike = meta.kind === "chat" || isMultimodal || isImageOnlyModel(currentModel) || isReferenceVideoModel(currentModel) || currentModel === "grok-imagine-video-1.5" || isVideoEditModel(currentModel);
 		if (attachBtn) attachBtn.hidden = !chatLike;
 		if (attachmentInput) attachmentInput.accept = getAttachmentAcceptForModel(currentModel);
-		if (fileUploadBtn) fileUploadBtn.hidden = !!meta.videoOnly;
+		if (fileUploadBtn) fileUploadBtn.hidden = !!meta.videoOnly && currentModel !== "grok-imagine-video-1.5";
 	}
 	function updateModelSelectorActive() {
 		if (!modelSelector) return;

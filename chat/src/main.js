@@ -3306,7 +3306,6 @@ function lastUserMessageText(messages) {
     // 已下架的用户选择回落到默认。
     "gpt-6-astra": DEFAULT_MODEL_ID,
     "gpt-6.1-terra": DEFAULT_MODEL_ID,
-    "grok-4.7": DEFAULT_MODEL_ID,
     "gemini-3.8-flash-high": DEFAULT_MODEL_ID,
     "gemini-3-flash-preview": DEFAULT_MODEL_ID,
     "gpt-image-2": DEFAULT_MODEL_ID,
@@ -5074,6 +5073,8 @@ function lastUserMessageText(messages) {
   }
   
   function getAttachmentLimitForModel(modelId = currentModel) {
+    if (modelId === "grok-imagine-video-1.5") return 1;
+    if (modelId === "grok-imagine-image-2.0") return 5;
     if (isReferenceVideoModel(modelId)) return 9;
     if (isVideoEditModel(modelId)) return 6;
     return MAX_ATTACHMENT_COUNT;
@@ -5081,7 +5082,7 @@ function lastUserMessageText(messages) {
   
   function getAttachmentAcceptForModel(modelId = currentModel) {
     if (isVideoEditModel(modelId)) return "image/*,video/*";
-    if (isReferenceVideoModel(modelId)) return "image/*";
+    if (isReferenceVideoModel(modelId) || modelId === "grok-imagine-video-1.5") return "image/*";
     // 2026-09-13：accept 里不再放 .pdf/.doc/.docx —— 它们会被 readAsText 读成乱码
     // （见 filesToAttachments 的二进制拒收注释），在选择器里放出来只会诱导用户踩坑。
     if (isOmniVideoModel(modelId)) return "image/*,video/*,.txt,.md,.json,.csv";
@@ -13238,6 +13239,7 @@ function lastUserMessageText(messages) {
       imageModel === "gpt-image-2" ||
       imageModel === "gpt-image-2-5-sunburst" ||
       imageModel === "gpt-image-2.6-web" ||
+      imageModel === "grok-imagine-image-2.0" ||
       imageModel === "doubao-seedream-4-5" ||
       imageModel === "z-image-turbo";
     // 图片工作台下线后没有尺寸选择器了，固定 1024x1024
@@ -13280,9 +13282,10 @@ function lastUserMessageText(messages) {
 
     // 参考图张数上限。上游对 1/2/4 张的计费完全相同，所以这个上限管的是请求体
     // 大小与生成耗时，不是钱。真正的截断在服务端。
-    const referenceImages = imageAttachments.slice(0, MAX_IMAGE_REFERENCE_COUNT);
-    if (imageAttachments.length > MAX_IMAGE_REFERENCE_COUNT) {
-      showToast(`参考图最多 ${MAX_IMAGE_REFERENCE_COUNT} 张，已使用前 ${MAX_IMAGE_REFERENCE_COUNT} 张。`);
+    const maxImages = imageModel === "grok-imagine-image-2.0" ? 5 : MAX_IMAGE_REFERENCE_COUNT;
+    const referenceImages = imageAttachments.slice(0, maxImages);
+    if (imageAttachments.length > maxImages) {
+      showToast(`参考图最多 ${maxImages} 张，已使用前 ${maxImages} 张。`);
     }
   
     try {
@@ -13669,7 +13672,7 @@ function lastUserMessageText(messages) {
       raw.map(async (u) => ({ ...u, url: await shrinkVideoMediaUrl(u.url) })),
     );
   
-    if (modelId === "happyhorse-1.0-i2v") {
+    if (modelId === "happyhorse-1.0-i2v" || modelId === "grok-imagine-video-1.5") {
       const first = usable.find((u) => /image|jpeg|png|webp/i.test(u.mime));
       return first ? [{ type: "first_frame", url: first.url }] : [];
     }
@@ -19756,6 +19759,7 @@ function lastUserMessageText(messages) {
       isMultimodal ||
       isImageOnlyModel(currentModel) ||
       isReferenceVideoModel(currentModel) ||
+      currentModel === "grok-imagine-video-1.5" ||
       isVideoEditModel(currentModel);
     if (attachBtn) {
       attachBtn.hidden = !chatLike;
@@ -19764,7 +19768,7 @@ function lastUserMessageText(messages) {
       attachmentInput.accept = getAttachmentAcceptForModel(currentModel);
     }
     if (fileUploadBtn) {
-      fileUploadBtn.hidden = !!meta.videoOnly;
+      fileUploadBtn.hidden = !!meta.videoOnly && currentModel !== "grok-imagine-video-1.5";
     }
   }
   

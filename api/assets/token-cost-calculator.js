@@ -147,6 +147,12 @@
     if (p.kind === "token") {
       var inPrice = p.input || 0;
       var outPrice = p.output || 0;
+      var tier = m.longContextRates;
+      if (tier && c.tok.input >= tier.minInputTokens) {
+        inPrice = tier.input;
+        outPrice = tier.output;
+        lines.push("单次输入已达到长上下文计价门槛，本次请求全部 token 按长档计算。");
+      }
       var uncached = c.tok.input - c.tok.cached;
       var inCost = (uncached * inPrice) / 1e6;
       var cacheCost = (c.tok.cached * inPrice * p.cacheFactor) / 1e6;
@@ -155,9 +161,9 @@
       if (p.input == null) lines.push("目录里没有该模型的输入单价，输入部分按 ¥0 计算。");
       if (p.output == null) lines.push("目录里没有该模型的输出单价，输出部分按 ¥0 计算。");
       dl =
-        row("输入单价", perM(p.input)) +
-        row("缓存命中单价", p.cached == null ? "—" : perM(p.cached) + "（输入价 × " + p.cacheFactor + "）") +
-        row("输出单价", perM(p.output)) +
+        row("输入单价", perM(inPrice)) +
+        row("缓存命中单价", p.cached == null ? "—" : perM(inPrice * p.cacheFactor) + "（输入价 × " + p.cacheFactor + "）") +
+        row("输出单价", perM(outPrice)) +
         row("未命中缓存的输入", intText(uncached) + " token → " + money(inCost)) +
         row("缓存命中的输入", intText(c.tok.cached) + " token → " + money(cacheCost)) +
         row("输出", intText(c.tok.output) + " token → " + money(outCost)) +

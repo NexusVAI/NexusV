@@ -54,6 +54,7 @@ js: /chat/cancri_config.js, /api/assets/models.js, /api/assets/models-pricing.js
         <ul>
           <li>按 token 计费的模型分别对输入与输出计价，单位为每百万 token（1M tokens）。</li>
           <li>缓存命中价以表中对应的 Model ID 为准：默认为输入单价的 1 折，<code>claude-opus-5.5</code> 与 <code>claude-opus-5.5-thinking</code> 为 3 折。常规缓存写入按输入单价的 1.25 倍计费。</li>
+<li>Grok 4.5 的缓存命中按当前档输入单价的 15% 计费，Grok 4.6 和 4.7 按 25%。每百万 token 的短档输入为 ¥0.29，输出为 ¥0.89。单次输入达到 200,000 token 时，整笔按长档计费，每百万 token 输入 ¥0.58，输出 ¥1.78。</li>
           <li>Claude Fable 5.2、Opus 5.5、Sonnet 5.5 和 Haiku 5.5 的 <code>ccbug</code> 分组：缓存读取按输入单价的 0.1 倍计费，1 小时档写入按 2 倍计费，其余写入（含 5 分钟档）按 1.25 倍计费。同一写入 token 只按一档计费；1 小时档不保证缓存保留整小时。详见<a href="/api/docs/guides/billing/#prompt-caching">提示缓存</a>。</li>
           <li>按次计费的模型，每次成功的请求按固定价格扣费一次，与 token 数量无关。</li>
           <li>扣费以响应中的 <code>usage</code> 为准。返回 4xx 或 5xx 的失败请求不扣费；未定价的模型不可调用，返回 <code>402 model_not_priced</code>。</li>

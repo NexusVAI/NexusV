@@ -176,13 +176,17 @@
     if (p.kind === "token") {
       boxes = head("文本 token", "每百万 token") + '<div class="flex flex-col gap-2 md:flex-row">' + priceBox("输入", M.yenFixed(p.input)) + priceBox("缓存命中", M.yenFixed(p.cached)) + priceBox("输出", M.yenFixed(p.output)) + "</div>";
       notes.push("缓存读取（命中）按输入单价的 " + p.cacheFactor + " 倍计费。");
+      if (m.longContextRates) {
+        var tier = m.longContextRates;
+        notes.push("单次输入达到 " + tier.minInputTokens.toLocaleString("zh-CN") + " token 时，整笔按长上下文计费。每百万 token 输入 " + M.yenFixed(tier.input) + "，缓存命中 " + M.yenFixed(tier.input * p.cacheFactor) + "，输出 " + M.yenFixed(tier.output) + "。");
+      }
       if (m.hourCacheWrite === true) {
         var writeRate = function (factor) {
           return factor + " 倍" + (p.input == null ? "" : "（" + M.yenFixed(p.input * factor) + " / 百万 token）");
         };
         notes.push("1 小时档写入按输入单价的 " + writeRate(2) + "计费，其余写入（含 5 分钟档）按 " + writeRate(1.25) + "计费。");
         notes.push("同一写入 token 只按一档计费。1 小时是写入计费档位，不保证缓存保留整小时。");
-      } else {
+      } else if (!m.longContextRates) {
         notes.push("常规缓存写入按输入单价的 1.25 倍计费。");
       }
     } else if (p.kind === "call") {

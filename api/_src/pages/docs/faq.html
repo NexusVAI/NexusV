@@ -37,6 +37,7 @@ description: 接入 NexusVAI API 时最常遇到的问题与答案。
 
 <h3 id="how-billing-works">怎么计费？</h3>
 <p>按实际用量从余额扣费，每个模型的价格见<a href="/api/docs/pricing/">价格</a>：多数模型按输入与输出 token 计费，命中缓存的输入默认按输入价格的 1 折计算（Claude Opus 5.5 含 Thinking 为 3 折），部分能力按次计费。请求开始前按预估金额预扣，结束后按实际 <code>usage</code> 结算，多退少补。详见<a href="/api/docs/guides/billing/">计费与余额</a>。</p>
+<p>Grok 4.5 的缓存命中按当前档输入单价的 15% 计费，Grok 4.6 和 4.7 按 25%。每百万 token 的短档输入为 ¥0.29，输出为 ¥0.89。单次输入达到 200,000 token 时，整笔按长档计费，每百万 token 输入 ¥0.58，输出 ¥1.78。</p>
 
 <h3 id="no-cache-shown">第三方工具显示「无缓存」，缓存真的生效了吗？</h3>
 <p>响应的 <code>usage</code> 会返回缓存命中的 token 数：Chat Completions 在 <code>prompt_tokens_details.cached_tokens</code>，Messages 在 <code>cache_read_input_tokens</code>，Responses 在 <code>input_tokens_details.cached_tokens</code>。显示为 0 说明这次请求确实没有命中。缓存只在请求前缀完全一致、长度达到模型的最低要求时命中，且只保留几分钟；单次请求或前缀每次都变的检测请求不会命中。见<a href="/api/docs/guides/billing/#prompt-caching">提示缓存</a>。</p>

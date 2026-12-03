@@ -84,5 +84,10 @@ export const MODEL_CATALOG_FALLBACK = [
   {"id":"swe-2","name":"SWE-2","brand":"Devin","kind":"chat","vision":true,"thinking":true,"tools":false,"costTier":"free"},
   {"id":"swe-2-flash","name":"SWE-2 Flash","brand":"Devin","kind":"chat","vision":false,"thinking":true,"tools":false,"costTier":"free"},
   {"id":"gpt-6-astra-codex","name":"GPT-6 Astra Codex","brand":"OpenAI","kind":"chat","vision":false,"thinking":true,"tools":false,"costTier":"normal"},
-  {"id":"gpt-6.1-sol-codex","name":"GPT-6.1 Sol Codex","brand":"OpenAI","kind":"chat","vision":false,"thinking":true,"tools":false,"costTier":"normal"}
+  {"id":"gpt-6.1-sol-codex","name":"GPT-6.1 Sol Codex","brand":"OpenAI","kind":"chat","vision":false,"thinking":true,"tools":false,"costTier":"normal"},
+  {"id":"grok-4.5","name":"Grok 4.5","brand":"xAI","kind":"chat","vision":true,"thinking":true,"costTier":"normal","proMaxOnly":false,"proPlusOnly":false},
+  {"id":"grok-4.6","name":"Grok 4.6","brand":"xAI","kind":"chat","vision":true,"thinking":true,"costTier":"normal","proMaxOnly":false,"proPlusOnly":false},
+  {"id":"grok-4.7","name":"Grok 4.7","brand":"xAI","kind":"chat","vision":true,"thinking":true,"costTier":"normal","proMaxOnly":false,"proPlusOnly":false},
+  {"id":"grok-imagine-image-2.0","name":"grok-imagine-image-2.0","brand":"xAI","kind":"image","vision":false,"thinking":false,"costTier":"normal","proMaxOnly":false,"proPlusOnly":false},
+  {"id":"grok-imagine-video-1.5","name":"grok-imagine-video-1.5","brand":"xAI","kind":"video","vision":false,"thinking":false,"costTier":"normal","proMaxOnly":false,"proPlusOnly":false}
 ];

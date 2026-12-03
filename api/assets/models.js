@@ -653,6 +653,8 @@
     return trim(n) + "×";
   }
   function cacheReadFactor(m) {
+    var live = num(m && m.cachedInputFactor);
+    if (live != null && live >= 0) return live;
     var f = CACHE_READ_FACTOR_BY_ID[modelId(m)];
     return typeof f === "number" ? f : CACHE_READ_FACTOR;
   }
