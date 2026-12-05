@@ -74,11 +74,15 @@
         e0.code = "not_logged_in";
         throw e0;
       }
-      return fetch(GW, {
+      var isRead = /^(?:team_list|team_get|team_usage|team_members|team_keys|my_|get_|list_)/.test(String(endpoint || ""));
+      var gwFetch = typeof window.__cancriGatewayFetch === "function"
+        ? window.__cancriGatewayFetch
+        : function (_p, o) { return fetch(GW, o); };
+      return gwFetch("/functions/v1/chat-gateway", {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: window.__SUPABASE_ANON_KEY__ || "" },
         body: JSON.stringify(Object.assign({ endpoint: endpoint }, payload || {}, { __auth_token: s.access_token })),
-      }).then(function (r) {
+      }, { idempotent: isRead }).then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (d) {
           if (!r.ok) {
             var e = new Error(d.message || d.error || "请求失败（" + r.status + "）");

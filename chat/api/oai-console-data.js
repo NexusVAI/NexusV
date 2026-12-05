@@ -619,7 +619,11 @@
   async function call(endpoint, payload) {
     var s = await getSession();
     if (!s) throw new Error("not_logged_in");
-    var r = await fetch(GW, {
+    var isRead = /^(?:my_|get_|list_|api_key_list|api_usage_|plan_v4_status|model_|team_list|team_get|team_usage|team_members|team_keys)/.test(String(endpoint || ""));
+    var gwFetch = typeof window.__cancriGatewayFetch === "function"
+      ? window.__cancriGatewayFetch
+      : function (_p, o) { return fetch(GW, o); };
+    var r = await gwFetch("/functions/v1/chat-gateway", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -630,7 +634,7 @@
           __auth_token: s.access_token,
         })
       ),
-    });
+    }, { idempotent: isRead });
     var d = await r.json().catch(function () {
       return {};
     });

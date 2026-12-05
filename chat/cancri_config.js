@@ -24,6 +24,97 @@ window.__SUPABASE_ANON_KEY__ = 'neon-auth-via-cf-shim';
 //      所以改完要 purge CF + bump 引用它的 index.html / claude.html 里的 ?v=，
 //      否则最坏要等 CF 10 分钟 + 浏览器 10 分钟。优先依赖第 1 层。
 window.__GATEWAY_URL__ = 'https://cn.nexusvai.xyz';
+
+// ── 统一中继优先网关调用助手（2026-12-05：供 chat / claude_ui / api / console 共用）──
+// 仅用于允许走首尔中继的路径（/functions/v1/{chat-gateway,api-gateway,gen-title,user-memory} 与 /v1/*）；
+// /auth/v1/* 与媒体大文件继续直连 __SUPABASE_URL__。
+(function () {
+  var BREAKER_KEY = 'cancri_relay_down_until';
+  var BREAKER_MS = 5 * 60 * 1000;
+  var MEDIA_RE = /"endpoint"\s*:\s*"(?:image|video|media-download|voice_transcribe)"/;
+
+  function trimSlash(s) {
+    return String(s || '').trim().replace(/\/+$/, '');
+  }
+  function directBase() {
+    return trimSlash(window.__SUPABASE_URL__) || 'https://chat.nexusvai.xyz';
+  }
+  function relayBase() {
+    return trimSlash(window.__GATEWAY_URL__);
+  }
+  function relayDown() {
+    try {
+      var until = Number(sessionStorage.getItem(BREAKER_KEY) || 0);
+      return Number.isFinite(until) && Date.now() < until;
+    } catch (_e) {
+      return false;
+    }
+  }
+  function markRelayDown(reason) {
+    try {
+      sessionStorage.setItem(BREAKER_KEY, String(Date.now() + BREAKER_MS));
+    } catch (_e) {}
+    try { console.warn('[edge-relay] 已切回直连，原因:', reason); } catch (_e) {}
+  }
+  function clearRelayBreaker() {
+    try { sessionStorage.removeItem(BREAKER_KEY); } catch (_e) {}
+  }
+  function looksLikeRelayOutage(resp) {
+    if (!resp) return true;
+    if (resp.headers && resp.headers.get('x-cancri-relay-error') === '1') return true;
+    if (resp.status < 400) return false;
+    var ct = (resp.headers && resp.headers.get('content-type')) || '';
+    return ct.indexOf('json') === -1;
+  }
+
+  window.__cancriGatewayBaseUrl = function () {
+    var r = relayBase();
+    return r && !relayDown() ? r : directBase();
+  };
+  window.__cancriGatewayFetch = async function (pathOrUrl, options, meta) {
+    var opts = options || {};
+    var m = meta || {};
+    var relay = relayBase();
+    var direct = directBase();
+    var raw = String(pathOrUrl || '');
+    var path = raw;
+    if (relay && raw.indexOf(relay) === 0) path = raw.slice(relay.length);
+    else if (direct && raw.indexOf(direct) === 0) path = raw.slice(direct.length);
+    else if (/^https?:\/\//i.test(raw)) return fetch(raw, opts);
+
+    var wantsDirect = Boolean(m.direct) || (typeof opts.body === 'string' && MEDIA_RE.test(opts.body.slice(0, 512)));
+    if (!relay || wantsDirect || relayDown()) {
+      try {
+        return await fetch(direct + path, opts);
+      } catch (err) {
+        if (!wantsDirect && relayDown() && !(err && err.name === 'AbortError')) clearRelayBreaker();
+        throw err;
+      }
+    }
+
+    var resp;
+    try {
+      resp = await fetch(relay + path, opts);
+    } catch (err) {
+      if (err && err.name === 'AbortError') throw err;
+      markRelayDown((err && err.name) || 'network_error');
+      if (m.idempotent) {
+        try {
+          return await fetch(direct + path, opts);
+        } catch (err2) {
+          if (!(err2 && err2.name === 'AbortError')) clearRelayBreaker();
+          throw err2;
+        }
+      }
+      throw err;
+    }
+    if (looksLikeRelayOutage(resp)) {
+      markRelayDown('relay_http_' + resp.status);
+      if (m.idempotent) return fetch(direct + path, opts);
+    }
+    return resp;
+  };
+})();
 // 2026-06-20 满月故事墙活动已结束（只读存档）
 window.__CELEBRATE_WALL_CLOSED__ = true;
 // Cloudflare Turnstile site key for the login captcha widget.

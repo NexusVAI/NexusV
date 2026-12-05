@@ -14,19 +14,23 @@
 <meta property="og:url" content="https://www.nexusvai.xyz/api/docs/pricing/" />
 <meta property="og:image" content="https://www.nexusvai.xyz/Logo/nexusvai-og.png" />
 <meta name="twitter:card" content="summary_large_image" />
+<link rel="preconnect" href="https://cn.nexusvai.xyz" crossorigin />
+<link rel="preconnect" href="https://chat.nexusvai.xyz" crossorigin />
+<link rel="dns-prefetch" href="https://cn.nexusvai.xyz" />
+<link rel="dns-prefetch" href="https://chat.nexusvai.xyz" />
 <link rel="icon" href="/favicon.ico" sizes="48x48" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="manifest" href="/site.webmanifest" />
-<script src="/api/assets/theme.js?v=20261203-grok"></script>
+<script src="/api/assets/theme.js?v=20261205-cn-speed"></script>
 <style>@layer theme, base, components, utilities;</style>
-<link rel="stylesheet" href="/api/assets/oai/header.css?v=20261203-grok" />
-<link rel="stylesheet" href="/api/assets/oai/inline.css?v=20261203-grok" />
-<link rel="stylesheet" href="/api/assets/models.css?v=20261203-grok" />
-<link rel="stylesheet" href="/fonts/gf/newsreader-notosanssc.css?v=20261203-grok" />
-<link rel="stylesheet" href="/api/assets/fonts.css?v=20261203-grok" />
-<link rel="stylesheet" href="/chat/api/oai-community.css?v=20261203-grok" />
-<link rel="stylesheet" href="/api/assets/api.css?v=20261203-grok" />
+<link rel="stylesheet" href="/api/assets/oai/header.css?v=20261205-cn-speed" />
+<link rel="stylesheet" href="/api/assets/oai/inline.css?v=20261205-cn-speed" />
+<link rel="stylesheet" href="/api/assets/models.css?v=20261205-cn-speed" />
+<link rel="stylesheet" href="/fonts/gf/newsreader-notosanssc.css?v=20261205-cn-speed" />
+<link rel="stylesheet" href="/api/assets/fonts.css?v=20261205-cn-speed" />
+<link rel="stylesheet" href="/chat/api/oai-community.css?v=20261205-cn-speed" />
+<link rel="stylesheet" href="/api/assets/api.css?v=20261205-cn-speed" />
 </head>
 <body class="overflow-x-hidden" data-has-context-subnav="true" data-api-layout="wide" data-api-tab="models">
 <!-- 由 api/_src/build.mjs 从 api/_src/pages/docs/pricing.html 生成，勿直接修改：改源文件后运行 node api/_src/build.mjs -->
@@ -81,9 +85,7 @@
         </div>
         <ul>
           <li>按 token 计费的模型分别对输入与输出计价，单位为每百万 token（1M tokens）。</li>
-          <li>缓存命中价以表中对应的 Model ID 为准：默认为输入单价的 1 折，<code>claude-opus-5.5</code> 与 <code>claude-opus-5.5-thinking</code> 为 3 折。常规缓存写入按输入单价的 1.25 倍计费。</li>
-<li>Grok 4.5 的缓存命中按当前档输入单价的 15% 计费，Grok 4.6 和 4.7 按 25%。每百万 token 的短档输入为 ¥0.29，输出为 ¥0.89。单次输入达到 200,000 token 时，整笔按长档计费，每百万 token 输入 ¥0.58，输出 ¥1.78。</li>
-          <li>Claude Fable 5.2、Opus 5.5、Sonnet 5.5 和 Haiku 5.5 的 <code>ccbug</code> 分组：缓存读取按输入单价的 0.1 倍计费，1 小时档写入按 2 倍计费，其余写入（含 5 分钟档）按 1.25 倍计费。同一写入 token 只按一档计费；1 小时档不保证缓存保留整小时。详见<a href="/api/docs/guides/billing/#prompt-caching">提示缓存</a>。</li>
+          <li>缓存命中价以表中对应的 Model ID 为准：默认为输入单价的 1 折，Claude 5.5 标准与 Thinking 系列（<code>claude-opus-5.5</code>、<code>claude-sonnet-5.5</code>、<code>claude-haiku-5.5</code> 及各自 <code>-thinking</code>）为 3 折。Grok 4.5 为 1.5 折，Grok 4.6 / 4.7 为 2.5 折。三款 Grok 单次输入达到 200,000 token 时，整笔按长档计价，每百万 token 输入 ¥0.58、输出 ¥1.78。常规缓存写入按输入单价的 1.25 倍计费。详见<a href="/api/docs/guides/billing/#prompt-caching">提示缓存</a>。</li>
           <li>按次计费的模型，每次成功的请求按固定价格扣费一次，与 token 数量无关。</li>
           <li>扣费以响应中的 <code>usage</code> 为准。返回 4xx 或 5xx 的失败请求不扣费；未定价的模型不可调用，返回 <code>402 model_not_priced</code>。</li>
           <li>标有「免费」的模型不扣余额，调用计入免费额度，并受速率限制约束，详见<a href="/api/docs/guides/free-tier/">免费模型与免费额度</a>。</li>
@@ -96,10 +98,10 @@
 </div>
 </main></div></div>
 <div data-community-mount data-asset-base="/chat/assets/community/"></div>
-<script src="/chat/api/oai-community.js?v=20261203-grok" defer></script>
-<script src="/api/assets/shell.js?v=20261203-grok" defer></script>
-<script src="/chat/cancri_config.js?v=20261203-grok" defer></script>
-<script src="/api/assets/models.js?v=20261203-grok" defer></script>
-<script src="/api/assets/models-pricing.js?v=20261203-grok" defer></script>
+<script src="/chat/api/oai-community.js?v=20261205-cn-speed" defer></script>
+<script src="/api/assets/shell.js?v=20261205-cn-speed" defer></script>
+<script src="/chat/cancri_config.js?v=20261205-cn-speed" defer></script>
+<script src="/api/assets/models.js?v=20261205-cn-speed" defer></script>
+<script src="/api/assets/models-pricing.js?v=20261205-cn-speed" defer></script>
 </body>
 </html>

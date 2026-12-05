@@ -38,11 +38,15 @@
     var r = await getSupabase().auth.getSession();
     var session = r && r.data ? r.data.session : null;
     if (!session) throw new Error("not_logged_in");
-    var resp = await fetch(GW, {
+    var isRead = /^(?:plan_v4_status|list_|get_|my_|model_)/.test(String(endpoint || ""));
+    var gwFetch = typeof window.__cancriGatewayFetch === "function"
+      ? window.__cancriGatewayFetch
+      : function (_p, o) { return fetch(GW, o); };
+    var resp = await gwFetch("/functions/v1/chat-gateway", {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: window.__SUPABASE_ANON_KEY__ },
       body: JSON.stringify(Object.assign({ endpoint: endpoint }, payload || {}, { __auth_token: session.access_token })),
-    });
+    }, { idempotent: isRead });
     var data = await resp.json().catch(function () { return {}; });
     if (!resp.ok) throw Object.assign(new Error(data.message || data.error || resp.statusText), { status: resp.status, body: data });
     return data;

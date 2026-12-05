@@ -21,7 +21,7 @@
 (function () {
   "use strict";
 
-  var GW_PRIMARY = (window.__SUPABASE_URL__ || "") + "/functions/v1/chat-gateway";
+  var GW_PRIMARY = (window.__GATEWAY_URL__ || window.__SUPABASE_URL__ || "https://cn.nexusvai.xyz") + "/functions/v1/chat-gateway";
   var GW_FALLBACK = (window.__SUPABASE_URL__ || "https://chat.nexusvai.xyz") + "/functions/v1/chat-gateway";
   var ANON = window.__SUPABASE_ANON_KEY__ || "";
 
@@ -37,7 +37,8 @@
     "claude-opus-5.5",
     "claude-sonnet-5.5",
     "kimi-k3.1-pro",
-    "gemini-4-argon",
+    // 2026-12-01: gemini-4-argon 下架，Gemini 旗舰位换成 gemini-4-carbon（gemai 按次）。
+    "gemini-4-carbon",
     "gpt-6.1-sol",
     "gpt-6-astra-pro5x",
     "gpt-6-sol",
@@ -85,7 +86,8 @@
     "glm-5.3-flashx",
     "qwen3.8-flash",
     // 2026-10-24: gemini-3.8-flash-high 按运营方要求移出，换成 gemini-4-argon（未上架前不出卡）。
-    "gemini-4-argon",
+    // 2026-12-01: argon 下架 → gemini-4-carbon。
+    "gemini-4-carbon",
     "mimo-v2.6-flash",
     "mimo-v2.6-pro",
   ];

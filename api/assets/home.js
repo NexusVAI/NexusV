@@ -3,7 +3,7 @@
 (function () {
   "use strict";
 
-  var CATALOG_URLS = ["https://chat.nexusvai.xyz/functions/v1/chat-gateway", "https://cn.nexusvai.xyz/functions/v1/chat-gateway"];
+  var CATALOG_URLS = ["https://cn.nexusvai.xyz/functions/v1/chat-gateway", "https://chat.nexusvai.xyz/functions/v1/chat-gateway"];
   var CATALOG_KEY = "neon-auth-via-cf-shim";
 
   function num(v) {

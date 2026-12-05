@@ -4,7 +4,7 @@ import { esc, normUrl } from "./util.mjs";
 import { ICON } from "./icons.mjs";
 import { SITE, TOP_NAV, TABS } from "../nav.mjs";
 
-export const ASSET_VERSION = "20261203-grok";
+export const ASSET_VERSION = "20261205-cn-speed";
 const v = (url) => `${url}?v=${ASSET_VERSION}`;
 
 const NAV_CHEVRON =
@@ -42,6 +42,10 @@ export function renderHead(page) {
 <meta property="og:url" content="${esc(canonical)}" />
 <meta property="og:image" content="${SITE.origin}/Logo/nexusvai-og.png" />
 <meta name="twitter:card" content="summary_large_image" />
+<link rel="preconnect" href="https://cn.nexusvai.xyz" crossorigin />
+<link rel="preconnect" href="https://chat.nexusvai.xyz" crossorigin />
+<link rel="dns-prefetch" href="https://cn.nexusvai.xyz" />
+<link rel="dns-prefetch" href="https://chat.nexusvai.xyz" />
 <link rel="icon" href="/favicon.ico" sizes="48x48" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

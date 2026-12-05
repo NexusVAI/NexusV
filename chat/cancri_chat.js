@@ -2909,6 +2909,11 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 		} catch (_e) {}
 		console.warn("[edge-relay] 已切回直连，原因:", reason);
 	}
+	function clearRelayBreaker() {
+		try {
+			sessionStorage.removeItem(RELAY_BREAKER_KEY);
+		} catch (_e) {}
+	}
 	/** 网关调用应该用哪个基地址：中继可用则中继，熔断打开或未配置则直连。 */
 	function gatewayBaseUrl() {
 		const relay = relayBaseUrl();
@@ -2926,18 +2931,33 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 	}
 	async function gatewayFetch(url, options = {}, meta = {}) {
 		const relay = relayBaseUrl();
+		const directOrigin = directBaseUrl();
 		const target = String(url || "");
-		if (!relay || !target.startsWith(relay)) return fetch(target, options);
-		const direct = directBaseUrl() + target.slice(relay.length);
-		if (relayDown()) return fetch(direct, options);
-		if (meta.direct || bodyWantsDirectGateway(options.body)) return fetch(direct, options);
+		let pathSuffix = null;
+		if (relay && target.startsWith(relay)) pathSuffix = target.slice(relay.length);
+		else if (relay && directOrigin && target.startsWith(directOrigin)) pathSuffix = target.slice(directOrigin.length);
+		if (pathSuffix === null) return fetch(target, options);
+		const relayUrl = relay + pathSuffix;
+		const direct = directOrigin + pathSuffix;
+		const wantsDirect = Boolean(meta.direct) || bodyWantsDirectGateway(options.body);
+		if (wantsDirect || relayDown()) try {
+			return await fetch(direct, options);
+		} catch (err) {
+			if (!wantsDirect && relayDown() && !(err && err.name === "AbortError")) clearRelayBreaker();
+			throw err;
+		}
 		let resp;
 		try {
-			resp = await fetch(target, options);
+			resp = await fetch(relayUrl, options);
 		} catch (err) {
 			if (err && err.name === "AbortError") throw err;
 			markRelayDown(err && err.name ? err.name : "network_error");
-			if (meta.idempotent) return fetch(direct, options);
+			if (meta.idempotent) try {
+				return await fetch(direct, options);
+			} catch (err2) {
+				if (!(err2 && err2.name === "AbortError")) clearRelayBreaker();
+				throw err2;
+			}
 			throw err;
 		}
 		if (looksLikeRelayOutage(resp)) {
@@ -3347,12 +3367,50 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 		}
 		return message || fallback;
 	}
-	function tryTurnstileChallenge(payload) {
+	var __turnstileLoadPromise = null;
+	function ensureTurnstileScript(timeoutMs = 8e3) {
+		if (typeof window === "undefined") return Promise.resolve(false);
+		if (window.turnstile) return Promise.resolve(true);
+		if (__turnstileLoadPromise) return __turnstileLoadPromise;
+		__turnstileLoadPromise = new Promise((resolve) => {
+			let done = false;
+			const finish = (ok) => {
+				if (done) return;
+				done = true;
+				clearTimeout(timer);
+				if (!ok) __turnstileLoadPromise = null;
+				resolve(ok);
+			};
+			const timer = setTimeout(() => finish(Boolean(window.turnstile)), timeoutMs);
+			const src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+			let script = document.querySelector(`script[src^="${src}"]`);
+			if (!script) {
+				script = document.createElement("script");
+				script.src = src;
+				script.async = true;
+				script.defer = true;
+				(document.head || document.documentElement).appendChild(script);
+			}
+			script.addEventListener("load", () => finish(Boolean(window.turnstile)), { once: true });
+			script.addEventListener("error", () => finish(false), { once: true });
+			const poll = () => {
+				if (done) return;
+				if (window.turnstile) return finish(true);
+				setTimeout(poll, 120);
+			};
+			poll();
+		});
+		return __turnstileLoadPromise;
+	}
+	async function tryTurnstileChallenge(payload) {
+		const siteKey = payload?.turnstile_site_key;
+		const endpoint = payload?.turnstile_endpoint;
+		if (!siteKey || !endpoint) return false;
+		if (typeof window === "undefined") return false;
+		if (!window.turnstile) {
+			if (!await ensureTurnstileScript(8e3) || !window.turnstile) return false;
+		}
 		return new Promise((resolve) => {
-			const siteKey = payload?.turnstile_site_key;
-			const endpoint = payload?.turnstile_endpoint;
-			if (!siteKey || !endpoint) return resolve(false);
-			if (typeof window === "undefined" || !window.turnstile) return resolve(false);
 			let container = document.getElementById("turnstileHiddenContainer");
 			if (!container) {
 				container = document.createElement("div");
@@ -14505,7 +14563,8 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 				__auth_token: session.access_token
 			});
 			if (body.length > KEEPALIVE_BODY_LIMIT) return false;
-			return fetch(EDGE_FUNCTION_URL, {
+			const saveUrl = `${gatewayBaseUrl()}/functions/v1/chat-gateway`;
+			return fetch(saveUrl, {
 				method: "POST",
 				headers: {
 					"Content-Type": "application/json",

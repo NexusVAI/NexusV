@@ -20,7 +20,7 @@
     "claude-opus-5.5",
     "claude-sonnet-5.5",
     "kimi-k3.1-pro",
-    "gemini-4-argon",
+    "gemini-4-carbon",
     "gpt-6.1-sol",
     "gpt-6.2-astra",
     "gpt-6.2-sol",
@@ -53,7 +53,7 @@
     "glm-5.3-flash",
     "glm-5.3-flashx",
     "qwen3.8-flash",
-    "gemini-4-argon",
+    "gemini-4-carbon",
     "mimo-v2.6-flash",
     "mimo-v2.6-pro",
   ];
@@ -114,7 +114,14 @@
   // model_pricing.cached_input_factor is 0.1 for every row except the ids below (模型运维总纲 §10.1); the
   // catalog does not send it, so cached-input prices are derived here. Change this together with the DB.
   var CACHE_READ_FACTOR = 0.1;
-  var CACHE_READ_FACTOR_BY_ID = { "claude-opus-5.5": 0.3, "claude-opus-5.5-thinking": 0.3 };
+  var CACHE_READ_FACTOR_BY_ID = {
+    "claude-opus-5.5": 0.3,
+    "claude-opus-5.5-thinking": 0.3,
+    "claude-sonnet-5.5": 0.3,
+    "claude-sonnet-5.5-thinking": 0.3,
+    "claude-haiku-5.5": 0.3,
+    "claude-haiku-5.5-thinking": 0.3,
+  };
 
   var svg = function (cls, body, extra) {
     return '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"' + (cls ? ' class="' + cls + '"' : "") + (extra || "") + ">" + body + "</svg>";
@@ -165,8 +172,11 @@
 
   // ── gateway ────────────────────────────────────────────────────────────
   function gatewayUrls() {
-    var base = String(window.__SUPABASE_URL__ || "").replace(/\/+$/, "");
-    var list = base ? [base + GW_PATH] : [];
+    var list = [];
+    var relay = String(window.__GATEWAY_URL__ || "").replace(/\/+$/, "");
+    var direct = String(window.__SUPABASE_URL__ || "").replace(/\/+$/, "");
+    if (relay) list.push(relay + GW_PATH);
+    if (direct && list.indexOf(direct + GW_PATH) === -1) list.push(direct + GW_PATH);
     if (list.indexOf(GW_FALLBACK) === -1) list.push(GW_FALLBACK);
     return list;
   }
@@ -201,12 +211,11 @@
       );
   }
 
-  // 12 s on the configured gateway, then 20 s on the fallback (or the same URL again), then one more try
-  // after a short pause. From mainland networks the first TLS connection to chat.nexusvai.xyz is often
-  // closed during setup; a fresh connection usually goes through.
+  // Prefer cn.nexusvai.xyz (direct Seoul, ~160ms in China) with 6s timeout before failing over
+  // to chat.nexusvai.xyz (Cloudflare), then one final retry on the primary URL.
   function postGateway(body) {
     var urls = gatewayUrls();
-    var attempts = [[urls[0], 12000, 0], [urls[1] || urls[0], 20000, 0], [urls[0], 15000, 1000]];
+    var attempts = [[urls[0], 6000, 0], [urls[1] || urls[0], 15000, 0], [urls[0], 12000, 600]];
     var i = 0;
     function next(lastErr) {
       if (i >= attempts.length) return Promise.reject(lastErr || new Error("网络错误"));

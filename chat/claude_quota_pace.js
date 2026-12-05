@@ -219,8 +219,11 @@
     }
     function call(endpoint, t) {
         var base = window.__SUPABASE_URL__ || '';
-        if (!base) return Promise.reject(new Error('no_base'));
-        return fetch(base + '/functions/v1/chat-gateway', {
+        if (!base && typeof window.__cancriGatewayFetch !== 'function') return Promise.reject(new Error('no_base'));
+        var gwFetch = typeof window.__cancriGatewayFetch === 'function'
+            ? window.__cancriGatewayFetch
+            : function (_p, o) { return fetch(base + '/functions/v1/chat-gateway', o); };
+        return gwFetch('/functions/v1/chat-gateway', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -229,7 +232,7 @@
             },
             body: JSON.stringify({ endpoint: endpoint, __auth_token: t }),
             cache: 'no-store',
-        }).then(function (r) {
+        }, { idempotent: true }).then(function (r) {
             if (!r.ok) throw new Error('HTTP ' + r.status);
             return r.json();
         });

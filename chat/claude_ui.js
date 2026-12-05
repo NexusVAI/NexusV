@@ -20,7 +20,7 @@
     // runOnboardingAction 的 'open-cancri-code' 分支与 openCancriCodeDownload() 都保留着没删。
     var ONBOARDING_TASK_IDS = ['importMemory', 'community'];
     var COMMUNITY_URL = 'https://qm.qq.com/q/RNgltzNsSQ';
-    var CANCRI_CODE_URL = 'https://dl.nexusvai.xyz/cancri-code/3.5.6/Cancri-Code_3.5.6_x64-setup.exe';
+    var CANCRI_CODE_URL = 'https://dl.nexusvai.xyz/cancri-code/3.5.5/Cancri-Code_3.5.5_x64-setup.exe';
     var SERVICE_STATUS_URL = 'https://nexusvai.github.io/ChatAI-status/status.html';
     var MEMORY_IMPORT_TEXT_LIMIT = 12000;
     var memoryImportCandidates = [];
@@ -772,9 +772,12 @@
 
         var lastErr = null;
         var degraded = false;
+        var gwFetch = typeof window.__cancriGatewayFetch === 'function'
+            ? window.__cancriGatewayFetch
+            : function (_p, o) { return fetch(SUPABASE_URL + '/functions/v1/chat-gateway', o); };
         for (var attempt = 0; attempt < TIER_FETCH_MAX_ATTEMPTS; attempt++) {
             try {
-                var resp = await fetch(SUPABASE_URL + '/functions/v1/chat-gateway', {
+                var resp = await gwFetch('/functions/v1/chat-gateway', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -782,7 +785,7 @@
                         'Authorization': 'Bearer ' + token,
                     },
                     body: JSON.stringify({ endpoint: 'get_my_subscription', __auth_token: token }),
-                });
+                }, { idempotent: true });
                 var data = resp ? await resp.json().catch(function () { return null; }) : null;
                 if (!resp || !resp.ok) {
                     lastErr = new Error('HTTP ' + (resp && resp.status));
@@ -4133,11 +4136,18 @@
             }, 1000);
             setClaudeText('claudeAccountOnline', fmtDuration(Date.now() - claudeAccountSessionStart));
             var token = session.access_token;
-            fetch(window.__SUPABASE_URL__ + '/functions/v1/chat-gateway', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', apikey: window.__SUPABASE_ANON_KEY__ },
-                body: JSON.stringify({ endpoint: 'my_account', __auth_token: token })
-            }).then(function (r) { return r.json().catch(function () { return {}; }); })
+            (typeof window.__cancriGatewayFetch === 'function'
+                ? window.__cancriGatewayFetch('/functions/v1/chat-gateway', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', apikey: window.__SUPABASE_ANON_KEY__ },
+                    body: JSON.stringify({ endpoint: 'my_account', __auth_token: token })
+                }, { idempotent: true })
+                : fetch(window.__SUPABASE_URL__ + '/functions/v1/chat-gateway', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', apikey: window.__SUPABASE_ANON_KEY__ },
+                    body: JSON.stringify({ endpoint: 'my_account', __auth_token: token })
+                })
+            ).then(function (r) { return r.json().catch(function () { return {}; }); })
             .then(function (data) {
                 setClaudeText('claudeAccountIp', esc(data.current_ip || '—'));
                 renderClaudeDevices(data.devices || []);
@@ -4207,15 +4217,26 @@
             panel.innerHTML = '<p class="claude-billing-empty">请先登录后查看激活记录。</p>';
             return;
         }
-        fetch(window.__SUPABASE_URL__ + '/functions/v1/chat-gateway', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                apikey: window.__SUPABASE_ANON_KEY__,
-                Authorization: 'Bearer ' + token
-            },
-            body: JSON.stringify({ endpoint: 'list_my_orders', __auth_token: token })
-        }).then(function (r) { return r.json().catch(function () { return {}; }); })
+        (typeof window.__cancriGatewayFetch === 'function'
+            ? window.__cancriGatewayFetch('/functions/v1/chat-gateway', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    apikey: window.__SUPABASE_ANON_KEY__,
+                    Authorization: 'Bearer ' + token
+                },
+                body: JSON.stringify({ endpoint: 'list_my_orders', __auth_token: token })
+            }, { idempotent: true })
+            : fetch(window.__SUPABASE_URL__ + '/functions/v1/chat-gateway', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    apikey: window.__SUPABASE_ANON_KEY__,
+                    Authorization: 'Bearer ' + token
+                },
+                body: JSON.stringify({ endpoint: 'list_my_orders', __auth_token: token })
+            })
+        ).then(function (r) { return r.json().catch(function () { return {}; }); })
         .then(function (data) {
             var orders = (data && data.orders) || [];
             var records = orders.filter(function (o) {
@@ -4314,15 +4335,26 @@
         var sub = latestTierSubscription || null;
         renderUsagePlanSummary(sub);
 
-        fetch(window.__SUPABASE_URL__ + '/functions/v1/chat-gateway', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                apikey: window.__SUPABASE_ANON_KEY__,
-                Authorization: 'Bearer ' + token
-            },
-            body: JSON.stringify({ endpoint: 'get_my_chat_usage_detail', __auth_token: token, limit: 50 })
-        }).then(function (r) { return r.json().catch(function () { return {}; }); })
+        (typeof window.__cancriGatewayFetch === 'function'
+            ? window.__cancriGatewayFetch('/functions/v1/chat-gateway', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    apikey: window.__SUPABASE_ANON_KEY__,
+                    Authorization: 'Bearer ' + token
+                },
+                body: JSON.stringify({ endpoint: 'get_my_chat_usage_detail', __auth_token: token, limit: 50 })
+            }, { idempotent: true })
+            : fetch(window.__SUPABASE_URL__ + '/functions/v1/chat-gateway', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    apikey: window.__SUPABASE_ANON_KEY__,
+                    Authorization: 'Bearer ' + token
+                },
+                body: JSON.stringify({ endpoint: 'get_my_chat_usage_detail', __auth_token: token, limit: 50 })
+            })
+        ).then(function (r) { return r.json().catch(function () { return {}; }); })
             .then(function (data) {
                 if (!data || !data.ok) {
                     list.innerHTML = '<p class="claude-usage-err">加载失败：' + esc((data && data.message) || '请稍后重试') + '</p>';
@@ -4539,12 +4571,15 @@
                     exportBtn.disabled = false;
                     return;
                 }
+                var gwExportFetch = typeof window.__cancriGatewayFetch === 'function'
+                    ? window.__cancriGatewayFetch
+                    : function (_p, o) { return fetch(SUPABASE_URL + '/functions/v1/chat-gateway', o); };
                 try {
-                    var resp = await fetch(SUPABASE_URL + '/functions/v1/chat-gateway', {
+                    var resp = await gwExportFetch('/functions/v1/chat-gateway', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + token },
                         body: JSON.stringify({ endpoint: 'chat_history', action: 'list', __auth_token: token })
-                    });
+                    }, { idempotent: true });
                     var json = await resp.json().catch(function () { return {}; });
                     var chats = (json.data || []);
                     if (!chats.length) {
@@ -4558,11 +4593,11 @@
                         if (progress) progress.textContent = '正在导出 ' + (i + 1) + ' / ' + chats.length + '…';
                         try {
                             var fetchDetail = function () {
-                                return fetch(SUPABASE_URL + '/functions/v1/chat-gateway', {
+                                return gwExportFetch('/functions/v1/chat-gateway', {
                                     method: 'POST',
                                     headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + token },
                                     body: JSON.stringify({ endpoint: 'chat_history', action: 'get', id: chat.id, __auth_token: token })
-                                });
+                                }, { idempotent: true });
                             };
                             var dResp = await fetchDetail();
                             // 网关每用户 60 次/分钟（DO 限流）；撞上就按 Retry-After 等一轮再试一次。
@@ -5101,8 +5136,11 @@
         }
         if (inflight) return inflight;
         var base = window.__SUPABASE_URL__ || '';
-        if (!base) return Promise.resolve(null);
-        inflight = fetch(base + '/functions/v1/chat-gateway', {
+        if (!base && typeof window.__cancriGatewayFetch !== 'function') return Promise.resolve(null);
+        var gwFreeFetch = typeof window.__cancriGatewayFetch === 'function'
+            ? window.__cancriGatewayFetch
+            : function (_p, o) { return fetch(base + '/functions/v1/chat-gateway', o); };
+        inflight = gwFreeFetch('/functions/v1/chat-gateway', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -5111,7 +5149,7 @@
             },
             body: JSON.stringify({ endpoint: ENDPOINT, include_bot_computer: true, __auth_token: t }),
             cache: 'no-store',
-        }).then(function (r) {
+        }, { idempotent: true }).then(function (r) {
             return r && r.ok ? r.json().catch(function () { return null; }) : null;
         }).then(function (data) {
             if (data && data.ok) apply(data, false);
@@ -5303,11 +5341,14 @@
         var t = token();
         if (!t) return Promise.resolve({ status: 401, data: null });
         var body = Object.assign({ endpoint: endpoint, __auth_token: t }, extra || {});
-        return fetch(window.__SUPABASE_URL__ + '/functions/v1/chat-gateway', {
+        var gwInvFetch = typeof window.__cancriGatewayFetch === 'function'
+            ? window.__cancriGatewayFetch
+            : function (_p, o) { return fetch(window.__SUPABASE_URL__ + '/functions/v1/chat-gateway', o); };
+        return gwInvFetch('/functions/v1/chat-gateway', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', apikey: window.__SUPABASE_ANON_KEY__ || '', Authorization: 'Bearer ' + t },
             body: JSON.stringify(body)
-        }).then(function (r) {
+        }, { idempotent: endpoint === 'invite_campaign_status' }).then(function (r) {
             return r.json().catch(function () { return null; }).then(function (d) { return { status: r.status, data: d }; });
         });
     }
