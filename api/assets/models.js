@@ -103,7 +103,7 @@
     Stepfun: "/chat/stepfun-color.svg", KwaiKAT: "/chat/kwaikat.svg", Cursor: "/chat/cursor.svg",
     Clawto: "/chat/openai.svg", Microsoft: "/chat/microsoft-color.svg", IBM: "/chat/ibm.svg",
     Cohere: "/chat/cohere-color.svg", Baichuan: "/chat/baichuan-color.svg", Tencent: "/chat/yuanbao-color.svg",
-    "小米 MiMo": "/chat/xiaomimimo-color.svg", Nex: "/chat/NEX_logo.svg", Cancri: "/Logo/Cancri1.jpg",
+    "小米 MiMo": "/chat/xiaomimimo-color.svg", Nex: "/chat/NEX_logo.svg", Cancri: "/favicon.svg",
     Devin: "/chat/devin-color.svg",
   };
   // Black single-colour files that flip in dark mode (chat/cancri_logo_theme.js MONO_ICON_FILES).
@@ -831,13 +831,18 @@
   // ── shared bits of markup ──────────────────────────────────────────────
   // Vendor logo before a model name. "filter" = a button the catalog handles (data-brand-filter);
   // "link" = goes to the catalog filtered to that vendor (detail and pricing pages).
-  function brandLogo(m, mode) {
-    var b = brandOf(m);
-    var src = modelId(m) === CANCRI_TITLE.id ? "/favicon.svg" : BRAND_ICON[b];
+  // Bare <img> of a vendor logo ("" when the vendor has none), for places that wrap it themselves.
+  function brandIcon(brand) {
+    var src = BRAND_ICON[brand];
     if (!src) return "";
     var file = src.slice(src.lastIndexOf("/") + 1);
+    return '<img src="' + escAttr(src) + '" alt="" width="16" height="16" loading="lazy" decoding="async"' + (MONO_ICON[file] ? " data-mono" : "") + ">";
+  }
+  function brandLogo(m, mode) {
+    var b = brandOf(m);
+    var img = brandIcon(modelId(m) === CANCRI_TITLE.id ? "Cancri" : b);
+    if (!img) return "";
     var label = "只看 " + brandLabel(b) + " 的模型";
-    var img = '<img src="' + escAttr(src) + '" alt="" width="16" height="16" loading="lazy" decoding="async"' + (MONO_ICON[file] ? " data-mono" : "") + ">";
     var attrs = ' class="models-brand-logo" title="' + escAttr(label) + '" aria-label="' + escAttr(label) + '"';
     if (mode === "link") return '<a href="/api/docs/models/?brand=' + encodeURIComponent(b) + '"' + attrs + ">" + img + "</a>";
     return '<button type="button" data-brand-filter="' + escAttr(b) + '"' + attrs + ">" + img + "</button>";
@@ -904,6 +909,7 @@
     brandLabel: brandLabel,
     brandOf: brandOf,
     brandLogo: brandLogo,
+    brandIcon: brandIcon,
     yen: yen,
     yenFixed: yenFixed,
     compactTokens: compactTokens,

@@ -77,6 +77,33 @@
     qsa("details[data-theme-picker][open]").forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
   });
 
+  // ── Header notice (megaphone) ───────────────────────────────────────────────
+  // The red dot shows until this notice id has been opened once (localStorage, per browser).
+  var notice = qs("details[data-notice]");
+  var NOTICE_KEY = "nexus.api.notice.seen";
+  if (notice) {
+    var noticeId = notice.getAttribute("data-notice-id") || "";
+    var dot = qs("[data-notice-dot]", notice);
+    var seen = "";
+    try { seen = localStorage.getItem(NOTICE_KEY) || ""; } catch (e) {}
+    if (dot) dot.hidden = seen === noticeId;
+    notice.addEventListener("toggle", function () {
+      if (!notice.open) return;
+      if (dot) dot.hidden = true;
+      try { localStorage.setItem(NOTICE_KEY, noticeId); } catch (e) {}
+      qsa("details[data-theme-picker][open]").forEach(function (d) { d.open = false; });
+    });
+    var closeBtn = qs("[data-notice-close]", notice);
+    if (closeBtn) closeBtn.addEventListener("click", function () {
+      notice.open = false;
+      var s = qs("summary", notice);
+      if (s) s.focus();
+    });
+  }
+  doc.addEventListener("click", function (e) {
+    if (notice && notice.open && !notice.contains(e.target)) notice.open = false;
+  });
+
   // ── Drawer (mobile) ───────────────────────────────────────────────────
   var drawer = qs("#drawer");
   var drawerBtn = qs("#header-drawer-button");
@@ -254,7 +281,7 @@
     }
     if (e.key !== "Escape") return;
     if (overlay && overlay.getAttribute("data-open") === "true") { setSearch(false); return; }
-    var openPicker = qs("details[data-theme-picker][open]");
+    var openPicker = qs("details[data-theme-picker][open]") || qs("details[data-notice][open]");
     if (openPicker) {
       openPicker.open = false;
       var s = qs("summary", openPicker);

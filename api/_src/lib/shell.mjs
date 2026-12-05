@@ -3,8 +3,9 @@
 import { esc, normUrl } from "./util.mjs";
 import { ICON } from "./icons.mjs";
 import { SITE, TOP_NAV, TABS } from "../nav.mjs";
+import { renderNotice } from "./notice.mjs";
 
-export const ASSET_VERSION = "20261205-cn-speed";
+export const ASSET_VERSION = "20261206-filter-left";
 const v = (url) => `${url}?v=${ASSET_VERSION}`;
 
 const NAV_CHEVRON =
@@ -106,6 +107,7 @@ export function renderHeader(page) {
     `<img src="${SITE.logo}" alt="NexusVAI Developers" class="h-6 w-auto" height="24" /></a>` +
     `<div class="order-2 ml-auto flex shrink-0 items-center gap-4 md:gap-3 lg:col-start-3 lg:row-start-1 lg:ml-0 lg:justify-end lg:justify-self-end lg:gap-5">` +
     `<button type="button" data-header-search-button aria-controls="header-search-overlay" aria-expanded="false" class="order-1 hidden min-w-52 items-center justify-between gap-3 rounded-full border border-primary-surface bg-surface px-4 py-2 text-sm text-secondary transition-colors hover:bg-primary-soft-alpha hover:text-default 2xl:flex"><span class="truncate">开始搜索</span>${ICON.search()}</button>` +
+    renderNotice(v) +
     `<div class="order-2 hidden lg:flex"><div class="flex items-center gap-2">${consoleButton("!h-9 !w-9 justify-center !px-0 min-[1000px]:!w-auto min-[1000px]:!px-4")}</div></div>` +
     themePicker("header-theme-button", "order-4 hidden lg:block") +
     `<button type="button" data-header-search-button aria-label="搜索文档" aria-controls="header-search-overlay" aria-expanded="false" class="order-5 inline-flex h-11 w-11 items-center justify-center rounded-full text-secondary transition-colors hover:bg-primary-soft-alpha hover:text-default md:inline-flex 2xl:hidden">${ICON.search("w-4 h-4 text-secondary hover:text-default transition-colors")}</button>` +

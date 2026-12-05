@@ -26,17 +26,60 @@
   var picked = {};
   var expanded = { flagship: false, free: false };
   var skeletons = {};
-  var brandFilter = readBrandFilter();
+  // Left-hand filter: vendors and 分组 (group variants). Empty list = no constraint on that facet.
+  // Mirrored in ?brand=a,b&group=x,y so detail / pricing pages can link to a filtered catalog.
+  var filter = readFilter();
 
-  function readBrandFilter() {
+  function readList(params, key) {
+    var out = [];
+    params.getAll(key).forEach(function (v) {
+      String(v).split(",").forEach(function (s) {
+        s = s.trim();
+        if (s && out.indexOf(s) === -1) out.push(s);
+      });
+    });
+    return out;
+  }
+  function readFilter() {
     try {
-      return new URLSearchParams(location.search).get("brand") || "";
+      var p = new URLSearchParams(location.search);
+      return { brands: readList(p, "brand"), groups: readList(p, "group") };
     } catch (e) {
-      return "";
+      return { brands: [], groups: [] };
     }
   }
-  function matchesBrand(m) {
-    return !brandFilter || M.brandOf(m) === brandFilter;
+  function filterActive() {
+    return filter.brands.length > 0 || filter.groups.length > 0;
+  }
+  // Every 分组 name a card carries: all members of a folded card, or the single line's own variant.
+  function variantsOf(card) {
+    var list = card.groupInfo ? card.groupInfo.members : [card];
+    var out = [];
+    list.forEach(function (m) {
+      var v = M.variantOf(m);
+      if (v && out.indexOf(v) === -1) out.push(v);
+    });
+    return out;
+  }
+  function brandOk(card, brands) {
+    return !brands.length || brands.indexOf(M.brandOf(card)) !== -1;
+  }
+  function groupOk(card, groups) {
+    return !groups.length || variantsOf(card).some(function (v) { return groups.indexOf(v) !== -1; });
+  }
+  // With a 分组 filter on, a folded card opens on its first matching line (rank order) unless the
+  // visitor picked a line by hand. picked[id] === "" means "picked the card itself" (unpressed).
+  function filterPick(card) {
+    var gi = card.groupInfo;
+    if (!gi || !filter.groups.length) return null;
+    for (var i = 0; i < gi.members.length; i++) {
+      if (filter.groups.indexOf(M.variantOf(gi.members[i])) !== -1) return M.modelId(gi.members[i]);
+    }
+    return null;
+  }
+  function pickOf(card) {
+    if (Object.prototype.hasOwnProperty.call(picked, card.id)) return picked[card.id] || null;
+    return filterPick(card);
   }
 
   function row(label, value, opts) {
@@ -79,7 +122,8 @@
   // What a card currently shows: the picked line, or the card itself with the group's cheapest price.
   function cardState(card) {
     var gi = card.groupInfo;
-    var pick = gi && picked[card.id] ? cat.get(picked[card.id]) : null;
+    var pickId = gi ? pickOf(card) : null;
+    var pick = pickId ? cat.get(pickId) : null;
     var priceFrom = pick || M.cheapestMember(card);
     return {
       shown: pick || card,
@@ -119,7 +163,7 @@
     if (!snap) return null;
     var age = Date.now() - Date.parse(snap.window_end);
     if (!Number.isFinite(age) || age < -60000 || age >= 90 * 60000) return null;
-    var grouped = card.groupInfo && !picked[card.id];
+    var grouped = card.groupInfo && !pickOf(card);
     var table = grouped ? snap.groups : snap.models;
     var id = grouped ? card.groupInfo.id : M.modelId(cardState(card).shown);
     return Object.prototype.hasOwnProperty.call(table, id) ? table[id] : null;
@@ -148,12 +192,13 @@
     var shownId = M.modelId(st.shown);
     var html = row("Model ID", '<div class="flex items-center justify-end gap-1">' + M.copyButton(shownId, "复制 Model ID") + '<span class="' + CHIP + ' models-id-chip font-mono">' + esc(shownId) + "</span></div>");
     if (gi && gi.variants.length > 1) {
+      var current = pickOf(card);
       html += row(
         "分组",
         '<div class="flex max-w-[220px] flex-wrap justify-end gap-0.5" role="group" aria-label="切换分组">' +
           gi.variants
             .map(function (v) {
-              var on = picked[card.id] === v.id;
+              var on = current === v.id;
               return '<button type="button" class="models-variant ' + CHIP + '" data-variant-pick="' + esc(v.id) + '" aria-pressed="' + on + '" title="' + esc(v.id) + '">' + esc(v.variant) + "</button>";
             })
             .join("") +
@@ -169,7 +214,7 @@
     // 全部模型 has no 查看更多 button of its own (one button would sit far below most of its groups),
     // so its cards always show the full spec list.
     html +=
-      '<div class="' + (section === "all" || expanded[section] ? MORE_OPEN : MORE_CLOSED) + '" data-card-more>' +
+      '<div class="' + (section === "all" || section === "results" || expanded[section] ? MORE_OPEN : MORE_CLOSED) + '" data-card-more>' +
       moreRow("上下文窗口", esc(M.compactTokens(st.shown.maxInputTokens) || "—")) +
       moreRow("最大输出", esc(maxOut ? maxOut + " tokens" : "—")) +
       moreRow("能力", esc(capabilities(st.shown))) +
@@ -195,7 +240,7 @@
       (section === "flagship" ? ' data-flagship="' + esc(id) + '"' : "") +
       (opts.anchor ? ' id="model-' + esc(id) + '"' : "") + ">" +
       '<div class="relative flex flex-col text-emphasis">' +
-      '<a href="' + esc(opts.href || M.detailUrl(id)) + '" class="models-stretched" data-card-link aria-label="' + esc(name) + '"></a>' +
+      '<a href="' + esc(opts.href || M.detailUrl(M.modelId(cardState(card).shown))) + '" class="models-stretched" data-card-link aria-label="' + esc(name) + '"></a>' +
       '<div class="h-[180px] w-full"><div aria-hidden="true" class="cancri-thumb flex h-full w-full flex-1 flex-row items-center justify-center gap-4 rounded-lg [container-type:inline-size]" style="' + M.coverStyle(id) + '">' +
       '<span class="models-wordmark w-full px-[9%] text-left leading-none font-semibold tracking-tight whitespace-nowrap text-white text-[clamp(2rem,18cqw,5rem)]"' + M.wordmarkAttrs(mark) + ">" + esc(mark) + "</span></div></div>" +
       '<div class="mt-5 flex flex-col gap-1"><div class="flex items-center gap-1.5 text-base font-semibold text-emphasis">' + M.brandLogo(card) + "<span>" + esc(name) + "</span>" + badges + guideLink + "</div>" +
@@ -214,52 +259,180 @@
   }
 
   // GPT-Live is not in the catalog, so its spec list is written by hand instead of derived from a model.
-  function liveCard() {
+  function liveCard(section) {
     var id = LIVE_MODEL.id;
     var specs =
       row("Model ID", '<div class="flex items-center justify-end gap-1">' + M.copyButton(id, "复制 Model ID") + '<span class="' + CHIP + ' models-id-chip font-mono">' + esc(id) + "</span></div>") +
       row("价格", esc("按秒计费，后端另计")) +
       row("接入方式", esc("WebSocket"));
-    return bigCard(LIVE_MODEL, "all", {
+    return bigCard(LIVE_MODEL, section || "all", {
       href: "/api/docs/guides/realtime/",
       desc: "边听边说的全双工实时语音，通过 WebSocket 接入，不能用 Chat Completions 调用。",
       specs: specs,
     });
   }
 
-  // Shown above 旗舰模型 while a vendor filter is on.
-  var brandBar = document.createElement("div");
-  brandBar.className = "models-brand-bar";
-  brandBar.setAttribute("data-brand-bar", "");
-  brandBar.hidden = true;
-  var flagshipSection = root.querySelector("#flagship");
-  flagshipSection.parentNode.insertBefore(brandBar, flagshipSection);
+  // ── Left-hand filter panel ──────────────────────────────────────────────
+  var resultsSection = root.querySelector('[data-models-section="results"]');
+  var panel = document.querySelector("[data-models-filter]");
+  var LUCIDE = ' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+  // Lucide Check / Tag, from the Codex icon set (cancri-code/tasks/_codex-icons/svg/lucide).
+  var CHECK_SVG = '<svg width="12" height="12"' + LUCIDE + ' stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>';
+  var TAG_SVG = '<svg width="14" height="14"' + LUCIDE + '><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>';
 
-  function paintBrandBar() {
-    brandBar.hidden = !brandFilter;
-    if (!brandFilter) {
-      brandBar.innerHTML = "";
-      return;
-    }
-    var vendor = cat.vendors().filter(function (v) { return v.brand === brandFilter; })[0];
-    var label = M.brandLabel(brandFilter);
-    brandBar.innerHTML =
-      '<div class="models-brand-bar__text">' + M.brandLogo({ brand: brandFilter }) +
-      (vendor ? "<span>只显示 <strong>" + esc(label) + "</strong> 的模型 · 共 " + vendor.list.length + " 个</span>" : "<span>没有找到 <strong>" + esc(label) + "</strong> 的模型</span>") +
-      "</div>" +
-      '<button type="button" class="_Button_6dmow_1" data-color="primary" data-variant="outline" data-pill="" data-size="md" data-brand-clear><span class="_ButtonInner_6dmow_4">清除筛选</span></button>';
+  // 分组 names across the catalog, most common first (标准 leads), then by name.
+  function allGroups() {
+    var count = {};
+    var names = [];
+    cat.cards.forEach(function (c) {
+      variantsOf(c).forEach(function (v) {
+        if (!count[v]) {
+          count[v] = 0;
+          names.push(v);
+        }
+        count[v]++;
+      });
+    });
+    // Groups named in the URL stay listed even when the catalog no longer has them, so they can be unticked.
+    filter.groups.forEach(function (g) {
+      if (names.indexOf(g) === -1) {
+        names.push(g);
+        count[g] = 0;
+      }
+    });
+    return names.sort(function (a, b) {
+      if (a === "标准") return -1;
+      if (b === "标准") return 1;
+      return count[b] - count[a] || (a < b ? -1 : a > b ? 1 : 0);
+    });
+  }
+  function allBrands() {
+    var list = cat.vendors().map(function (v) { return v.brand; });
+    filter.brands.forEach(function (b) { if (list.indexOf(b) === -1) list.push(b); });
+    return list;
+  }
+  function liveMatches(brands, groups) {
+    return !groups.length && brandOk(LIVE_MODEL, brands);
   }
 
-  function setBrandFilter(brand) {
-    brandFilter = brand;
+  function option(kind, value, label, icon, count) {
+    var list = kind === "brand" ? filter.brands : filter.groups;
+    var on = list.indexOf(value) !== -1;
+    var empty = !count && !on;
+    return (
+      '<li><button type="button" class="models-filter__opt" data-filter-opt="' + kind + '" data-value="' + esc(value) + '" aria-pressed="' + on + '"' +
+      (empty ? " disabled" : "") + ' title="' + esc(label) + '">' +
+      '<span class="models-filter__check">' + CHECK_SVG + "</span>" +
+      '<span class="models-filter__icon">' + icon + "</span>" +
+      '<span class="models-filter__label">' + esc(label) + "</span>" +
+      '<span class="models-filter__count">' + count + "</span></button></li>"
+    );
+  }
+  function brandIconHtml(brand) {
+    var img = M.brandIcon(brand);
+    return img || '<span class="models-filter__initial">' + esc(String(M.brandLabel(brand) || "?").charAt(0)) + "</span>";
+  }
+
+  // Facet counts: each list counts cards under the other facet's current selection.
+  function paintPanel() {
+    if (!panel) return;
+    var brandList = panel.querySelector('[data-filter-list="brand"]');
+    var groupList = panel.querySelector('[data-filter-list="group"]');
+    brandList.innerHTML = allBrands()
+      .map(function (b) {
+        var n = cat.cards.filter(function (c) { return M.brandOf(c) === b && groupOk(c, filter.groups); }).length;
+        if (b === LIVE_MODEL.brand && liveMatches([b], filter.groups)) n++;
+        return option("brand", b, M.brandLabel(b), brandIconHtml(b), n);
+      })
+      .join("");
+    groupList.innerHTML = allGroups()
+      .map(function (g) {
+        var n = cat.cards.filter(function (c) { return brandOk(c, filter.brands) && groupOk(c, [g]); }).length;
+        return option("group", g, g, TAG_SVG, n);
+      })
+      .join("");
+    brandList.removeAttribute("aria-busy");
+    groupList.removeAttribute("aria-busy");
+    var active = filter.brands.length + filter.groups.length;
+    panel.querySelectorAll("[data-filter-clear]").forEach(function (b) { b.hidden = !active; });
+    var badge = panel.querySelector("[data-filter-count]");
+    if (badge) {
+      badge.textContent = String(active);
+      badge.hidden = !active;
+    }
+  }
+
+  function syncUrl() {
     try {
       var url = new URL(location.href);
-      if (brand) url.searchParams.set("brand", brand);
-      else url.searchParams.delete("brand");
-      history.replaceState(null, "", url.pathname + url.search);
+      url.searchParams.delete("brand");
+      url.searchParams.delete("group");
+      if (filter.brands.length) url.searchParams.set("brand", filter.brands.join(","));
+      if (filter.groups.length) url.searchParams.set("group", filter.groups.join(","));
+      history.replaceState(null, "", url.pathname + url.search + url.hash);
     } catch (e) {}
+  }
+
+  function setFilter(next) {
+    filter = next;
+    // A new 分组 selection re-opens every folded card on its matching line.
+    picked = {};
+    syncUrl();
     render();
-    (brand ? brandBar : root).scrollIntoView({ behavior: "smooth", block: "start" });
+    // Keep the results in view: jump back up only when their heading has scrolled off screen.
+    // Below lg the open panel sits above the results; its 查看结果 button does the jump instead.
+    if (isStacked() && panel.getAttribute("data-open") === "true") return;
+    var target = filterActive() ? resultsSection : root;
+    var top = target.getBoundingClientRect().top;
+    if (top < 0 || top > window.innerHeight * 0.6) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function toggleValue(kind, value) {
+    var next = { brands: filter.brands.slice(), groups: filter.groups.slice() };
+    var list = kind === "brand" ? next.brands : next.groups;
+    var i = list.indexOf(value);
+    if (i === -1) list.push(value);
+    else list.splice(i, 1);
+    setFilter(next);
+  }
+  function clearFilter() {
+    setFilter({ brands: [], groups: [] });
+  }
+
+  function summaryHtml(n) {
+    var parts = [];
+    if (filter.brands.length) parts.push("厂商：" + filter.brands.map(function (b) { return esc(M.brandLabel(b)); }).join("、"));
+    if (filter.groups.length) parts.push("分组：" + filter.groups.map(esc).join("、"));
+    return "共 " + n + " 张模型卡 · " + parts.join(" · ") + (n && filter.groups.length ? "。卡片已切到所选分组，可直接看到该分组的 Model ID 与价格。" : "");
+  }
+
+  function renderResults() {
+    var cards = cat.cards.filter(function (c) { return brandOk(c, filter.brands) && groupOk(c, filter.groups); });
+    // Vendor order, same as 全部模型.
+    var ordered = [];
+    cat.vendors(cards).forEach(function (v) { ordered = ordered.concat(v.list); });
+    var html = ordered.map(function (c) { return bigCard(c, "results"); }).join("");
+    var n = ordered.length;
+    if (liveMatches(filter.brands, filter.groups)) {
+      html += liveCard("results");
+      n++;
+    }
+    var grid = resultsSection.querySelector("[data-results-grid]");
+    grid.innerHTML = n
+      ? html
+      : '<div class="models-state models-grid-full" role="status"><div class="text-base font-semibold text-emphasis">没有符合条件的模型</div>' +
+        '<div class="text-sm text-secondary">换一个厂商或分组试试，或清除筛选查看全部模型。</div>' +
+        '<button type="button" class="_Button_6dmow_1" data-color="primary" data-variant="outline" data-pill="" data-size="md" data-filter-clear><span class="_ButtonInner_6dmow_4">清除筛选</span></button></div>';
+    resultsSection.querySelector("[data-results-summary]").innerHTML = summaryHtml(n);
+    var foot = panel && panel.querySelector("[data-filter-foot]");
+    if (foot) foot.querySelector("[data-filter-show-label]").textContent = "查看 " + n + " 个结果";
+  }
+  function isStacked() {
+    return !window.matchMedia("(min-width: 64rem)").matches;
+  }
+  function setPanelOpen(open) {
+    panel.setAttribute("data-open", String(open));
+    var t = panel.querySelector("[data-filter-toggle]");
+    if (t) t.setAttribute("aria-expanded", String(open));
   }
 
   // Heading above the grid, not beside it: cards need the full width to keep the flagship card's shape.
@@ -295,27 +468,34 @@
     more.hidden = !cards.length;
   }
 
+  // Unfiltered: intro, 旗舰 / 免费 / 全部模型. Filtered: only the matching cards in one grid.
   function render() {
-    var flagship = cat.featured().filter(matchesBrand).slice(0, FLAGSHIP_LIMIT);
-    var free = cat.free().filter(matchesBrand);
-    fillGrid("flagship", flagship);
-    fillGrid("free", free);
-    // With a vendor filter on, sections that have none of its models disappear.
-    flagshipSection.hidden = Boolean(brandFilter) && !flagship.length;
-    root.querySelector('[data-models-section="free"]').hidden = Boolean(brandFilter) && !free.length;
-    paintBrandBar();
+    var active = filterActive();
+    paintPanel();
+    if (panel) panel.querySelector("[data-filter-foot]").hidden = !active;
+    resultsSection.hidden = !active;
+    root.querySelectorAll("[data-catalog-browse]").forEach(function (el) { el.hidden = active; });
+    root.querySelector('[data-models-section="free"]').hidden = active;
+    root.querySelector('[data-models-section="all"]').hidden = active;
+    if (active) {
+      renderResults();
+    } else {
+      resultsSection.querySelector("[data-results-grid]").innerHTML = "";
+      fillGrid("flagship", cat.featured().slice(0, FLAGSHIP_LIMIT));
+      fillGrid("free", cat.free());
 
-    var groups = root.querySelector("[data-models-groups]");
-    var html = '<div class="h-px w-full bg-primary-soft"></div>';
-    var pareto = cat.pareto().filter(matchesBrand);
-    if (pareto.length) html += groupBlock("group-pareto", "高性价比", "综合能力与价格挑选的高性价比模型。", pareto.map(function (m) { return allCard(m, false); }).join(""));
-    if (matchesBrand(LIVE_MODEL)) html += groupBlock("group-realtime", "实时语音", "全双工语音模型，接入方式见实时语音文档。", liveCard());
-    cat.vendors().filter(function (v) { return !brandFilter || v.brand === brandFilter; }).forEach(function (v) {
-      html += groupBlock("vendor-" + v.brand.toLowerCase().replace(/\s+/g, "-"), v.label, v.list.length + " 个模型", v.list.map(function (m) { return allCard(m, true); }).join(""));
-    });
-    groups.innerHTML = html;
-    groups.removeAttribute("aria-busy");
-    groups.removeAttribute("aria-label");
+      var groups = root.querySelector("[data-models-groups]");
+      var html = '<div class="h-px w-full bg-primary-soft"></div>';
+      var pareto = cat.pareto();
+      if (pareto.length) html += groupBlock("group-pareto", "高性价比", "综合能力与价格挑选的高性价比模型。", pareto.map(function (m) { return allCard(m, false); }).join(""));
+      html += groupBlock("group-realtime", "实时语音", "全双工语音模型，接入方式见实时语音文档。", liveCard());
+      cat.vendors().forEach(function (v) {
+        html += groupBlock("vendor-" + v.brand.toLowerCase().replace(/\s+/g, "-"), v.label, v.list.length + " 个模型", v.list.map(function (m) { return allCard(m, true); }).join(""));
+      });
+      groups.innerHTML = html;
+      groups.removeAttribute("aria-busy");
+      groups.removeAttribute("aria-label");
+    }
 
     var count = root.querySelector("[data-models-count]");
     if (count) count.textContent = String(cat.count);
@@ -332,6 +512,7 @@
   // Flagship cards are folded group cards (or a standalone member); free cards are always single lines.
   function modelForCard(el) {
     var id = el.getAttribute("data-card");
+    if (id === LIVE_MODEL.id) return null;
     var card = cat.card(id);
     return el.getAttribute("data-card-section") === "free" || !card || M.modelId(card) !== id ? cat.get(id) : card;
   }
@@ -358,16 +539,43 @@
     });
   }
 
+  if (panel) {
+    panel.addEventListener("click", function (e) {
+      if (!cat) return;
+      var opt = e.target.closest("[data-filter-opt]");
+      if (opt) {
+        var kind = opt.getAttribute("data-filter-opt");
+        var value = opt.getAttribute("data-value");
+        toggleValue(kind, value);
+        var again = panel.querySelector('[data-filter-opt="' + kind + '"][data-value="' + value.replace(/["\\]/g, "\\$&") + '"]');
+        if (again) again.focus();
+        return;
+      }
+      if (e.target.closest("[data-filter-show]")) {
+        setPanelOpen(false);
+        resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+      if (e.target.closest("[data-filter-clear]")) clearFilter();
+    });
+    // Below lg the panel sits above the cards, folded to its header.
+    var toggleBtn = panel.querySelector("[data-filter-toggle]");
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", function () {
+        setPanelOpen(panel.getAttribute("data-open") !== "true");
+      });
+    }
+  }
+
   root.addEventListener("click", function (e) {
     var logo = e.target.closest("[data-brand-filter]");
     if (logo) {
       e.preventDefault();
-      var brand = logo.getAttribute("data-brand-filter");
-      setBrandFilter(brandFilter === brand ? "" : brand);
+      if (cat) toggleValue("brand", logo.getAttribute("data-brand-filter"));
       return;
     }
-    if (e.target.closest("[data-brand-clear]")) {
-      setBrandFilter("");
+    if (e.target.closest("[data-filter-clear]")) {
+      clearFilter();
       return;
     }
     var pick = e.target.closest("[data-variant-pick]");
@@ -375,7 +583,8 @@
       var el = pick.closest("[data-card]");
       var cardId = el.getAttribute("data-card");
       var id = pick.getAttribute("data-variant-pick");
-      picked[cardId] = picked[cardId] === id ? null : id;
+      var groupCard = cat.card(cardId);
+      picked[cardId] = groupCard && pickOf(groupCard) === id ? "" : id;
       refreshGroupCopies(cardId);
       var again = el.querySelector('[data-variant-pick="' + id.replace(/["\\]/g, "\\$&") + '"]');
       if (again) again.focus();
@@ -450,6 +659,8 @@
       '<button type="button" class="_Button_6dmow_1" data-color="primary" data-variant="solid" data-pill="" data-size="md" data-models-retry><span class="_ButtonInner_6dmow_4">重试</span></button></div>';
     root.querySelector('[data-models-section="free"]').hidden = true;
     root.querySelector('[data-models-section="all"]').hidden = true;
+    resultsSection.hidden = true;
+    root.querySelectorAll("[data-catalog-browse]").forEach(function (el) { el.hidden = false; });
   }
 
   function boot(fresh) {
