@@ -5,7 +5,7 @@ import { ICON } from "./icons.mjs";
 import { SITE, TOP_NAV, TABS } from "../nav.mjs";
 import { renderNotice } from "./notice.mjs";
 
-export const ASSET_VERSION = "20261206-filter-left";
+export const ASSET_VERSION = "20261210-perf-cn";
 const v = (url) => `${url}?v=${ASSET_VERSION}`;
 
 const NAV_CHEVRON =

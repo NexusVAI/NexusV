@@ -22,7 +22,9 @@
   var healthReady = false;
   var performanceRequest = null;
   var performanceSnapshot = null;
-  var performanceEndpoint = "https://chat.nexusvai.xyz/public/model-performance-24h.json";
+  var PERFORMANCE_PATH = "/public/model-performance-24h.json";
+  var PERFORMANCE_PRIMARY = "https://cn.nexusvai.xyz" + PERFORMANCE_PATH;
+  var PERFORMANCE_FALLBACK = "https://chat.nexusvai.xyz" + PERFORMANCE_PATH;
   var picked = {};
   var expanded = { flagship: false, free: false };
   var skeletons = {};
@@ -133,27 +135,68 @@
     };
   }
 
-  // One public batch per page. Brand filters, variant picks and expand/collapse only read it.
+  function performanceUrls() {
+    var list = [];
+    var relay = String(window.__GATEWAY_URL__ || "").replace(/\/+$/, "");
+    var direct = String(window.__SUPABASE_URL__ || "").replace(/\/+$/, "");
+    if (relay) list.push(relay + PERFORMANCE_PATH);
+    if (list.indexOf(PERFORMANCE_PRIMARY) === -1) list.push(PERFORMANCE_PRIMARY);
+    if (direct && list.indexOf(direct + PERFORMANCE_PATH) === -1) list.push(direct + PERFORMANCE_PATH);
+    if (list.indexOf(PERFORMANCE_FALLBACK) === -1) list.push(PERFORMANCE_FALLBACK);
+    return list;
+  }
+
+  function isFreshPerformanceSnapshot(data) {
+    if (!data || data.version !== 1 || !data.models || !data.groups || typeof data.models !== "object" || typeof data.groups !== "object") {
+      return false;
+    }
+    var age = Date.now() - Date.parse(data.window_end);
+    return Number.isFinite(age) && age >= -60000 && age < 90 * 60000;
+  }
+
+  function fetchPerformanceOnce(url, timeoutMs) {
+    var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, timeoutMs);
+    return fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        if (!isFreshPerformanceSnapshot(data)) throw new Error("stale performance snapshot");
+        return data;
+      })
+      .finally(function () { clearTimeout(timer); });
+  }
+
+  // One public batch per page. Prefer cn.nexusvai.xyz (direct Seoul, bypasses Cloudflare edge cache),
+  // falling back to chat.nexusvai.xyz; any stale (>90m) snapshot is rejected so failover still triggers.
   function loadPerformance() {
+    if (performanceSnapshot && isFreshPerformanceSnapshot(performanceSnapshot)) return Promise.resolve();
     if (!performanceRequest) {
-      var ctrl = new AbortController();
-      var timer = setTimeout(function () { ctrl.abort(); }, 8000);
-      performanceRequest = fetch(performanceEndpoint, { credentials: "omit", referrerPolicy: "no-referrer", signal: ctrl.signal })
-        .then(function (r) { return r.ok ? r.json() : null; })
+      var urls = performanceUrls();
+      var i = 0;
+      function tryNext() {
+        if (i >= urls.length) return Promise.reject(new Error("performance unavailable"));
+        var url = urls[i++];
+        return fetchPerformanceOnce(url, i === 1 ? 6000 : 8000).catch(tryNext);
+      }
+      performanceRequest = tryNext()
         .then(function (data) {
-          if (data && data.version === 1 && data.models && data.groups && typeof data.models === "object" && typeof data.groups === "object") {
-            performanceSnapshot = data;
-            var remaining = Date.parse(data.window_end) + 90 * 60000 - Date.now();
-            if (remaining > 0 && remaining <= 91 * 60000) {
-              setTimeout(function () {
-                performanceSnapshot = null;
-                paintSlots("[data-metrics-slot]", metricsHtml);
-              }, remaining);
-            }
+          performanceSnapshot = data;
+          var remaining = Date.parse(data.window_end) + 90 * 60000 - Date.now();
+          if (remaining > 0 && remaining <= 91 * 60000) {
+            setTimeout(function () {
+              performanceSnapshot = null;
+              performanceRequest = null;
+              paintSlots("[data-metrics-slot]", metricsHtml);
+            }, remaining);
           }
         })
-        .catch(function () { /* Optional stats never block the catalog or its status bars. */ })
-        .finally(function () { clearTimeout(timer); });
+        .catch(function () {
+          performanceRequest = null;
+          /* Optional stats never block the catalog or its status bars. */
+        });
     }
     return performanceRequest;
   }
