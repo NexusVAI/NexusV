@@ -86,11 +86,44 @@ console.log(response.output_text);</pre>
   ]
 }</pre>
 <ul>
-<li>消息项的 <code>content</code> 可以是字符串，也可以是内容块数组。支持 <code>input_text</code>、<code>output_text</code> 和 <code>input_image</code>（<code>image_url</code> 传图片 URL 或 base64 data URL）。</li>
+<li>消息项的 <code>content</code> 可以是字符串，也可以是内容块数组。支持 <code>input_text</code>、<code>output_text</code> 和 <code>input_image</code>（<code>image_url</code> 传图片 URL 或 base64 data URL）。标准版 <code>gpt-6.3-astra</code> 还支持 <a href="#audio-input"><code>input_audio</code></a>。</li>
 <li><code>instructions</code> 是本次请求的初始指令。若要在对话中途追加指令，可在 <code>input</code> 中按顺序放入 <code>developer</code> 或 <code>system</code> 消息项，不要将同一条指令再写入顶层。</li>
 <li>工具调用往返使用 <code>function_call</code> 与 <code>function_call_output</code> 项，见<a href="#tools">工具</a>。</li>
 <li>输入里的 <code>reasoning</code> 项会被忽略。</li>
 </ul>
+
+<h2 id="audio-input">音频输入</h2>
+<p>在 <code>POST /v1/responses</code> 中，仅标准版 <code>gpt-6.3-astra</code> 支持内联音频。把音频和问题放在同一条 <code>user</code> 消息的 <code>content</code> 数组里。下例读取当前目录下的 <code>clip.wav</code> 并打印文字回复。</p>
+<pre data-lang="python" data-title="用 Python 发送音频片段">import base64
+import os
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://cn.nexusvai.xyz/v1",
+    api_key=os.environ["CANCRI_API_KEY"],
+)
+
+with open("clip.wav", "rb") as f:
+    audio = base64.b64encode(f.read()).decode("ascii")
+
+response = client.responses.create(
+    model="gpt-6.3-astra",
+    store=False,
+    input=[{
+        "role": "user",
+        "content": [
+            {"type": "input_audio", "audio_url": f"data:audio/wav;base64,{audio}"},
+            {"type": "input_text", "text": "请用一句话概括这段音频的内容。"},
+        ],
+    }],
+)
+print(response.output_text)</pre>
+<ul>
+<li>支持 WAV PCM（<code>audio/wav</code>）、MP3（<code>audio/mpeg</code>）和单音轨 WebM Opus（<code>audio/webm</code>）。换用其他格式时，请同时修改文件名和数据 URL 中的媒体类型。</li>
+<li><code>input_audio</code> 只能放在 <code>role: "user"</code> 的消息中。<code>audio_url</code> 只接受内联 Base64 数据 URL，不支持外网链接、<code>file_id</code> 或 Chat Completions 的嵌套格式。</li>
+<li>每次请求最多 16 段音频，累计时长不超过 20 分钟。整个 JSON 请求体（包括 Base64 编码后的音频）不能超过 32 MiB，建议使用短片段。</li>
+</ul>
+<p>要通过 SSE 逐步接收文字回复，设置 <code>stream=True</code> 并按<a href="#streaming">流式输出</a>示例读取事件。用量以最终响应的 <code>usage</code> 为准，不要重复累加音频用量。</p>
 
 <h2 id="multi-turn">多轮对话</h2>
 <p>NexusVAI 不在服务端保存对话状态。<code>previous_response_id</code>、<code>store</code> 等字段不生效，要进行多轮对话，每次都把完整历史放进 <code>input</code>：</p>

@@ -1,6 +1,6 @@
 ---
 title: 音频与语音
-description: 了解 NexusVAI API 的实时语音接入方式，区分会话转写与独立音频任务。
+description: 用 Responses 根据音频片段生成文字回复，或用 GPT-Live 构建实时语音对话。
 tab: models
 lead: false
 ---
@@ -16,12 +16,30 @@ lead: false
 <table>
 <thead><tr><th>要做什么</th><th>如何接入</th></tr></thead>
 <tbody>
+<tr><td>概括音频内容或就其中的细节提问</td><td>用 <a href="#audio-input">Responses</a> 发送音频片段和问题，接收文字回复。</td></tr>
 <tr><td>构建可打断的语音对话</td><td>从<a href="/api/docs/guides/realtime-api-intro/">实时 API 入门</a>开始。</td></tr>
 <tr><td>给现有文本智能体增加语音交互</td><td>使用 <a href="/api/docs/guides/voice-agents/#build-a-full-duplex-voice-agent">GPT-Live 客户端委托</a>，由你的应用处理后端任务。</td></tr>
 <tr><td>从对话中获取字幕或记录</td><td>读取语音会话的<a href="/api/docs/guides/realtime-events/">输入与输出转写事件</a>。这不是独立的文件转写接口。</td></tr>
 <tr><td>独立文件转写、语音翻译或文字转语音</td><td>这些作为独立服务未在 NexusVAI 公共 API 开放。接入前请核对<a href="/api/reference/#endpoints">端点列表</a>。</td></tr>
 </tbody>
 </table>
+
+<h2 id="audio-input">用音频片段提问</h2>
+<p>开放平台的 <code>POST /v1/responses</code> 仅在标准版 <code>gpt-6.3-astra</code> 上支持内联音频。<code>input_audio</code> 只能放在 <code>role: "user"</code> 的消息中。将下面的 <code>...</code> 替换为 WAV 文件的 Base64 编码，或直接运行 <a href="/api/docs/guides/responses/#audio-input">Python 示例</a>。</p>
+<pre data-lang="json" data-title="POST /v1/responses">{
+  "model": "gpt-6.3-astra",
+  "store": false,
+  "input": [{
+    "role": "user",
+    "content": [
+      { "type": "input_audio", "audio_url": "data:audio/wav;base64,..." },
+      { "type": "input_text", "text": "请用一句话概括这段音频的内容。" }
+    ]
+  }]
+}</pre>
+<p>支持 WAV PCM（<code>audio/wav</code>）、MP3（<code>audio/mpeg</code>）和单音轨 WebM Opus（<code>audio/webm</code>）。<code>audio_url</code> 只接受内联 Base64 数据 URL，不支持外网链接、<code>file_id</code> 或 Chat Completions 的嵌套格式。</p>
+<p>每次请求最多 16 段音频，累计时长不超过 20 分钟。整个 JSON 请求体（包括 Base64 编码后的音频）上限为 32 MiB。建议只发送与问题相关的短片段。</p>
+<p>设置 <code>stream: true</code> 可通过 SSE 接收增量文字，不会建立实时语音会话。用量以最终响应的 <code>usage</code> 为准，不要重复累加音频用量。</p>
 
 <h2 id="build-with-voice">用语音构建</h2>
 <p>先明确用户何时能打断、什么任务需要交给应用后端、双方转写是否需要保存，再从<a href="/api/docs/guides/realtime-connect/#quickstart">连接示例</a>建立一次完整会话。做评估时，分别观察回复延迟、噪声下的转写和后端任务成功率。资源用量和费用见<a href="/api/docs/guides/realtime-billing/">计费与限制</a>。</p>
@@ -30,4 +48,4 @@ lead: false
 <p>用 WebSocket 访问 <code>chat.nexusvai.xyz</code> 的实时语音端点。NexusVAI 不提供 WebRTC 或 SIP 接入。握手方式和音频格式见<a href="/api/docs/guides/realtime-connect/">连接与认证</a>。</p>
 
 <h2 id="add-audio-to-your-existing-application">为现有应用添加音频</h2>
-<p>保留你的文本和工具工作流，通过实时语音会话的客户端委托衔接；不要把音频直接传给文本接口来替代实时语音连接。参数见<a href="/api/docs/guides/realtime-sessions/">会话与后端模式</a>。</p>
+<p>如果需要实时语音交互，保留你的文本和工具工作流，通过实时语音会话的客户端委托衔接。参数见<a href="/api/docs/guides/realtime-sessions/">会话与后端模式</a>。</p>

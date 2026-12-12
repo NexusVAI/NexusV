@@ -27,7 +27,7 @@ js: /api/assets/reference.js
 
 <div class="stldocs-method-description _description_1btwc_20"><div class="ref-prose">
 <p>根据输入生成一个模型响应。请求与响应遵循 OpenAI Responses 协议，Codex CLI 等默认使用该协议的客户端可以直接接入；官方 <code>openai</code> SDK 通过 <code>client.responses</code> 调用。用法见 <a href="/api/docs/guides/responses/">Responses 指南</a>。</p>
-<p>网关会把请求转换成 Chat Completions 发给模型，再把结果转换回 Responses 格式，所以只转发下面列出的字段。可用模型与 Chat Completions 相同。</p>
+<p>可用模型与 Chat Completions 相同，支持的输入类型因模型而异。仅标准版 <code>gpt-6.3-astra</code> 支持<a href="/api/docs/guides/responses/#audio-input">内联音频输入</a>，文字回复可一次返回，也可通过 SSE 流式返回。</p>
 <callout type="info"><p><strong>不保存对话状态。</strong>响应不会被存储，也没有 <code>GET</code> / <code>DELETE /v1/responses/{id}</code>；<code>previous_response_id</code>、<code>store</code>、<code>background</code> 会被忽略。每次请求都要在 <code>input</code> 中带上完整的对话历史。</p></callout>
 </div></div>
 
@@ -64,7 +64,9 @@ js: /api/assets/reference.js
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-input-message-content">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">content</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string or array</span></span><span class="ref-flag" data-flag="required">必填</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>字符串，或以下内容块组成的数组：</p><ul><li><code>input_text</code>：<code>{"type": "input_text", "text": "…"}</code>。</li><li><code>output_text</code>：助手历史消息中的文本。</li><li><code>input_image</code>：<code>image_url</code> 为图片 URL 或 <code>data:</code> URL，需要模型支持视觉输入。</li><li><code>input_file</code>：用 <code>file_data</code>（<code>data:</code> URL）或 <code>file_url</code>（仅 HTTPS，文本类内容，最大 4 MB）提供文件，网关把内容转成文本后放进上下文，最多保留 1,000,000 个字符；图片类 <code>file_data</code> 按图片处理。不支持 <code>file_id</code>。</li></ul></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>字符串，或以下内容块组成的数组：</p><ul><li><code>input_text</code>：<code>{"type": "input_text", "text": "…"}</code>。</li><li><code>output_text</code>：助手历史消息中的文本。</li><li><code>input_image</code>：<code>image_url</code> 为图片 URL 或 <code>data:</code> URL，需要模型支持视觉输入。</li>
+<li><code>input_audio</code>：仅限标准版 <code>gpt-6.3-astra</code> 的 <code>role: "user"</code> 消息。格式为 <code>{"type": "input_audio", "audio_url": "data:audio/wav;base64,..."}</code>，不支持外网链接、<code>file_id</code> 或 Chat Completions 的嵌套格式。支持 WAV PCM（<code>audio/wav</code>）、MP3（<code>audio/mpeg</code>）和单音轨 WebM Opus（<code>audio/webm</code>）。每次请求最多 16 段音频，累计时长不超过 20 分钟。建议使用短片段，并按<a href="/api/docs/guides/audio/#audio-input">请求示例</a>设置 <code>store: false</code>。</li>
+<li><code>input_file</code>：用 <code>file_data</code>（<code>data:</code> URL）或 <code>file_url</code>（仅 HTTPS，文本类内容，最大 4 MB）提供文件，网关把内容转成文本后放进上下文，最多保留 1,000,000 个字符；图片类 <code>file_data</code> 按图片处理。不支持 <code>file_id</code>。</li></ul></div>
 </div></div>
 </div></div></div>
 </details>
@@ -251,7 +253,7 @@ js: /api/assets/reference.js
 
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-usage">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">usage</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">object</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p><code>input_tokens</code>、<code>output_tokens</code> 与 <code>total_tokens</code>。不包含缓存与思考 token 的明细。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p><code>input_tokens</code>、<code>output_tokens</code> 与 <code>total_tokens</code>。不包含缓存与思考 token 的明细。用量以最终响应的 <code>usage</code> 为准，不要重复累加音频用量。</p></div>
 </div></div>
 
 </div></div>
@@ -313,7 +315,7 @@ js: /api/assets/reference.js
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-payload_too_large">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">payload_too_large</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">413</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>网关请求体上限为 32 MiB（33,554,432 字节）。Codex 会在 <code>input</code> 中重发历史：即使当前只发一句「照计划改」，旧截图和工具输出仍计入大小。可先压缩会话，或把计划存成文件，在新会话中引用。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>整个 JSON 请求体上限为 32 MiB（33,554,432 字节），包括 Base64 编码后的音频。Codex 会在 <code>input</code> 中重发历史：即使当前只发一句「照计划改」，旧截图和工具输出仍计入大小。可先压缩会话，或把计划存成文件，在新会话中引用。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-insufficient_balance">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">insufficient_balance</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">402</span></span></div>
