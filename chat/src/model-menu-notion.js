@@ -162,6 +162,22 @@ export function buildModelRow(row, { active, free }) {
   inner.appendChild(trailing);
 
   item.appendChild(inner);
+  if (row.members) {
+    item.dataset.group = row.members[0].group.id;
+    const choices = el("div", "nmm-variants");
+    choices.setAttribute("role", "group");
+    choices.setAttribute("aria-label", `${row.displayName} 切换分组`);
+    for (const m of row.members) {
+      const button = el("button", "nmm-variant");
+      button.type = "button";
+      button.dataset.variantPick = m.id;
+      button.title = m.title || m.id;
+      button.textContent = m.group.variant || m.displayName || m.id;
+      button.setAttribute("aria-pressed", String(m.id === row.id));
+      choices.appendChild(button);
+    }
+    item.appendChild(choices);
+  }
   item.classList.toggle("active", Boolean(active));
   if (row.available === false) {
     item.classList.add("disabled");

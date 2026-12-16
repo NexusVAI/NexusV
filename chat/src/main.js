@@ -5,13 +5,20 @@ import {
   stripLoginReturnParam,
 } from "./utils/login-return.js";
 import { openAiB64JsonToDataUrl } from "./utils/image.js";
+import { filesToAttachments as readMediaAttachments } from "../js/services/fileAttachments.js";
+import {
+  isAstraMediaRoute, localMediaKind, mediaForTurn, mediaHistoryText, isMediaHistory,
+  mediaOriginalQuery, withMediaForChat,
+} from "../js/services/astraMedia.js";
 import { escapeHtml } from "./utils/html.js";
 import { MODEL_CATALOG_FALLBACK } from "./data/model-catalog-fallback.js";
+import { publicModelGroup } from "./data/public-model-group.js";
 import { CODEX_AUTO, chooseChatModel } from "./default-chat-model.js";
 import { TOOL_DISPLAY_NAMES } from "./data/tool-display-names.js";
 import { mountHeroMascot } from "./grok-bot/hero-mascot.js";
 import {
   classifyModelMenuLayers,
+  foldMenuModels,
   getModelCostLevel,
   isFreeMenuModel,
   COST_LEVEL_LABELS,
@@ -3457,6 +3464,9 @@ function lastUserMessageText(messages) {
     const rawName = local.name || serverModel.displayName || serverModel.id;
     return {
       id: serverModel.id,
+      group: publicModelGroup(serverModel.group),
+      maxInputTokens: serverModel.maxInputTokens,
+      maxOutputTokens: serverModel.maxOutputTokens,
       name: normalizeModelDisplayName(rawName, serverModel.id),
       brand: serverModel.brand || local.brand || "Other",
       kind,
@@ -3740,6 +3750,7 @@ function lastUserMessageText(messages) {
       const meta = {
         id: entry.id,
         canonicalId: entry.id,
+        group: entry.group,
         displayName: normalizeModelDisplayName(entry.name, entry.id),
         brand: entry.brand,
 
@@ -3769,7 +3780,10 @@ function lastUserMessageText(messages) {
         isFree: entry.costTier === "free" || isWelfare,
         isPromo: entry.promoLimited === true || isSpecial,
         isNew: isModelNew(entry.id),
-        contextWindow: getModelContextWindow(entry.id),
+        contextWindow: Number.isSafeInteger(entry.maxInputTokens) && entry.maxInputTokens > 0
+          ? entry.maxInputTokens : getModelContextWindow(entry.id),
+        maxOutputTokens: Number.isSafeInteger(entry.maxOutputTokens) && entry.maxOutputTokens > 0
+          ? entry.maxOutputTokens : 0,
       };
       MODEL_META_MAP.set(entry.id, meta);
       MODEL_IDS[entry.id] = entry.id;
@@ -4388,8 +4402,8 @@ function lastUserMessageText(messages) {
       const item = document.createElement("div");
       item.className = "attachment-item";
   
-      if (attachment.isTextFile) {
-        // 文本文件显示文件图标
+      if (attachment.isTextFile || attachment.localMedia) {
+        // 文本与本地视频抽帧均不需要可打开的链接。
         const icon = document.createElement("div");
         icon.className = "attachment-file-icon";
         icon.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>`;
@@ -4413,7 +4427,8 @@ function lastUserMessageText(messages) {
   
       const label = document.createElement("div");
       label.className = "attachment-label";
-      label.textContent = attachment.name;
+      label.textContent = attachment.localMedia ? `${attachment.summary} · ${attachment.name}` : attachment.name;
+      if (attachment.localMedia) item.title = label.textContent;
   
       const removeBtn = document.createElement("button");
       removeBtn.className = "attachment-remove";
@@ -4428,7 +4443,9 @@ function lastUserMessageText(messages) {
       item.appendChild(label);
       item.appendChild(removeBtn);
       item.addEventListener("click", () => {
-        if (attachment.isTextFile) {
+        if (attachment.localMedia) {
+          showToast(`${attachment.summary}，仅本轮使用。`);
+        } else if (attachment.isTextFile) {
           // 文本文件不打开新窗口，只显示已上传
           showToast(`已上传文件：${attachment.name}`);
         } else {
@@ -5161,6 +5178,7 @@ function lastUserMessageText(messages) {
   }
   
   function getAttachmentAcceptForModel(modelId = currentModel) {
+    if (isAstraMediaRoute(modelId, MODEL_IDS[modelId])) return "image/*,video/*,.txt,.md,.json,.csv";
     if (isVideoEditModel(modelId)) return "image/*,video/*";
     if (isReferenceVideoModel(modelId) || modelId === "grok-imagine-video-1.5") return "image/*";
     // 2026-09-13：accept 里不再放 .pdf/.doc/.docx —— 它们会被 readAsText 读成乱码
@@ -5209,10 +5227,18 @@ function lastUserMessageText(messages) {
     );
   }
   
-  async function filesToAttachments(files) {
+  async function filesToAttachments(files, mediaPicker) {
     const attachmentService = window.NexusWorkbench?.fileAttachments;
     const maxCount = getAttachmentLimitForModel();
     const currentMeta = getModelMeta(currentModel);
+    // 同一份打包模块持有私有媒体数据；不依赖可能尚未就绪或被缓存的外部 workbench。
+    if (pendingAttachments.some(a => a.localMedia) ||
+        (files.some(localMediaKind) && !isVideoEditModel(currentModel) && !isOmniVideoModel(currentModel))) {
+      return readMediaAttachments(files, pendingAttachments, {
+        maxCount, maxSize: MAX_ATTACHMENT_SIZE, onWarning: showToast, mediaPicker,
+        modelId: currentModel, resolvedModelId: MODEL_IDS[currentModel],
+      });
+    }
     if (attachmentService?.filesToAttachments) {
       return attachmentService.filesToAttachments(files, pendingAttachments, {
         maxCount,
@@ -5402,22 +5428,31 @@ function lastUserMessageText(messages) {
   // 连续拖入/粘贴按顺序检查名额，读取过程中不能把附件挂到另一个会话。
   let attachmentQueue = Promise.resolve();
   let pendingFileReads = 0;
-  function handleSelectedAttachmentFiles(files) {
+  function handleSelectedAttachmentFiles(files, pickerEvent) {
     if (state.sharedConversation || state.loadingChat === loadChatSeq) return;
     const batch = Array.from(files || []);
+    const mediaPicker = pickerEvent instanceof Event && pickerEvent.isTrusted && pickerEvent.type === "change" &&
+      (pickerEvent.target === attachmentInput || pickerEvent.target === fileInput) && pickerEvent.target.files === files;
+    const mediaModel = batch.some(localMediaKind) ? currentModel : null;
+    const routeChanged = () => {
+      if (!mediaModel || mediaModel === currentModel) return false;
+      showToast("线路已切换，请重新选择视频附件。");
+      return true;
+    };
     const seq = loadChatSeq;
     const epoch = authSessionEpoch;
     const stale = () => seq !== loadChatSeq || epoch !== authSessionEpoch;
     pendingFileReads++;
     attachmentQueue = attachmentQueue.then(async () => {
-      if (stale()) return;
-      const items = await filesToAttachments(batch);
+      if (stale() || routeChanged()) return;
+      const items = await filesToAttachments(batch, mediaPicker);
       if (!items.length) return;
-      if (stale() || !(await reserveFileUploadUsage(items.length)) || stale()) {
+      if (stale() || routeChanged() || !(await reserveFileUploadUsage(items.length)) || stale() || routeChanged()) {
         cleanupAttachmentItems(items);
         return;
       }
       pendingAttachments.push(...items);
+      if (items[0].localMedia) showToast(`${items[0].summary}，仅本轮使用，不保存媒体。`);
       updateAttachmentPreview();
       setComposerBusy(state.isStreaming);
     }).catch(() => {
@@ -14403,9 +14438,16 @@ function lastUserMessageText(messages) {
     if (discardedGen) {
       discardedGen.discarded = true;
       discardedGen.discardedHistory = snapshotMessages(conversationHistory);
+      // 丢弃路径跳过正常清理；同步移除本轮媒体，不碰用户后选的附件。
+      const media = discardedGen.attachments?.filter(item => item.localMedia);
+      if (media?.length) clearPendingAttachments(media);
     }
   
     // Repopulate composer + restore busy/disabled state to match new content.
+    if (isMediaHistory(recoveredText)) {
+      recoveredText = mediaOriginalQuery(recoveredText);
+      showToast("历史中不保存视频画面，如需重发请重新选择附件。");
+    }
     if (homeInput) {
       homeInput.value = recoveredText;
       autoResizeComposerInput();
@@ -14991,6 +15033,7 @@ function lastUserMessageText(messages) {
     if (state.sharedConversation || state.isStreaming) return;
     const message = conversationHistory[index];
     if (!Number.isInteger(index) || message?.role !== "user") return showToast("找不到可重试的问题");
+    if (isMediaHistory(message.content)) return showToast("视频画面未保存，请编辑问题并重新选择附件。");
     const meta = getModelMeta(currentModel);
     if (meta.imageOnly || meta.videoOnly) return showToast("请通过编辑原问题确认生成素材后再发送");
     if (index + 2 < conversationHistory.length && !window.confirm("重新生成将替换这条回答及之后的对话，是否继续？")) return;
@@ -15328,10 +15371,13 @@ function lastUserMessageText(messages) {
   // 2026-09-19：这里原来会把非多模态模型的图片段替换成「（含 N 张图片）」这种
   // 占位文字。配合已删除的 OCR 前置，那条路径的净效果是：模型既拿不到图，也
   // 拿不到图里的内容，却收到一句"有图"的旁白 —— 它只能瞎猜。现在图片一律原样
-  // 带上，上游支持就看图，不支持就自己说看不见。函数保留（调用点两处）以便
-  // 将来要按模型裁剪内容时还有落点。
-  function normalizeHistoryContentForModel(content, _modelId) {
-    return content;
+  // 带上，上游支持就看图，不支持就自己说看不见。
+  function normalizeHistoryContentForModel(content, modelId) {
+    if (!Array.isArray(content) || !isAstraMediaRoute(modelId, MODEL_IDS[modelId])) return content;
+    // 切换模型或重试旧问题时，不转发其他线路历史里的原始音轨或视频容器。
+    const parts = content.filter(part => part?.type === "text" ||
+      (part?.type === "image_url" && !/^data:(audio|video)\//i.test(part.image_url?.url)));
+    return parts.length ? parts : "（原媒体未发送）";
   }
   
   function describeContentForCompression(content) {
@@ -16134,12 +16180,22 @@ function lastUserMessageText(messages) {
       }
     }
   
+    // 直到发出本轮 Chat 请求前才注入媒体；排队、验证码和重试也必须重验实际线路。
+    const localMedia = gen?.attachments?.find(item => item.localMedia);
     for (let attempt = 1; attempt <= 2; attempt += 1) {
+      const headers = await proxyHeaders();
+      if (localMedia) {
+        if (gen.discarded || controller.signal.aborted) throw createAbortError("已停止生成。");
+        if (currentModel !== modelId || MODEL_IDS[modelId] !== requestBody.model) {
+          throw new Error("线路已切换，已阻止本次视频画面发送，请重新选择附件。");
+        }
+        requestBody.messages = withMediaForChat(processedMessages, localMedia, modelId, requestBody.model);
+      }
       response = await proxyFetchWithTimeout(
         EDGE_FUNCTION_URL,
         {
           method: "POST",
-          headers: await proxyHeaders(),
+          headers,
           signal: controller.signal,
           body: JSON.stringify({
             endpoint: "chat",
@@ -16265,9 +16321,9 @@ function lastUserMessageText(messages) {
       if (
         response.status === 400 &&
         !KNOWN_ERROR_CODE_MESSAGES[parsed.code] &&
-        processedMessages.some((m) => Array.isArray(m.content))
+        (localMedia || processedMessages.some((m) => Array.isArray(m.content)))
       ) {
-        friendly += " (可能是图片格式不支持或图片过大)";
+        friendly += localMedia ? "（媒体请求失败，请尝试更短的文件。）" : " (可能是图片格式不支持或图片过大)";
       }
       throw new Error(friendly);
     }
@@ -16340,10 +16396,9 @@ function lastUserMessageText(messages) {
             parsed.retry_after_seconds ?? parsed.error.retry_after_seconds,
         };
         applyBackendModelBlock(payload, modelId);
-        const notice =
-          parsed.message ||
-          parsed.error.message ||
-          "回复未完整生成就被中断，请重试或切换模型。";
+        const notice = localMedia
+          ? "媒体请求中断，请重新选择附件后重试。"
+          : parsed.message || parsed.error.message || "回复未完整生成就被中断，请重试或切换模型。";
         finalAnswer += `${finalAnswer ? "\n\n" : ""}⚠️ ${notice}`;
         updateAssistantMessage(assistantMessageId, {
           reasoning: composeReasoningText(priorReasoning, reasoningText),
@@ -17755,7 +17810,7 @@ function lastUserMessageText(messages) {
     }
   });
 
-  async function sendMessage(content, { retryIndex = null } = {}) {
+  async function sendMessage(content, { retryIndex = null, mediaSubmit = false } = {}) {
     if (state.sharedConversation) return showToast("分享对话为只读");
     if (state.loadingChat === loadChatSeq) return showToast("请等对话加载完成后再发送");
     if (pendingFileReads) return showToast("正在添加附件，请稍后再发送");
@@ -17772,6 +17827,7 @@ function lastUserMessageText(messages) {
     // 重试复用原始内容（包括文件正文），不消费用户正在编辑的下一问或待发附件。
     const retry = retryIndex === null ? null : conversationHistory[retryIndex];
     if (retryIndex !== null && retry?.role !== "user") return;
+    if (isMediaHistory(retry?.content)) return showToast("请重新选择视频后发送。");
     const attachmentsForSend = retry ? extractUserMessageParts(retry.content).attachments : pendingAttachments.slice();
     const webSearchEnabledForTurn = Boolean(state.webSearchEnabled);
     if ((!query && !attachmentsForSend.length) || state.isStreaming) return;
@@ -17802,6 +17858,15 @@ function lastUserMessageText(messages) {
     const turnModelMetadata = createModelMetadata(turnModelId);
   
     const turnModelMeta = getModelMeta(turnModelId);
+    let localMedia;
+    try {
+      localMedia = mediaForTurn(attachmentsForSend, turnModelId, MODEL_IDS[turnModelId]);
+    } catch (error) {
+      return showToast(error.message);
+    }
+    if (localMedia && (!mediaSubmit || turnModelMeta.imageOnly || turnModelMeta.videoOnly)) {
+      return showToast("本地抽帧的视频只能在 GPT-6.3 Astra 官KEY 聊天输入框手动发送。");
+    }
     const unavailableMessage = !isModelAvailable(turnModelId)
       ? getQuotaBlockMessage(turnModelId) || getQuotaLockMessage(turnModelId) || "当前模型暂不可用，请切换模型后重试。"
       : "";
@@ -17886,7 +17951,7 @@ function lastUserMessageText(messages) {
     const turnUserIndex = retryIndex ?? conversationHistory.length;
 
     let userContent = retry ? retry.content : effectiveQuery;
-    if (!retry && attachmentsForSend.length) {
+    if (!retry && !localMedia && attachmentsForSend.length) {
       try {
         setComposerBusy(true);
         userContent = await buildUserContentForModel(
@@ -17913,9 +17978,10 @@ function lastUserMessageText(messages) {
       autoResizeComposerInput();
       updateComposerSendButton();
     }
-    createUserMessage(query || effectiveQuery, attachmentsForSend, turnUserIndex);
+    const historyContent = localMedia ? mediaHistoryText(effectiveQuery, localMedia) : userContent;
+    createUserMessage(localMedia ? historyContent : query || effectiveQuery, localMedia ? [] : attachmentsForSend, turnUserIndex);
 
-    const userHistoryMessage = { role: "user", content: userContent };
+    const userHistoryMessage = { role: "user", content: historyContent };
   
     // [arena 死分支已删除] sendMessage 双模型对战分支
   
@@ -18162,7 +18228,7 @@ function lastUserMessageText(messages) {
       // 值。把完整 stack trace 打到 console，方便用户截图后定位真正抛出
       // 的文件/行号。修好之后这块 console.error 可以删。
       try {
-        console.error("[sendMessage] full stack:", error?.stack || error);
+        if (!localMedia) console.error("[sendMessage] full stack:", error?.stack || error);
       } catch (_) { /* ignore console errors */ }
       const message = normalizeErrorMessage(
         error,
@@ -18187,7 +18253,7 @@ function lastUserMessageText(messages) {
       }
       if (/assignment to constant|immutable|readonly|cannot assign/i.test(message)) {
         // Supabase SDK 内部 bug，不展示技术细节，提示刷新即可。
-        console.error("[sendMessage] SDK const-assignment error caught:", error);
+        if (!localMedia) console.error("[sendMessage] SDK const-assignment error caught:", error);
         authSessionPromise = null;
         updateAssistantMessage(assistantMessageId, {
           answer: "登录会话异常，请刷新页面后重试。",
@@ -18272,7 +18338,8 @@ function lastUserMessageText(messages) {
     // hero-mascot 的 class 观察器也会在回到首页时兜底清 busy。
     heroMascot?.setBusy(true);
     try {
-      await sendMessage(query);
+      if (pendingAttachments.some(item => item.localMedia)) await sendMessage(query, { mediaSubmit: true });
+      else await sendMessage(query);
     } finally {
       heroMascot?.setBusy(false);
     }
@@ -18931,8 +18998,8 @@ function lastUserMessageText(messages) {
       closePopover();
       attachmentInput.click();
     });
-    attachmentInput.addEventListener("change", async () => {
-      await handleSelectedAttachmentFiles(attachmentInput.files);
+    attachmentInput.addEventListener("change", async (event) => {
+      await handleSelectedAttachmentFiles(attachmentInput.files, event);
       attachmentInput.value = "";
     });
   }
@@ -18943,8 +19010,8 @@ function lastUserMessageText(messages) {
       closePopover();
       fileInput.click();
     });
-    fileInput.addEventListener("change", async () => {
-      await handleSelectedAttachmentFiles(fileInput.files);
+    fileInput.addEventListener("change", async (event) => {
+      await handleSelectedAttachmentFiles(fileInput.files, event);
       fileInput.value = "";
     });
   }
@@ -19397,7 +19464,11 @@ function lastUserMessageText(messages) {
     const filter = getActiveModelFilter();
     const matches = (m, q) => modelMatchesFilter({ dataset: { model: m.id } }, filter, q);
 
-    const makeRow = (model) => {
+    const activeId = modelSelectTarget === "compare" ? compareModel : currentModel;
+    const pool = filter === "all" ? models : models.filter((m) => matches(m, ""));
+    const cards = foldMenuModels(pool, activeId, (m) => !query || matches(m, query));
+    const makeRow = (card) => {
+      const model = card.selected || card;
       const showPromoTag = model.promoLimited && isGrokImagineVideoPromoActive();
       const displayName = showPromoTag
         ? `【限时】${model.displayName || model.id}`
@@ -19405,7 +19476,14 @@ function lastUserMessageText(messages) {
       const row = buildModelRow(
         {
           id: model.id,
-          displayName,
+          displayName: card.members ? normalizeModelDisplayName(card.displayName, card.id) : displayName,
+          members: card.members?.map(member => ({
+            ...member,
+            title: [member.id,
+              member.contextWindow && `上下文 ${formatContextWindow(member.contextWindow)}`,
+              member.maxOutputTokens && `最大输出 ${formatContextWindow(member.maxOutputTokens)}`,
+            ].filter(Boolean).join(' · '),
+          })),
           brand: model.brand || getModelBrandName(model.id),
           canonicalId: model.canonicalId,
 
@@ -19416,7 +19494,7 @@ function lastUserMessageText(messages) {
           unavailableMessage: model.unavailableMessage,
         },
         {
-          active: model.id === currentModel,
+          active: model.id === activeId,
           free: isFreeMenuModel(model) || isFreeWelfareModel(model.id),
         },
       );
@@ -19425,22 +19503,14 @@ function lastUserMessageText(messages) {
       return row;
     };
 
-    if (query) {
-      renderNotionModelMenu({
-        dropdown: modelDropdown,
-        content,
-        searchResults: models.filter((m) => matches(m, query)),
-        makeRow,
-      });
-    } else {
-      const pool = filter === "all" ? models : models.filter((m) => matches(m, ""));
-      renderNotionModelMenu({
-        dropdown: modelDropdown,
-        content,
-        layers: classifyModelMenuLayers(pool),
-        makeRow,
-      });
-    }
+    renderNotionModelMenu({
+      dropdown: modelDropdown,
+      content,
+      searchResults: query ? cards : null,
+      layers: query ? null : classifyModelMenuLayers(cards),
+      makeRow,
+    });
+    modelDropdown.dataset.nmmSelection = activeId;
     // 存在 dataset 而非模块级 let：applyModelDropdownFilters 可能在模块体走到这里之前被调用（TDZ）。
     modelDropdown.dataset.nmmQuery = `${query}\u0000${filter}`;
     try {
@@ -19481,7 +19551,7 @@ function lastUserMessageText(messages) {
       // canonicalId / tags —— 全是 `gpt-5.1-2025-04-14` 这种带版本号和日期的
       // slug。于是输一个 "1" 就把所有 id 里带 1 的模型（含 GPT 5.5，因为它的
       // canonicalId 里有 "...-1...") 全捞出来，用户看到的就是"模糊搜索没用"。
-      const label = [meta.displayName, meta.brand]
+      const label = [meta.displayName, meta.brand, meta.group?.label, meta.group?.variant]
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
@@ -19501,9 +19571,10 @@ function lastUserMessageText(messages) {
   
   function applyModelDropdownFilters() {
     if (USE_LAYERED_MODEL_MENU && modelDropdown) {
-      // 三层菜单按查询词整块重渲染（只有查询 / 筛选变了才重建，打开菜单不重放）。
+      // 查询、筛选或选中成员改变才重建，单纯打开菜单不重放。
       const key = `${modelSearchInput ? modelSearchInput.value.trim() : ""}\u0000${getActiveModelFilter()}`;
-      if (modelCatalogLoaded && key !== modelDropdown.dataset.nmmQuery) {
+      const activeId = modelSelectTarget === "compare" ? compareModel : currentModel;
+      if (modelCatalogLoaded && (key !== modelDropdown.dataset.nmmQuery || activeId !== modelDropdown.dataset.nmmSelection)) {
         renderModelDropdownFromCatalog();
       }
       return;
@@ -19883,6 +19954,10 @@ function lastUserMessageText(messages) {
     if (attachmentInput) {
       attachmentInput.accept = getAttachmentAcceptForModel(currentModel);
     }
+    if (fileInput) {
+      fileInput.accept = isAstraMediaRoute(currentModel, MODEL_IDS[currentModel])
+        ? "video/*,.txt,.md,.json,.csv" : ".txt,.md,.json,.csv";
+    }
     if (fileUploadBtn) {
       fileUploadBtn.hidden = !!meta.videoOnly && currentModel !== "grok-imagine-video-1.5";
     }
@@ -19953,7 +20028,7 @@ function lastUserMessageText(messages) {
       }
       const option = e.target.closest(".model-option");
       if (!option || !modelDropdown.contains(option)) return;
-      const modelId = option.dataset.model;
+      const modelId = e.target.closest("[data-variant-pick]")?.dataset.variantPick || option.dataset.model;
       if (!isModelAvailable(modelId)) {
         // 2026-05-17：quota 闸门挡的 toast 单独给精确文案（不混进通用 quota lock 消息），
         // 方便用户立刻知道是「升级解锁」还是「等明天/下月」。
@@ -19969,6 +20044,7 @@ function lastUserMessageText(messages) {
       }
       if (modelSelectTarget === "compare") setCompareModel(modelId);
       else setModel(modelId);
+      if (USE_LAYERED_MODEL_MENU) applyModelDropdownFilters();
     });
   
     if (modelSearchInput) {

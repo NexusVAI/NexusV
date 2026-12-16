@@ -148,6 +148,35 @@ export function isOlderThan(version, latest) {
   return (latest[1] || 0) - (version[1] || 0) >= 2;
 }
 
+// 仅折叠菜单。用首条真实成员决定推荐/较早归属，选中的线路不能改变卡片层级。
+// 先按整组匹配搜索，再选命中的成员，搜具体 ID 时仍能在同一行切回其他分组。
+export function foldMenuModels(models, selectedId, matches = () => true) {
+  const groups = new Map();
+  const rows = [];
+  for (const m of models) {
+    const id = m.kind === "chat" && m.group?.id?.trim();
+    if (!id) {
+      rows.push([m]);
+      continue;
+    }
+    if (!groups.has(id)) {
+      groups.set(id, []);
+      rows.push(groups.get(id));
+    }
+    groups.get(id).push(m);
+  }
+  return rows.flatMap((members) => {
+    if (members.length === 1) return matches(members[0]) ? members : [];
+    members.sort((a, b) => (a.group.rank || 0) - (b.group.rank || 0) || a.id.localeCompare(b.id));
+    const hits = members.filter(matches);
+    if (!hits.length) return [];
+    const lead = members[0];
+    const selected = hits.find((m) => m.id === selectedId) || hits[0];
+    const label = members.find((m) => m.group.label)?.group.label || lead.displayName;
+    return [{ ...lead, displayName: label, members, selected }];
+  });
+}
+
 // models: [{ id, displayName }]，保持传入顺序。
 // 返回 { recommended, other, older }，每个元素是原 model 对象。
 export function classifyModelMenuLayers(

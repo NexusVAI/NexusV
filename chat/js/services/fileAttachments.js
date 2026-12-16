@@ -1,3 +1,6 @@
+/* global FileReader, URL, DOMException */
+import { AUDIO_UNSUPPORTED, isAstraMediaRoute, localMediaKind, prepareLocalMedia } from './astraMedia.js';
+
 const DEFAULT_MAX_ATTACHMENT_COUNT = 4;
 const DEFAULT_MAX_ATTACHMENT_SIZE = 8 * 1024 * 1024;
 // 2026-09-13：pdf/doc/docx 从「文本附件」里摘除。它们是二进制容器，
@@ -33,7 +36,9 @@ function readFileAsText(file) {
 export function isSupportedAttachment(file) {
   if (!file) return false;
   const type = String(file.type || '');
-  return type.startsWith('image/') || type.startsWith('video/') || TEXT_ATTACHMENT_RE.test(String(file.name || ''));
+  const kind = localMediaKind(file);
+  if (kind) return kind === 'video';
+  return type.startsWith('image/') || TEXT_ATTACHMENT_RE.test(String(file.name || ''));
 }
 
 export async function filesToAttachments(files, currentAttachments = [], options = {}) {
@@ -41,7 +46,7 @@ export async function filesToAttachments(files, currentAttachments = [], options
   const maxSize = options.maxSize || DEFAULT_MAX_ATTACHMENT_SIZE;
   const onWarning = typeof options.onWarning === 'function' ? options.onWarning : () => {};
   const allowText = options.allowText !== false;
-  const allowVideo = options.allowVideo === true;
+  const allowVideo = options.allowVideo === true && !isAstraMediaRoute(options.modelId, options.resolvedModelId);
   const remainingSlots = Math.max(0, maxCount - currentAttachments.length);
   const accepted = [];
 
@@ -51,6 +56,26 @@ export async function filesToAttachments(files, currentAttachments = [], options
   }
 
   const fileList = Array.from(files || []);
+  const kinds = fileList.map(localMediaKind);
+  if (kinds.includes('audio')) {
+    onWarning(AUDIO_UNSUPPORTED);
+    return accepted;
+  }
+  const hasMedia = kinds.includes('video');
+  if (currentAttachments.some(item => item.localMedia) ||
+      (hasMedia && !allowVideo && (fileList.length !== 1 || currentAttachments.length))) {
+    onWarning('请单独选择一个视频文件，不要与其他附件混发。');
+    return accepted;
+  }
+  if (hasMedia && !allowVideo) {
+    try {
+      accepted.push(await prepareLocalMedia(fileList[0], options));
+    } catch (error) {
+      onWarning(error instanceof Error && !(error instanceof DOMException)
+        ? error.message : '无法读取本地视频，请转码后重试。');
+    }
+    return accepted;
+  }
   if (fileList.length > remainingSlots) {
     onWarning(`最多只能再上传 ${remainingSlots} 个文件`);
   }
@@ -111,6 +136,7 @@ export async function filesToAttachments(files, currentAttachments = [], options
 }
 
 export function attachmentToUserContent(query, attachments = []) {
+  if (attachments.some(item => item?.localMedia)) throw new Error('本地视频抽帧只能用于当前 Astra 官KEY 请求。');
   const textPart = String(query || '').trim();
   const content = [];
   const hasImageAttachment = attachments.some(item => !item?.isTextFile && !item?.isVideo);

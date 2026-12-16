@@ -71,6 +71,247 @@
 		return `data:image/jpeg;base64,${b64}`;
 	}
 	//#endregion
+	//#region js/services/astraMedia.js
+	var ROUTE = "gpt-6.3-astra-key";
+	var MAX_BYTES = 8 * 1024 * 1024;
+	var MAX_SECONDS = 60;
+	var MAX_FRAMES = 4;
+	var MAX_FRAME_EDGE = 768;
+	var MAX_FRAME_CHARS = 512 * 1024;
+	var AUDIO_EXT = /\.(wav|mp3|m4a|aac|flac|ogg|opus|weba|oga|aiff?|wma)$/i;
+	var VIDEO_EXT = /\.(mp4|webm|mov|m4v|ogv)$/i;
+	var mediaParts = /* @__PURE__ */ new WeakMap();
+	var HISTORY_SUFFIX = "（媒体仅本轮可用，未保存，重发需重新选择）";
+	var ROUTE_ERROR = "本地视频抽帧仅限 GPT-6.3 Astra 官KEY 线路，请切回该线路或移除附件。";
+	var AUDIO_UNSUPPORTED = "暂不支持音频附件。视频仅发送画面，不含声音。";
+	function isAstraMediaRoute(modelId, resolvedModelId) {
+		return modelId === ROUTE && resolvedModelId === ROUTE;
+	}
+	function localMediaKind(file) {
+		if (/^audio\//i.test(file?.type) || AUDIO_EXT.test(file?.name)) return "audio";
+		if (/^video\//i.test(file?.type) || VIDEO_EXT.test(file?.name)) return "video";
+		return "";
+	}
+	function checkDuration(seconds) {
+		if (!Number.isFinite(seconds) || seconds <= 0 || seconds > MAX_SECONDS) throw new Error(`视频时长无效或超过 ${MAX_SECONDS} 秒，请先剪辑后重试。`);
+	}
+	function waitForMedia(element, event, start) {
+		return new Promise((resolve, reject) => {
+			const finish = (error) => {
+				clearTimeout(timer);
+				element.removeEventListener(event, ready);
+				element.removeEventListener("error", failed);
+				if (error) reject(error);
+				else resolve();
+			};
+			const ready = () => finish();
+			const failed = () => finish(/* @__PURE__ */ new Error("浏览器无法读取视频画面，请转为 MP4 或 WebM 后重试。"));
+			const timer = setTimeout(() => finish(/* @__PURE__ */ new Error("本地媒体读取超时，请剪短或转码后重试。")), 6e3);
+			element.addEventListener(event, ready);
+			element.addEventListener("error", failed);
+			try {
+				start();
+			} catch {
+				failed();
+			}
+		});
+	}
+	async function sampleVideo(video) {
+		const { videoWidth: width, videoHeight: height, duration } = video;
+		if (!width || !height || width * height > 4096 * 2160) throw new Error("无法读取画面或视频分辨率过高，请降低分辨率后重试。");
+		const canvas = document.createElement("canvas");
+		const scale = Math.min(1, MAX_FRAME_EDGE / Math.max(width, height));
+		canvas.width = Math.max(1, Math.round(width * scale));
+		canvas.height = Math.max(1, Math.round(height * scale));
+		const ctx = canvas.getContext("2d");
+		if (!ctx) throw new Error("此浏览器无法提取视频画面。");
+		const frames = [];
+		const count = Math.min(MAX_FRAMES, Math.ceil(duration));
+		for (let i = 0; i < count; i++) {
+			const time = duration * (i + .5) / count;
+			await waitForMedia(video, "seeked", () => {
+				video.currentTime = time;
+			});
+			if (video.readyState < 2) throw new Error("视频抽帧失败，请更换视频格式。");
+			ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+			const url = canvas.toDataURL("image/jpeg", .75);
+			if (!url.startsWith("data:image/jpeg;base64,") || url.length > MAX_FRAME_CHARS) throw new Error("视频抽帧失败或画面过大，请先降低分辨率。");
+			frames.push({
+				type: "image_url",
+				image_url: {
+					url,
+					detail: "auto"
+				}
+			});
+		}
+		return frames;
+	}
+	async function prepareLocalMedia(file, options) {
+		if (localMediaKind(file) === "audio") throw new Error(AUDIO_UNSUPPORTED);
+		if (!isAstraMediaRoute(options.modelId, options.resolvedModelId)) throw new Error(ROUTE_ERROR);
+		if (options.mediaPicker !== true) throw new Error("视频请通过「添加文件或照片」显式选择，不支持粘贴或拖入。");
+		if (!VIDEO_EXT.test(file.name)) throw new Error("不支持此视频格式，请使用本地 MP4 或 WebM 文件。");
+		if (!(file.size > 0 && file.size <= Math.min(MAX_BYTES, options.maxSize || MAX_BYTES))) throw new Error("视频不能为空或超过 8 MiB，请先剪辑或压缩。");
+		const element = document.createElement("video");
+		element.muted = true;
+		element.preload = "metadata";
+		element.playsInline = true;
+		const url = URL.createObjectURL(file);
+		let parts;
+		try {
+			await waitForMedia(element, "loadedmetadata", () => {
+				element.src = url;
+			});
+			checkDuration(element.duration);
+			parts = await sampleVideo(element);
+		} finally {
+			element.removeAttribute("src");
+			element.load();
+			URL.revokeObjectURL(url);
+		}
+		const summary = `视频已在本地抽取 ${parts.length} 帧，仅发送画面，不含声音`;
+		const item = Object.freeze({
+			name: file.name,
+			localMedia: true,
+			summary
+		});
+		mediaParts.set(item, parts);
+		return item;
+	}
+	function mediaForTurn(items, modelId, resolvedModelId) {
+		const item = items.find((a) => a.localMedia);
+		if (!item) {
+			if (modelId === ROUTE && items.some((a) => a.isVideo || localMediaKind(a))) throw new Error("请移除原附件，在当前线路重新选择本地视频。");
+			return null;
+		}
+		if (!isAstraMediaRoute(modelId, resolvedModelId)) throw new Error(ROUTE_ERROR);
+		if (items.length !== 1 || !mediaParts.has(item)) throw new Error("请重新选择单个视频文件。");
+		return item;
+	}
+	function mediaHistoryText(query, item) {
+		return `${query}\n\n${item.summary}${HISTORY_SUFFIX}`;
+	}
+	function isMediaHistory(content) {
+		return typeof content === "string" && content.includes("\n\n") && content.endsWith(HISTORY_SUFFIX);
+	}
+	function mediaOriginalQuery(content) {
+		return isMediaHistory(content) ? content.slice(0, content.lastIndexOf("\n\n")) : content;
+	}
+	function withMediaForChat(messages, item, modelId, resolvedModelId) {
+		if (!isAstraMediaRoute(modelId, resolvedModelId)) throw new Error(ROUTE_ERROR);
+		const parts = mediaParts.get(item);
+		let index = messages.length - 1;
+		while (index >= 0 && messages[index].role !== "user") index--;
+		if (!parts || typeof messages[index]?.content !== "string") throw new Error("视频已失效，请重新选择。");
+		const copy = messages.slice();
+		const text = `${item.summary}。\n${messages[index].content}`;
+		copy[index] = {
+			role: "user",
+			content: [...parts, {
+				type: "text",
+				text
+			}]
+		};
+		return copy;
+	}
+	//#endregion
+	//#region js/services/fileAttachments.js
+	var DEFAULT_MAX_ATTACHMENT_COUNT = 4;
+	var DEFAULT_MAX_ATTACHMENT_SIZE = 8 * 1024 * 1024;
+	var TEXT_ATTACHMENT_RE$1 = /\.(txt|md|json|csv)$/i;
+	var BINARY_ATTACHMENT_RE$1 = /\.(pdf|doc|docx|ppt|pptx|xls|xlsx)$/i;
+	var MAX_TEXT_ATTACHMENT_CHARS$1 = 1e6;
+	function readFileAsDataUrl$1(file) {
+		return new Promise((resolve, reject) => {
+			const reader = new FileReader();
+			reader.onload = () => resolve(String(reader.result || ""));
+			reader.onerror = () => reject(reader.error || /* @__PURE__ */ new Error("读取图片失败"));
+			reader.readAsDataURL(file);
+		});
+	}
+	function readFileAsText$1(file) {
+		return new Promise((resolve, reject) => {
+			const reader = new FileReader();
+			reader.onload = () => resolve(String(reader.result || ""));
+			reader.onerror = () => reject(reader.error || /* @__PURE__ */ new Error("读取文件失败"));
+			reader.readAsText(file);
+		});
+	}
+	async function filesToAttachments$1(files, currentAttachments = [], options = {}) {
+		const maxCount = options.maxCount || DEFAULT_MAX_ATTACHMENT_COUNT;
+		const maxSize = options.maxSize || DEFAULT_MAX_ATTACHMENT_SIZE;
+		const onWarning = typeof options.onWarning === "function" ? options.onWarning : () => {};
+		const allowText = options.allowText !== false;
+		const allowVideo = options.allowVideo === true && !isAstraMediaRoute(options.modelId, options.resolvedModelId);
+		const remainingSlots = Math.max(0, maxCount - currentAttachments.length);
+		const accepted = [];
+		if (!remainingSlots) {
+			onWarning(`最多只能上传 ${maxCount} 个文件`);
+			return accepted;
+		}
+		const fileList = Array.from(files || []);
+		const kinds = fileList.map(localMediaKind);
+		if (kinds.includes("audio")) {
+			onWarning(AUDIO_UNSUPPORTED);
+			return accepted;
+		}
+		const hasMedia = kinds.includes("video");
+		if (currentAttachments.some((item) => item.localMedia) || hasMedia && !allowVideo && (fileList.length !== 1 || currentAttachments.length)) {
+			onWarning("请单独选择一个视频文件，不要与其他附件混发。");
+			return accepted;
+		}
+		if (hasMedia && !allowVideo) {
+			try {
+				accepted.push(await prepareLocalMedia(fileList[0], options));
+			} catch (error) {
+				onWarning(error instanceof Error && !(error instanceof DOMException) ? error.message : "无法读取本地视频，请转码后重试。");
+			}
+			return accepted;
+		}
+		if (fileList.length > remainingSlots) onWarning(`最多只能再上传 ${remainingSlots} 个文件`);
+		for (const file of fileList.slice(0, remainingSlots)) {
+			const type = String(file.type || "");
+			const isImage = type.startsWith("image/");
+			const isVideo = type.startsWith("video/");
+			const isTextFile = TEXT_ATTACHMENT_RE$1.test(String(file.name || ""));
+			if (!isImage && !(allowVideo && isVideo) && !(allowText && isTextFile)) {
+				onWarning(BINARY_ATTACHMENT_RE$1.test(String(file.name || "")) ? `暂不支持 ${file.name}：PDF/Word 等二进制文件会被读成乱码，请转成图片或 .txt / .md 后再传。` : `已忽略不支持的文件：${file.name}`);
+				continue;
+			}
+			if (file.size > maxSize) {
+				onWarning(`文件过大，已忽略：${file.name}`);
+				continue;
+			}
+			const attachment = {
+				name: file.name,
+				type: file.type,
+				size: file.size,
+				previewUrl: null,
+				dataUrl: null,
+				textContent: null,
+				file,
+				isTextFile,
+				isVideo
+			};
+			if (isImage || isVideo) {
+				attachment.previewUrl = URL.createObjectURL(file);
+				attachment.dataUrl = await readFileAsDataUrl$1(file).catch(() => "");
+			} else {
+				attachment.textContent = await readFileAsText$1(file).catch(() => "");
+				if (!attachment.textContent) {
+					onWarning(`无法读取文件内容：${file.name}`);
+					continue;
+				}
+				if (attachment.textContent.length > MAX_TEXT_ATTACHMENT_CHARS$1) {
+					onWarning(`文件内容过大（约 ${Math.round(attachment.textContent.length / 1e4)} 万字符），已忽略：${file.name}。请拆分或压缩后再传。`);
+					continue;
+				}
+			}
+			accepted.push(attachment);
+		}
+		return accepted;
+	}
+	//#endregion
 	//#region src/utils/html.js
 	function escapeHtml(value) {
 		return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -1038,6 +1279,20 @@
 		}
 	];
 	//#endregion
+	//#region src/data/public-model-group.js
+	function publicModelGroup(group) {
+		const text = (value) => typeof value === "string" ? value.trim() : "";
+		const id = text(group?.id);
+		if (!id) return void 0;
+		const label = text(group.label);
+		return {
+			id,
+			variant: text(group.variant),
+			rank: Number.isFinite(group.rank) ? group.rank : 0,
+			...label ? { label } : {}
+		};
+	}
+	//#endregion
 	//#region src/model-menu-layers.js
 	var MODEL_MENU_RECOMMENDED_IDS = [
 		"claude-sonnet-5.5",
@@ -1149,6 +1404,37 @@
 		const latestMajor = latest[0] || 0;
 		if (major !== latestMajor) return major < latestMajor;
 		return (latest[1] || 0) - (version[1] || 0) >= 2;
+	}
+	function foldMenuModels(models, selectedId, matches = () => true) {
+		const groups = /* @__PURE__ */ new Map();
+		const rows = [];
+		for (const m of models) {
+			const id = m.kind === "chat" && m.group?.id?.trim();
+			if (!id) {
+				rows.push([m]);
+				continue;
+			}
+			if (!groups.has(id)) {
+				groups.set(id, []);
+				rows.push(groups.get(id));
+			}
+			groups.get(id).push(m);
+		}
+		return rows.flatMap((members) => {
+			if (members.length === 1) return matches(members[0]) ? members : [];
+			members.sort((a, b) => (a.group.rank || 0) - (b.group.rank || 0) || a.id.localeCompare(b.id));
+			const hits = members.filter(matches);
+			if (!hits.length) return [];
+			const lead = members[0];
+			const selected = hits.find((m) => m.id === selectedId) || hits[0];
+			const label = members.find((m) => m.group.label)?.group.label || lead.displayName;
+			return [{
+				...lead,
+				displayName: label,
+				members,
+				selected
+			}];
+		});
 	}
 	function classifyModelMenuLayers(models, recommendedIds = MODEL_MENU_RECOMMENDED_IDS, { currentIds = MODEL_MENU_CURRENT_IDS, olderIds = MODEL_MENU_OLDER_IDS, olderPrefixes = MODEL_MENU_OLDER_ID_PREFIXES } = {}) {
 		const list = Array.isArray(models) ? models : [];
@@ -2588,6 +2874,22 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 		trailing.appendChild(check);
 		inner.appendChild(trailing);
 		item.appendChild(inner);
+		if (row.members) {
+			item.dataset.group = row.members[0].group.id;
+			const choices = el("div", "nmm-variants");
+			choices.setAttribute("role", "group");
+			choices.setAttribute("aria-label", `${row.displayName} 切换分组`);
+			for (const m of row.members) {
+				const button = el("button", "nmm-variant");
+				button.type = "button";
+				button.dataset.variantPick = m.id;
+				button.title = m.title || m.id;
+				button.textContent = m.group.variant || m.displayName || m.id;
+				button.setAttribute("aria-pressed", String(m.id === row.id));
+				choices.appendChild(button);
+			}
+			item.appendChild(choices);
+		}
 		item.classList.toggle("active", Boolean(active));
 		if (row.available === false) {
 			item.classList.add("disabled");
@@ -3056,6 +3358,12 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 		const cleaned = String(name).replace(/【福利】|【特价】|【订阅福利】|【限时】/g, "").replace(/\s+/g, " ").trim();
 		if (modelId && HYPHENATED_DISPLAY_NAME_IDS.has(modelId)) return cleaned;
 		return cleaned.replace(/-/g, " ").replace(/\s+/g, " ").trim();
+	}
+	function formatContextWindow(tokens) {
+		if (!tokens || tokens <= 0) return "";
+		if (tokens >= 1e6) return Math.round(tokens / 1e5) / 10 + "M";
+		if (tokens >= 1e3) return Math.round(tokens / 1e3) + "K";
+		return String(tokens);
 	}
 	function getModelContextWindow(modelId) {
 		return MODEL_CONTEXT_WINDOWS[modelId] || 0;
@@ -4994,6 +5302,9 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 		const rawName = local.name || serverModel.displayName || serverModel.id;
 		return {
 			id: serverModel.id,
+			group: publicModelGroup(serverModel.group),
+			maxInputTokens: serverModel.maxInputTokens,
+			maxOutputTokens: serverModel.maxOutputTokens,
 			name: normalizeModelDisplayName(rawName, serverModel.id),
 			brand: serverModel.brand || local.brand || "Other",
 			kind,
@@ -5210,6 +5521,7 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 			const meta = {
 				id: entry.id,
 				canonicalId: entry.id,
+				group: entry.group,
 				displayName: normalizeModelDisplayName(entry.name, entry.id),
 				brand: entry.brand,
 				tags,
@@ -5238,7 +5550,8 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 				isFree: entry.costTier === "free" || isWelfare,
 				isPromo: entry.promoLimited === true || isSpecial,
 				isNew: isModelNew(entry.id),
-				contextWindow: getModelContextWindow(entry.id)
+				contextWindow: Number.isSafeInteger(entry.maxInputTokens) && entry.maxInputTokens > 0 ? entry.maxInputTokens : getModelContextWindow(entry.id),
+				maxOutputTokens: Number.isSafeInteger(entry.maxOutputTokens) && entry.maxOutputTokens > 0 ? entry.maxOutputTokens : 0
 			};
 			MODEL_META_MAP.set(entry.id, meta);
 			MODEL_IDS[entry.id] = entry.id;
@@ -5660,7 +5973,7 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 		pendingAttachments.forEach((attachment, index) => {
 			const item = document.createElement("div");
 			item.className = "attachment-item";
-			if (attachment.isTextFile) {
+			if (attachment.isTextFile || attachment.localMedia) {
 				const icon = document.createElement("div");
 				icon.className = "attachment-file-icon";
 				icon.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>`;
@@ -5682,7 +5995,8 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 			}
 			const label = document.createElement("div");
 			label.className = "attachment-label";
-			label.textContent = attachment.name;
+			label.textContent = attachment.localMedia ? `${attachment.summary} · ${attachment.name}` : attachment.name;
+			if (attachment.localMedia) item.title = label.textContent;
 			const removeBtn = document.createElement("button");
 			removeBtn.className = "attachment-remove";
 			removeBtn.type = "button";
@@ -5695,7 +6009,8 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 			item.appendChild(label);
 			item.appendChild(removeBtn);
 			item.addEventListener("click", () => {
-				if (attachment.isTextFile) showToast(`已上传文件：${attachment.name}`);
+				if (attachment.localMedia) showToast(`${attachment.summary}，仅本轮使用。`);
+				else if (attachment.isTextFile) showToast(`已上传文件：${attachment.name}`);
 				else {
 					const safeHref = safeMediaUrl(attachment.previewUrl || attachment.dataUrl || attachment.url);
 					if (!safeHref) {
@@ -6227,6 +6542,7 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 		return MAX_ATTACHMENT_COUNT;
 	}
 	function getAttachmentAcceptForModel(modelId = currentModel) {
+		if (isAstraMediaRoute(modelId, MODEL_IDS[modelId])) return "image/*,video/*,.txt,.md,.json,.csv";
 		if (isVideoEditModel(modelId)) return "image/*,video/*";
 		if (isReferenceVideoModel(modelId) || modelId === "grok-imagine-video-1.5") return "image/*";
 		if (isOmniVideoModel(modelId)) return "image/*,video/*,.txt,.md,.json,.csv";
@@ -6255,10 +6571,18 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 		const url = getAttachmentUrl(attachment);
 		return /^video\//i.test(mime) || /^data:video\//i.test(url) || /\.(mp4|webm|mov|m4v)$/i.test(name);
 	}
-	async function filesToAttachments(files) {
+	async function filesToAttachments(files, mediaPicker) {
 		const attachmentService = window.NexusWorkbench?.fileAttachments;
 		const maxCount = getAttachmentLimitForModel();
 		const currentMeta = getModelMeta(currentModel);
+		if (pendingAttachments.some((a) => a.localMedia) || files.some(localMediaKind) && !isVideoEditModel(currentModel) && !isOmniVideoModel(currentModel)) return filesToAttachments$1(files, pendingAttachments, {
+			maxCount,
+			maxSize: MAX_ATTACHMENT_SIZE,
+			onWarning: showToast,
+			mediaPicker,
+			modelId: currentModel,
+			resolvedModelId: MODEL_IDS[currentModel]
+		});
 		if (attachmentService?.filesToAttachments) return attachmentService.filesToAttachments(files, pendingAttachments, {
 			maxCount,
 			maxSize: MAX_ATTACHMENT_SIZE,
@@ -6381,22 +6705,30 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 	}
 	var attachmentQueue = Promise.resolve();
 	var pendingFileReads = 0;
-	function handleSelectedAttachmentFiles(files) {
+	function handleSelectedAttachmentFiles(files, pickerEvent) {
 		if (state.sharedConversation || state.loadingChat === loadChatSeq) return;
 		const batch = Array.from(files || []);
+		const mediaPicker = pickerEvent instanceof Event && pickerEvent.isTrusted && pickerEvent.type === "change" && (pickerEvent.target === attachmentInput || pickerEvent.target === fileInput) && pickerEvent.target.files === files;
+		const mediaModel = batch.some(localMediaKind) ? currentModel : null;
+		const routeChanged = () => {
+			if (!mediaModel || mediaModel === currentModel) return false;
+			showToast("线路已切换，请重新选择视频附件。");
+			return true;
+		};
 		const seq = loadChatSeq;
 		const epoch = authSessionEpoch;
 		const stale = () => seq !== loadChatSeq || epoch !== authSessionEpoch;
 		pendingFileReads++;
 		attachmentQueue = attachmentQueue.then(async () => {
-			if (stale()) return;
-			const items = await filesToAttachments(batch);
+			if (stale() || routeChanged()) return;
+			const items = await filesToAttachments(batch, mediaPicker);
 			if (!items.length) return;
-			if (stale() || !await reserveFileUploadUsage(items.length) || stale()) {
+			if (stale() || routeChanged() || !await reserveFileUploadUsage(items.length) || stale() || routeChanged()) {
 				cleanupAttachmentItems(items);
 				return;
 			}
 			pendingAttachments.push(...items);
+			if (items[0].localMedia) showToast(`${items[0].summary}，仅本轮使用，不保存媒体。`);
 			updateAttachmentPreview();
 			setComposerBusy(state.isStreaming);
 		}).catch(() => {
@@ -12791,6 +13123,12 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 		if (discardedGen) {
 			discardedGen.discarded = true;
 			discardedGen.discardedHistory = snapshotMessages(conversationHistory);
+			const media = discardedGen.attachments?.filter((item) => item.localMedia);
+			if (media?.length) clearPendingAttachments(media);
+		}
+		if (isMediaHistory(recoveredText)) {
+			recoveredText = mediaOriginalQuery(recoveredText);
+			showToast("历史中不保存视频画面，如需重发请重新选择附件。");
 		}
 		if (homeInput) {
 			homeInput.value = recoveredText;
@@ -13209,6 +13547,7 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 		if (state.sharedConversation || state.isStreaming) return;
 		const message = conversationHistory[index];
 		if (!Number.isInteger(index) || message?.role !== "user") return showToast("找不到可重试的问题");
+		if (isMediaHistory(message.content)) return showToast("视频画面未保存，请编辑问题并重新选择附件。");
 		const meta = getModelMeta(currentModel);
 		if (meta.imageOnly || meta.videoOnly) return showToast("请通过编辑原问题确认生成素材后再发送");
 		if (index + 2 < conversationHistory.length && !window.confirm("重新生成将替换这条回答及之后的对话，是否继续？")) return;
@@ -13463,8 +13802,10 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 		updateChatShareButtonVisibility();
 		clearPendingAttachments(attachments);
 	}
-	function normalizeHistoryContentForModel(content, _modelId) {
-		return content;
+	function normalizeHistoryContentForModel(content, modelId) {
+		if (!Array.isArray(content) || !isAstraMediaRoute(modelId, MODEL_IDS[modelId])) return content;
+		const parts = content.filter((part) => part?.type === "text" || part?.type === "image_url" && !/^data:(audio|video)\//i.test(part.image_url?.url));
+		return parts.length ? parts : "（原媒体未发送）";
 	}
 	function describeContentForCompression(content) {
 		if (!Array.isArray(content)) return String(content || "").trim();
@@ -13912,10 +14253,17 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 				requestBody.tool_choice = "auto";
 			}
 		}
+		const localMedia = gen?.attachments?.find((item) => item.localMedia);
 		for (let attempt = 1; attempt <= 2; attempt += 1) {
+			const headers = await proxyHeaders();
+			if (localMedia) {
+				if (gen.discarded || controller.signal.aborted) throw createAbortError("已停止生成。");
+				if (currentModel !== modelId || MODEL_IDS[modelId] !== requestBody.model) throw new Error("线路已切换，已阻止本次视频画面发送，请重新选择附件。");
+				requestBody.messages = withMediaForChat(processedMessages, localMedia, modelId, requestBody.model);
+			}
 			response = await proxyFetchWithTimeout(EDGE_FUNCTION_URL, {
 				method: "POST",
-				headers: await proxyHeaders(),
+				headers,
 				signal: controller.signal,
 				body: JSON.stringify({
 					endpoint: "chat",
@@ -13991,7 +14339,7 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 			}
 			if (detail) applyBackendModelBlock(parsed, modelId);
 			let friendly = parsed.code === "challenge_required" || parsed.code === "access_blocked" || parsed.code === "anonymous_not_allowed" ? formatSecurityGuardMessage(parsed) : friendlyMessageFromBackend(parsed, response.status);
-			if (response.status === 400 && !KNOWN_ERROR_CODE_MESSAGES[parsed.code] && processedMessages.some((m) => Array.isArray(m.content))) friendly += " (可能是图片格式不支持或图片过大)";
+			if (response.status === 400 && !KNOWN_ERROR_CODE_MESSAGES[parsed.code] && (localMedia || processedMessages.some((m) => Array.isArray(m.content)))) friendly += localMedia ? "（媒体请求失败，请尝试更短的文件。）" : " (可能是图片格式不支持或图片过大)";
 			throw new Error(friendly);
 		}
 		if (!response.body) throw new Error("模型请求未返回可读取的数据流。");
@@ -14027,7 +14375,7 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 					code: parsed.code || parsed.error.code,
 					retry_after_seconds: parsed.retry_after_seconds ?? parsed.error.retry_after_seconds
 				}, modelId);
-				const notice = parsed.message || parsed.error.message || "回复未完整生成就被中断，请重试或切换模型。";
+				const notice = localMedia ? "媒体请求中断，请重新选择附件后重试。" : parsed.message || parsed.error.message || "回复未完整生成就被中断，请重试或切换模型。";
 				finalAnswer += `${finalAnswer ? "\n\n" : ""}⚠️ ${notice}`;
 				updateAssistantMessage(assistantMessageId, {
 					reasoning: composeReasoningText(priorReasoning, reasoningText),
@@ -15125,7 +15473,7 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 			}
 		}
 	});
-	async function sendMessage(content, { retryIndex = null } = {}) {
+	async function sendMessage(content, { retryIndex = null, mediaSubmit = false } = {}) {
 		if (state.sharedConversation) return showToast("分享对话为只读");
 		if (state.loadingChat === loadChatSeq) return showToast("请等对话加载完成后再发送");
 		if (pendingFileReads) return showToast("正在添加附件，请稍后再发送");
@@ -15139,6 +15487,7 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 		const query = String(content || "").trim();
 		const retry = retryIndex === null ? null : conversationHistory[retryIndex];
 		if (retryIndex !== null && retry?.role !== "user") return;
+		if (isMediaHistory(retry?.content)) return showToast("请重新选择视频后发送。");
 		const attachmentsForSend = retry ? extractUserMessageParts(retry.content).attachments : pendingAttachments.slice();
 		const webSearchEnabledForTurn = Boolean(state.webSearchEnabled);
 		if (!query && !attachmentsForSend.length || state.isStreaming) return;
@@ -15153,6 +15502,13 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 		const turnModelId = currentModel;
 		const turnModelMetadata = createModelMetadata(turnModelId);
 		const turnModelMeta = getModelMeta(turnModelId);
+		let localMedia;
+		try {
+			localMedia = mediaForTurn(attachmentsForSend, turnModelId, MODEL_IDS[turnModelId]);
+		} catch (error) {
+			return showToast(error.message);
+		}
+		if (localMedia && (!mediaSubmit || turnModelMeta.imageOnly || turnModelMeta.videoOnly)) return showToast("本地抽帧的视频只能在 GPT-6.3 Astra 官KEY 聊天输入框手动发送。");
 		const unavailableMessage = !isModelAvailable(turnModelId) ? getQuotaBlockMessage(turnModelId) || getQuotaLockMessage(turnModelId) || "当前模型暂不可用，请切换模型后重试。" : "";
 		if (unavailableMessage) {
 			showToast(unavailableMessage);
@@ -15186,7 +15542,7 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 		const effectiveQuery = query || (attachmentsForSend.some((a) => isImageAttachment(a)) ? "请看这些图片并回答。" : "请分析上传的内容。");
 		const turnUserIndex = retryIndex ?? conversationHistory.length;
 		let userContent = retry ? retry.content : effectiveQuery;
-		if (!retry && attachmentsForSend.length) try {
+		if (!retry && !localMedia && attachmentsForSend.length) try {
 			setComposerBusy(true);
 			userContent = await buildUserContentForModel(effectiveQuery, attachmentsForSend, turnModelId);
 			if (sendAuthEpoch !== authSessionEpoch) return;
@@ -15206,10 +15562,11 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 			autoResizeComposerInput();
 			updateComposerSendButton();
 		}
-		createUserMessage(query || effectiveQuery, attachmentsForSend, turnUserIndex);
+		const historyContent = localMedia ? mediaHistoryText(effectiveQuery, localMedia) : userContent;
+		createUserMessage(localMedia ? historyContent : query || effectiveQuery, localMedia ? [] : attachmentsForSend, turnUserIndex);
 		const userHistoryMessage = {
 			role: "user",
-			content: userContent
+			content: historyContent
 		};
 		if (!isModelAvailable(turnModelId)) await refreshSharedQuota().catch(() => {});
 		if (sendAuthEpoch !== authSessionEpoch || sendSeq !== loadChatSeq) return;
@@ -15350,7 +15707,7 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 			await commitGeneration(turnGen, assistantHistoryMessageFromDom(assistantMessageId, fallbackAnswer, turnModelMetadata, { reasoning: accumulatedReasoningText }));
 		} catch (error) {
 			try {
-				console.error("[sendMessage] full stack:", error?.stack || error);
+				if (!localMedia) console.error("[sendMessage] full stack:", error?.stack || error);
 			} catch (_) {}
 			const message = normalizeErrorMessage(error, "抱歉，发送消息时出现错误，请稍后重试。");
 			if (/Invalid session|invalid_session/i.test(message)) {
@@ -15365,7 +15722,7 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 				return;
 			}
 			if (/assignment to constant|immutable|readonly|cannot assign/i.test(message)) {
-				console.error("[sendMessage] SDK const-assignment error caught:", error);
+				if (!localMedia) console.error("[sendMessage] SDK const-assignment error caught:", error);
 				authSessionPromise = null;
 				updateAssistantMessage(assistantMessageId, {
 					answer: "登录会话异常，请刷新页面后重试。",
@@ -15402,7 +15759,8 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 		if (!query && !pendingAttachments.length || state.isStreaming) return;
 		heroMascot?.setBusy(true);
 		try {
-			await sendMessage(query);
+			if (pendingAttachments.some((item) => item.localMedia)) await sendMessage(query, { mediaSubmit: true });
+			else await sendMessage(query);
 		} finally {
 			heroMascot?.setBusy(false);
 		}
@@ -15846,8 +16204,8 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 			closePopover();
 			attachmentInput.click();
 		});
-		attachmentInput.addEventListener("change", async () => {
-			await handleSelectedAttachmentFiles(attachmentInput.files);
+		attachmentInput.addEventListener("change", async (event) => {
+			await handleSelectedAttachmentFiles(attachmentInput.files, event);
 			attachmentInput.value = "";
 		});
 	}
@@ -15856,8 +16214,8 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 			closePopover();
 			fileInput.click();
 		});
-		fileInput.addEventListener("change", async () => {
-			await handleSelectedAttachmentFiles(fileInput.files);
+		fileInput.addEventListener("change", async (event) => {
+			await handleSelectedAttachmentFiles(fileInput.files, event);
 			fileInput.value = "";
 		});
 	}
@@ -16165,11 +16523,22 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 		const query = modelSearchInput ? modelSearchInput.value.trim() : "";
 		const filter = getActiveModelFilter();
 		const matches = (m, q) => modelMatchesFilter({ dataset: { model: m.id } }, filter, q);
-		const makeRow = (model) => {
+		const activeId = modelSelectTarget === "compare" ? compareModel : currentModel;
+		const cards = foldMenuModels(filter === "all" ? models : models.filter((m) => matches(m, "")), activeId, (m) => !query || matches(m, query));
+		const makeRow = (card) => {
+			const model = card.selected || card;
 			const displayName = model.promoLimited && isGrokImagineVideoPromoActive() ? `【限时】${model.displayName || model.id}` : model.displayName || model.id;
 			const row = buildModelRow({
 				id: model.id,
-				displayName,
+				displayName: card.members ? normalizeModelDisplayName(card.displayName, card.id) : displayName,
+				members: card.members?.map((member) => ({
+					...member,
+					title: [
+						member.id,
+						member.contextWindow && `上下文 ${formatContextWindow(member.contextWindow)}`,
+						member.maxOutputTokens && `最大输出 ${formatContextWindow(member.maxOutputTokens)}`
+					].filter(Boolean).join(" · ")
+				})),
 				brand: model.brand || getModelBrandName(model.id),
 				canonicalId: model.canonicalId,
 				multimodal: model.multimodal,
@@ -16178,25 +16547,21 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 				available: model.available,
 				unavailableMessage: model.unavailableMessage
 			}, {
-				active: model.id === currentModel,
+				active: model.id === activeId,
 				free: isFreeMenuModel(model) || isFreeWelfareModel(model.id)
 			});
 			const icon = row.querySelector("img.nmm-icon");
 			if (icon) applyModelIconThemeClass(icon, model.iconPath, model.brand);
 			return row;
 		};
-		if (query) renderNotionModelMenu({
+		renderNotionModelMenu({
 			dropdown: modelDropdown,
 			content,
-			searchResults: models.filter((m) => matches(m, query)),
+			searchResults: query ? cards : null,
+			layers: query ? null : classifyModelMenuLayers(cards),
 			makeRow
 		});
-		else renderNotionModelMenu({
-			dropdown: modelDropdown,
-			content,
-			layers: classifyModelMenuLayers(filter === "all" ? models : models.filter((m) => matches(m, ""))),
-			makeRow
-		});
+		modelDropdown.dataset.nmmSelection = activeId;
 		modelDropdown.dataset.nmmQuery = `${query}\u0000${filter}`;
 		try {
 			updateModelDropdownIndicators();
@@ -16217,7 +16582,12 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 		].join(" ").toLowerCase();
 		const q = String(query || "").trim().toLowerCase();
 		if (q) {
-			const label = [meta.displayName, meta.brand].filter(Boolean).join(" ").toLowerCase();
+			const label = [
+				meta.displayName,
+				meta.brand,
+				meta.group?.label,
+				meta.group?.variant
+			].filter(Boolean).join(" ").toLowerCase();
 			const loose = (s) => s.replace(/[\s._-]+/g, "");
 			let hit = label.includes(q) || loose(label).includes(loose(q));
 			if (!hit && q.length >= 3) hit = haystack.includes(q);
@@ -16230,7 +16600,8 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 	function applyModelDropdownFilters() {
 		if (USE_LAYERED_MODEL_MENU && modelDropdown) {
 			const key = `${modelSearchInput ? modelSearchInput.value.trim() : ""}\u0000${getActiveModelFilter()}`;
-			if (modelCatalogLoaded && key !== modelDropdown.dataset.nmmQuery) renderModelDropdownFromCatalog();
+			const activeId = modelSelectTarget === "compare" ? compareModel : currentModel;
+			if (modelCatalogLoaded && (key !== modelDropdown.dataset.nmmQuery || activeId !== modelDropdown.dataset.nmmSelection)) renderModelDropdownFromCatalog();
 			return;
 		}
 		const filter = getActiveModelFilter();
@@ -16479,6 +16850,7 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 		const chatLike = meta.kind === "chat" || isMultimodal || isImageOnlyModel(currentModel) || isReferenceVideoModel(currentModel) || currentModel === "grok-imagine-video-1.5" || isVideoEditModel(currentModel);
 		if (attachBtn) attachBtn.hidden = !chatLike;
 		if (attachmentInput) attachmentInput.accept = getAttachmentAcceptForModel(currentModel);
+		if (fileInput) fileInput.accept = isAstraMediaRoute(currentModel, MODEL_IDS[currentModel]) ? "video/*,.txt,.md,.json,.csv" : ".txt,.md,.json,.csv";
 		if (fileUploadBtn) fileUploadBtn.hidden = !!meta.videoOnly && currentModel !== "grok-imagine-video-1.5";
 	}
 	function updateModelSelectorActive() {
@@ -16525,7 +16897,7 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 			}
 			const option = e.target.closest(".model-option");
 			if (!option || !modelDropdown.contains(option)) return;
-			const modelId = option.dataset.model;
+			const modelId = e.target.closest("[data-variant-pick]")?.dataset.variantPick || option.dataset.model;
 			if (!isModelAvailable(modelId)) {
 				const quotaMsg = getQuotaBlockMessage(modelId);
 				if (quotaMsg) showToast(`${getModelDisplayName(modelId)}：${quotaMsg}`);
@@ -16538,6 +16910,7 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 			}
 			if (modelSelectTarget === "compare") setCompareModel(modelId);
 			else setModel(modelId);
+			if (USE_LAYERED_MODEL_MENU) applyModelDropdownFilters();
 		});
 		if (modelSearchInput) modelSearchInput.addEventListener("input", () => {
 			currentModelPage = 1;

@@ -121,16 +121,15 @@
     return row("价格", withTag(tag, M.priceText(m)));
   }
 
-  // What a card currently shows: the picked line, or the card itself with the group's cheapest price.
+  // The unpicked overview keeps the cheapest price. Its copy ID and details must match that line.
   function cardState(card) {
     var gi = card.groupInfo;
     var pickId = gi ? pickOf(card) : null;
     var pick = pickId ? cat.get(pickId) : null;
-    var priceFrom = pick || M.cheapestMember(card);
+    var shown = pick || M.cheapestMember(card);
     return {
-      shown: pick || card,
-      priceFrom: priceFrom,
-      tag: gi && !pick && M.modelId(priceFrom) !== M.modelId(card) ? M.variantOf(priceFrom) : "",
+      shown: shown,
+      tag: gi && !pick && M.modelId(shown) !== M.modelId(card) ? M.variantOf(shown) : "",
       healthIds: pick ? [pick.id] : gi ? gi.variants.map(function (v) { return v.id; }) : [card.id],
     };
   }
@@ -248,10 +247,10 @@
           "</div>",
         { nowrap: true, narrow: true },
       );
-    } else if (section === "free" && M.variantOf(card)) {
+    } else if (M.variantOf(card)) {
       html += row("分组", '<span class="' + CHIP + '">' + esc(M.variantOf(card)) + "</span>");
     }
-    html += priceRows(st.priceFrom, st.tag);
+    html += priceRows(st.shown, st.tag);
     html += '<dl class="models-metrics" aria-label="近 24 小时性能" data-metrics-slot>' + metricsHtml(card) + "</dl>";
     var maxOut = M.compactTokens(st.shown.maxOutputTokens);
     // 全部模型 has no 查看更多 button of its own (one button would sit far below most of its groups),
@@ -279,7 +278,7 @@
     var badges = (section === "free" ? M.badge("免费", "success") : "") + (card.available === false ? M.badge("暂不可用", "warning") : "");
     // The whole top (cover, name, description) opens the model; a stretched link keeps the vendor logo clickable.
     return (
-      '<div class="flex flex-col text-emphasis' + (opts.anchor ? " models-anchor" : "") + '" data-card="' + esc(id) + '" data-card-section="' + section + '" data-model-id="' + esc(id) + '"' +
+      '<div class="flex flex-col text-emphasis' + (opts.anchor ? " models-anchor" : "") + '" data-card="' + esc(id) + '" data-card-section="' + section + '" data-model-id="' + esc(M.modelId(cardState(card).shown)) + '"' +
       (section === "flagship" ? ' data-flagship="' + esc(id) + '"' : "") +
       (opts.anchor ? ' id="model-' + esc(id) + '"' : "") + ">" +
       '<div class="relative flex flex-col text-emphasis">' +
@@ -571,6 +570,7 @@
     var model = modelForCard(el);
     if (!model) return;
     var st = cardState(model);
+    el.dataset.modelId = M.modelId(st.shown);
     el.querySelector("[data-card-specs]").innerHTML = specsHtml(model, el.getAttribute("data-card-section"));
     el.querySelector("[data-uptime-slot]").innerHTML = statusHtml(model);
     el.querySelector("[data-card-link]").href = M.detailUrl(st.shown.id);
@@ -667,7 +667,7 @@
       target = root.querySelector('[data-flagship="' + rid.replace(/["\\]/g, "\\$&") + '"]');
       target = target || document.getElementById("model-" + rid) || document.getElementById("model-" + requested);
       // A link to one line of a folded card opens every copy on that line.
-      if (target && member && member.id !== rid && cat.members(member.id)) {
+      if (target && member && cat.members(member.id)) {
         picked[rid] = member.id;
         refreshGroupCopies(rid);
       }

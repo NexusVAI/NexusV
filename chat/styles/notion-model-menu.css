@@ -294,6 +294,32 @@ html:not([data-theme="light"]):not([data-mode="light"]) .nmm {
     background: transparent !important;
     white-space: nowrap;
 }
+#modelDropdown.nmm .model-option[data-group] {
+    flex-direction: column;
+    height: auto !important;
+}
+#modelDropdown.nmm .nmm-variants {
+    align-self: stretch;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 0 8px 6px 32px;
+}
+#modelDropdown.nmm .nmm-variant {
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 2px 7px;
+    font: inherit;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--c-texSec);
+    background: var(--ca-bacIntTra);
+    cursor: pointer;
+}
+#modelDropdown.nmm .nmm-variant:is(:hover, [aria-pressed="true"]) {
+    color: var(--c-texPri);
+    border-color: var(--c-texSec);
+}
 #modelDropdown.nmm [role="menuitem"]:hover {
     background: var(--x-umghl) !important;
 }
