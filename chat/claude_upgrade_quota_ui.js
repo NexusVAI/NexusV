@@ -255,6 +255,15 @@
     return null;
   }
 
+  function paidQuotaMessage(exhaustion) {
+    var days = exhaustion.daysRemaining;
+    var exp = formatDateZh(exhaustion.expiresAt);
+    return "Oh！额度用光了" +
+      (days != null && days > 0 ? "，订阅还剩余" + days + "天" : "") +
+      (exp ? "（至 " + exp + "）" : "") +
+      "，可购买API额度继续使用！";
+  }
+
   function buildModalCopy(exhaustion) {
     if (!exhaustion) {
       return {
@@ -286,18 +295,10 @@
       };
     }
     if (exhaustion.kind === "paid_monthly") {
-      var days = exhaustion.daysRemaining;
-      var exp = formatDateZh(exhaustion.expiresAt);
-      var lead =
-        "本周期月度配额与加油包均已用完" +
-        (days != null && days > 0
-          ? "；订阅剩余 " + days + " 天（至 " + exp + "）"
-          : "") +
-        "。可购买加油包立即继续使用，或升级套餐。";
       return {
         title: "升级以继续聊天",
-        lead: lead,
-        sub: "升级或购买加油包，解锁更多模型与更高额度：",
+        lead: paidQuotaMessage(exhaustion),
+        sub: "升级或购买API额度，解锁更多模型与更高额度：",
       };
     }
     if (exhaustion.kind === "free_token_5h") {
@@ -338,7 +339,7 @@
     }
     return {
       title: "升级以继续聊天",
-      lead: "免费额度已用完，可升级订阅或购买加油包继续使用。",
+      lead: "免费额度已用完，可升级订阅或购买API额度继续使用。",
       sub: "此外，你还可以通过以下方式使用 Cancri：",
     };
   }
@@ -369,16 +370,11 @@
     }
     if (exhaustion.kind === "paid_monthly") {
       var days = exhaustion.daysRemaining;
-      var exp = formatDateZh(exhaustion.expiresAt);
       return {
-        message:
-          "本周期配额已用完" +
-          (days != null && days > 0
-            ? "，订阅剩余 " + days + " 天"
-            : "") +
-          (exp ? "（至 " + exp + "）" : "") +
-          "，可购买加油包",
-        upgradeLabel: "升级 / 加油包",
+        message: paidQuotaMessage(exhaustion),
+        shortMessage: "Oh！额度用光了" + (days > 0 ? "，订阅还剩" + days + "天" : ""),
+        upgradeLabel: "购买API额度",
+        href: "/api/console/billing/",
       };
     }
     if (exhaustion.kind === "free_token_5h") {
@@ -411,7 +407,7 @@
       };
     }
     return {
-      message: "免费额度已用完，可升级或购买加油包",
+      message: "免费额度已用完，可升级或购买API额度",
       upgradeLabel: "升级",
     };
   }
@@ -554,8 +550,7 @@
     ribbon.classList.remove("is-warn", "is-danger");
     if (state.kind === "wallet_low") ribbon.classList.add("is-warn");
     else if (state.kind === "wallet_empty") ribbon.classList.add("is-danger");
-    // 2026-09-19：结构对齐保存页 data-cds="Banner"
-    // icon 20 + msg + CTA(h28/r7) + close(28/r7)
+    ribbon.classList.toggle("is-monthly", state.kind === "paid_monthly");
     ribbon.innerHTML =
       '<div class="claude-composer-quota-ribbon-inner">' +
       '<span class="claude-composer-quota-ribbon-icon" aria-hidden="true">' +
@@ -565,12 +560,12 @@
       '<circle cx="10" cy="6.3" r="1" fill="currentColor" stroke="none"/>' +
       "</svg></span>" +
       '<div class="claude-composer-quota-ribbon-msg">' +
-      '<div class="text-sm">' +
-      escapeHtml(copy.message) +
-      "</div></div>" +
+      '<span class="text-sm">' + escapeHtml(copy.message) + '</span>' +
+      (copy.shortMessage ? '<span class="quota-short">' + escapeHtml(copy.shortMessage) + '</span>' : '') +
+      '</div>' +
       '<div class="claude-composer-quota-ribbon-action">' +
       '<a href="' +
-      PRICING_URL +
+      (copy.href || PRICING_URL) +
       '" class="claude-composer-quota-upgrade-link">' +
       escapeHtml(copy.upgradeLabel) +
       "</a></div>" +
@@ -578,6 +573,7 @@
       '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">' +
       '<path d="M3 3l8 8M11 3l-8 8"/>' +
       "</svg></button></div>";
+    if (copy.shortMessage) ribbon.querySelector(".quota-short").title = copy.message;
     var closeBtn = ribbon.querySelector(".claude-composer-quota-ribbon-close");
     if (closeBtn) {
       closeBtn.addEventListener("click", function () {

@@ -273,9 +273,11 @@ body {
     --scroll-to-bottom-shift-x: calc(var(--workbench-sidebar-width) / 2);
 }
 
-.sidebar.collapsed ~ .main,
-.sidebar[data-collapsed="true"] ~ .main {
-    --scroll-to-bottom-shift-x: calc(var(--workbench-rail-width) / 2);
+@media (min-width: 769px) {
+    .sidebar.collapsed ~ .main,
+    .sidebar[data-collapsed="true"] ~ .main {
+        --scroll-to-bottom-shift-x: calc(var(--workbench-rail-width) / 2);
+    }
 }
 
 .scroll-to-bottom-btn {
@@ -7375,81 +7377,189 @@ html[data-chat-font="mono"] .message.assistant .answer-body {
     }
 }
 
-/* §23.3 全站文件拖入页面提示层（Drop files here 同款）
-   --------------------------------------------------
-   - 用户拖文件进 viewport 时显示 fixed 全屏遮罩 + 中央卡片
-   - 卡片含 + 文件图标 + "拖放文件到这里以添加到对话" 文案
-   - cancri_chat.js bindComposerDragAndDrop 当前只在 composer 元素
-     检测拖入。新逻辑见 cancri_chat.js 末尾追加的 bindPageDragOverlay：
-     在 window 级监听 dragenter/over/leave/drop，激活 .page-drop-overlay。
-   - composer 内部的 .is-drag-over 视觉态保留（用户精确拖到输入框上时
-     卡片会同步亮起，体感更直观）。 */
+/* §23.3 ChatComposerDropScrim，9/2 保存页的工具类收口到组件内。 */
 .page-drop-overlay {
+    --cds-fill-accent: #2a78d6;
+    --drop-ease: cubic-bezier(.215,.61,.355,1);
     position: fixed;
     inset: 0;
     z-index: 9000;
+    pointer-events: none;
+    font: 460 14px/20px var(--c-font);
+    color: #6da7ec;
+}
+html[data-theme="light"] .page-drop-overlay { color: #184f95; font-weight: 500; }
+.page-drop-overlay > div, .page-drop-glow { position: absolute; inset: 0; }
+.page-drop-blur { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.page-drop-bg { background: var(--c-bg); opacity: .6; }
+.page-drop-overlay .page-drop-ring {
+    inset: .875rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 2px var(--cds-fill-accent);
+}
+.page-drop-glow {
+    border-radius: inherit;
+    box-shadow: inset 0 0 24px 0 color-mix(in srgb, var(--cds-fill-accent) 20%, transparent);
+}
+.page-drop-icons { display: flex; align-items: end; gap: 16px; color: var(--cds-fill-accent); }
+.page-drop-icons > :first-child { rotate: -14deg; --rise-delay: 60ms; }
+.page-drop-icons > :nth-child(2) { translate: 0 -.75rem; }
+.page-drop-icons > :last-child { rotate: 14deg; --rise-delay: 120ms; }
+.page-drop-icons [data-cds="Icon"] {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(20, 20, 18, 0.42);
+    width: 1em;
+    height: 1em;
+    font: 407.9 28px/1 Anthropicons-Variable;
+    font-feature-settings: "liga" 0;
+}
+@keyframes cds-fade-in { 0% { opacity: 0; } }
+@keyframes cds-drop-ring-in { 0% { opacity: 0; transform: scale(1.005); } }
+@keyframes cds-drop-icon-rise { 0% { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: no-preference) {
+    .page-drop-blur, .page-drop-bg { animation: cds-fade-in .15s var(--drop-ease); }
+    .page-drop-ring { animation: cds-drop-ring-in .15s var(--drop-ease); }
+    .page-drop-glow { animation: cds-fade-in .2s var(--drop-ease) .08s backwards; }
+    .page-drop-icons [data-cds="Icon"] {
+        animation: cds-drop-icon-rise .22s var(--drop-ease) var(--rise-delay, 0ms) backwards;
+    }
+    [data-reduce-motion="true"] .page-drop-overlay * { animation: none; }
+}
+
+/* 9/18 Greeting · ConfirmationDialog，原页 comfortable 尺寸、paint 与入退场曲线。 */
+.chat-link-dialog {
+    --cds-fill-accent: #2a78d6;
+    --cds-focus-shadow: inset 0 0 0 1px var(--c-bg-elev), 0 0 0 1px var(--cds-fill-accent), 0 0 6px 1px #032042;
+    --cds-btn-spring: linear(0,.2459,.6526,.9468,1.0764,1.0915,1.0585,1.0219,.9993,.9914,.9921,.9957,.9988,1.0004,1);
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: calc(100vw - 2rem);
+    max-width: 520px;
+    max-height: calc(100dvh - max(2rem, 2 * var(--desktop-titlebar-inset, 0px)));
+    border: 0;
+    border-radius: 12px;
+    padding: 0;
+    outline: none;
+    background: var(--c-bg-elev);
+    box-shadow: 0 0 0 1px var(--c-line), 0 4px 8px rgb(11 11 11 / 8%), 0 12px 28px -2px rgb(11 11 11 / 8%);
+    color: var(--c-text);
+    font: 400 14px/20px var(--c-font);
+    text-align: left;
+    opacity: 0;
+    scale: .98;
+}
+html[data-theme="light"] .chat-link-dialog {
+    --cds-focus-shadow: inset 0 0 0 1px #fff, 0 0 0 1px var(--cds-fill-accent), 0 0 6px 1px #e7f1fb;
+}
+.chat-link-dialog::backdrop {
+    background: #00000080;
     -webkit-backdrop-filter: blur(2px);
     backdrop-filter: blur(2px);
     opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition: opacity 160ms ease, visibility 160ms ease;
 }
-html[data-theme="light"] .page-drop-overlay {
-    background: rgba(31, 30, 28, 0.36);
+html[data-theme="light"] .chat-link-dialog::backdrop { background: #0006; }
+.chat-link-dialog[open], .chat-link-dialog[open]::backdrop { opacity: 1; scale: 1; }
+@media (prefers-reduced-motion: no-preference) {
+    .chat-link-dialog, .chat-link-dialog::backdrop {
+        transition-property: opacity, scale, filter, display, overlay;
+        transition-duration: .2s;
+        transition-timing-function: cubic-bezier(.165,.84,.44,1);
+        transition-behavior: allow-discrete;
+    }
+    @starting-style {
+        .chat-link-dialog[open] { opacity: 0; scale: .98; }
+        .chat-link-dialog[open]::backdrop { opacity: 0; }
+    }
 }
-.page-drop-overlay.is-active {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
+.chat-link-body { padding: 24px; overflow-y: auto; border-radius: inherit; }
+.chat-link-body h2 { margin: -2px 0 0; font: 500 15px/20px var(--c-font); }
+.chat-link-body p { margin: 4px 0 0; color: var(--c-text-soft); }
+#chatLinkUrl {
+    margin-top: 12px;
+    max-height: 160px;
+    overflow-y: scroll;
+    word-break: break-all;
+    border-radius: 8px;
+    border: 1px solid var(--c-line);
+    background: var(--c-bg);
+    padding: 12px 16px;
+    user-select: text;
 }
-.page-drop-card {
-    pointer-events: none;
-    width: min(360px, calc(100vw - 48px));
-    padding: 28px 24px 24px;
-    border-radius: 18px;
-    background: var(--c-bg-elev);
-    border: 1.5px dashed var(--c-line-strong);
-    text-align: center;
-    color: var(--c-text);
-    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.18);
-    transform: translateY(8px) scale(0.98);
-    transition: transform 200ms cubic-bezier(0.4, 0, 0.2, 1);
+.chat-link-body [data-cds="Checkbox"] {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 12px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
 }
-.page-drop-overlay.is-active .page-drop-card {
-    transform: translateY(0) scale(1);
+.chat-link-body code { font: 1em/1.4 "Anthropic Mono", monospace; }
+.chat-link-body input[type="checkbox"] {
+    appearance: none;
+    flex: none;
+    margin: 1px 0 0;
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--c-line-strong);
+    border-radius: 5px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
 }
-.page-drop-icon {
-    width: 56px;
-    height: 56px;
-    margin: 0 auto 14px;
-    border-radius: 14px;
-    background: var(--c-bg-elev-2);
-    border: 1.5px dashed var(--c-line-strong);
-    display: flex;
+.chat-link-body label:hover input { border-color: color-mix(in srgb, var(--c-text) 40%, transparent); }
+.chat-link-body input[type="checkbox"]:checked { background: var(--cds-fill-accent); border: 0; }
+.chat-link-body label:hover input[type="checkbox"]:checked { background: #3987e5; }
+.chat-link-body input:checked::before { content: "\e03b"; font: 700 16px/1 Anthropicons-Variable; color: white; }
+.chat-link-actions { display: flex; justify-content: flex-end; margin-top: 16px; gap: 8px; }
+@media (width < 40rem) { .chat-link-actions { flex-direction: column-reverse; } }
+.chat-link-actions button {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: var(--c-text-soft);
+    height: 32px;
+    border: 0;
+    border-radius: 8px;
+    padding: 0 12px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
 }
-.page-drop-icon svg {
-    width: 24px;
-    height: 24px;
-    stroke-width: 1.6;
+.chat-link-actions [data-confirm] { font-weight: 500; color: var(--c-bg-elev); }
+.chat-link-actions .cds-btn-squish, .chat-link-actions [data-cds-part="paint"] {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
 }
-.page-drop-title {
-    font-size: 15px;
-    font-weight: 600;
-    margin-bottom: 4px;
-    letter-spacing: -0.01em;
+.chat-link-actions [data-cds-part="paint"] {
+    background: #ffffff1a;
+    box-shadow: inset 0 0 0 1px var(--c-line-strong);
+    transition: background-color 60ms ease-out, box-shadow 60ms ease-out;
 }
-.page-drop-sub {
-    font-size: 12.5px;
-    color: var(--c-text-dim);
-    line-height: 1.5;
+.chat-link-actions button:hover [data-cds-part="paint"] { background: var(--c-hover); }
+.chat-link-actions [data-confirm] .cds-btn-squish { inset: .5px; }
+.chat-link-actions [data-confirm] [data-cds-part="paint"] { background: var(--c-text); box-shadow: none; }
+.chat-link-actions [data-confirm]:hover [data-cds-part="paint"] { background: color-mix(in srgb, var(--c-text) 86%, var(--c-bg-elev)); }
+.chat-link-actions button:is(:focus-visible, [data-initial-focus]:focus), .chat-link-body input:focus-visible {
+    outline: none;
+    box-shadow: var(--cds-focus-shadow);
+}
+.chat-link-actions button:is(:focus-visible, [data-initial-focus]:focus) [data-cds-part="paint"] {
+    box-shadow: inset 0 0 0 1px var(--c-bg-elev);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .chat-link-actions .cds-btn-squish { transition: transform .45s var(--cds-btn-spring); }
+    .chat-link-actions button:active .cds-btn-squish { transform: scale(.975); transition: transform 60ms ease-out; }
 }
 
 /* §23.4 阴影调淡
@@ -8007,8 +8117,16 @@ html:not([data-theme="light"]) #claudeSettingsView.active .claude-settings-page 
     opacity: 0;
 }
 .claude-recent-header:hover .claude-group-by-btn,
-.claude-recent-header:focus-within .claude-group-by-btn {
+.claude-recent-header:focus-within .claude-group-by-btn,
+.recent-item:focus-within .recent-item-actions {
     opacity: 1;
+}
+@media (hover: none), (pointer: coarse) {
+    .recent-item-actions, .claude-group-by-btn {
+        opacity: 1;
+        width: 32px;
+        height: 32px;
+    }
 }
 .claude-group-by-btn:hover {
     background: var(--c-hover);
@@ -9129,7 +9247,7 @@ body.claude-upgrade-modal-open {
             ring 1px rgba(11,11,11,.10)，与 composer 间 gap 8
      结构   icon 20×20(gray-600) + text 14/20(gray-600) +
             CTA h28 radius 7 px-10 + close 28×28 radius 7
-     移动端 CTA 折到第二行，缩进 28px(=icon20+gap8) 与文本列对齐 */
+     移动端 CTA 默认折行；月度耗尽条在下方单独使用紧凑单行样式。 */
 .claude-composer-quota-ribbon {
     width: 100%;
     margin-bottom: 8px;
@@ -9147,12 +9265,9 @@ body.claude-upgrade-modal-open {
     width: 100%;
     box-sizing: border-box;
     padding: 12px;
-    border: 0;
     border-radius: 14px;
     background: var(--c-bg);
-    box-shadow:
-        inset 0 0 0 0.5px var(--c-line),
-        0 0 0 1px var(--c-line);
+    border: 1px solid color-mix(in srgb, var(--c-text) 15%, transparent);
     color: var(--c-text-soft);
     font-size: 14px;
     line-height: 20px;
@@ -9235,6 +9350,57 @@ body.claude-upgrade-modal-open {
         /* icon 20 + gap 8 → 与文本列左缘对齐（保存页 CTA x=48 = 内容x20+28） */
         margin-left: 28px;
     }
+}
+
+/* 用输入区的可用宽度切换短句，侧栏展开时也不让按钮掉到第二行。 */
+.claude-composer-quota-ribbon.is-monthly {
+    container-type: inline-size;
+}
+.is-monthly .claude-composer-quota-ribbon-inner {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 8px 7px 10px;
+    border-radius: 12px;
+    white-space: nowrap;
+}
+.is-monthly .claude-composer-quota-ribbon-icon,
+.is-monthly .claude-composer-quota-ribbon-icon svg {
+    width: 16px;
+    height: 16px;
+}
+.is-monthly .claude-composer-quota-ribbon-msg {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.is-monthly .claude-composer-quota-ribbon-msg .text-sm,
+.is-monthly .quota-short,
+.is-monthly .claude-composer-quota-upgrade-link {
+    font-size: 12px;
+    line-height: 18px;
+}
+.is-monthly .claude-composer-quota-ribbon-action {
+    order: 0;
+    flex: none;
+    margin-left: auto;
+}
+.is-monthly .claude-composer-quota-upgrade-link {
+    height: 24px;
+    padding: 0 8px;
+}
+.is-monthly .claude-composer-quota-ribbon-close {
+    width: 24px;
+    height: 24px;
+}
+.is-monthly .quota-short { display: none; }
+@container (max-width: 634px) {
+    .is-monthly .claude-composer-quota-ribbon-msg .text-sm { display: none; }
+    .is-monthly .quota-short { display: inline; }
+}
+@container (max-width: 360px) {
+    .is-monthly .claude-composer-quota-ribbon-icon { display: none; }
+    .is-monthly .claude-composer-quota-ribbon-inner { gap: 3px; padding-inline: 6px; }
 }
 
 /* ───────────────────────────────────────────────────────────
@@ -11453,7 +11619,12 @@ html[data-theme="black"] .composer:focus-within {
     align-items: center !important;
     gap: 8px !important;
     min-width: 0;
-    flex: 0 1 auto;
+    flex: 1 1 0;
+    container: shortcuts / inline-size;
+}
+#homeView:not(.chatting) .composer-chin-right {
+    flex: none;
+    max-width: 48%;
 }
 #composerChin .claude-suggest-row {
     margin: 0 !important;
@@ -11462,8 +11633,13 @@ html[data-theme="black"] .composer:focus-within {
     flex-wrap: nowrap !important;
     justify-content: flex-start !important;
     gap: 6px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    scrollbar-width: none;
 }
 #composerChin .claude-suggest {
+    flex: none;
+    white-space: nowrap;
     height: 24px !important;
     padding: 0 8px !important;
     gap: 5px !important;
@@ -11475,39 +11651,22 @@ html[data-theme="black"] .composer:focus-within {
     width: 14px !important;
     height: 14px !important;
 }
-/* 移动端 chin：保持单行 —— 胶囊横向滑动，模型选择器钉最右。
-   旧方案 chin 换行 + 胶囊再换行 → 375px 下盒底垂 100px 胶囊块（贴死难看）。
-   chin-left 必须 min-width:0 + overflow:hidden（flex 子项默认不收缩，
-   没有它 suggest-row 会把 chin 撑出横向溢出）。 */
+/* 侧栏、模型名都会挤占空间，按左栏实宽而不是视口决定是否精简。 */
+@container shortcuts (max-width: 414px) {
+    #composerChin .claude-suggest-row { gap: 4px !important; }
+    #composerChin .claude-suggest { padding-inline: 5px !important; gap: 3px !important; }
+}
+@container shortcuts (max-width: 302px) {
+    #composerChin .claude-suggest svg { display: none; }
+    #composerChin .claude-suggest { padding-inline: clamp(2px, calc(10cqi - 17px), 9px) !important; }
+}
+/* 手机宽度不足时，左侧可横滑，右侧保留模型入口。 */
 @media (max-width: 768px) {
     .composer-chin {
         flex-wrap: nowrap !important;
         gap: 6px !important;
     }
-    .composer-chin-left {
-        flex: 1 1 auto !important;
-        min-width: 0 !important;
-        overflow: hidden !important;
-    }
-    .composer-chin-right {
-        flex: 0 0 auto !important;
-        margin-left: auto !important;
-    }
-    #composerChin .claude-suggest-row {
-        flex-wrap: nowrap !important;
-        overflow-x: auto !important;
-        overflow-y: hidden !important;
-        scrollbar-width: none !important;
-        max-width: 100% !important;
-        padding-bottom: 2px !important;
-        -webkit-overflow-scrolling: touch;
-    }
-    #composerChin .claude-suggest-row::-webkit-scrollbar {
-        display: none !important;
-    }
-    #composerChin .claude-suggest {
-        flex-shrink: 0 !important;
-    }
+    #composerChin .claude-suggest-row { padding-bottom: 2px !important; }
 }
 
 /* ───────────────────────────────────────────────────────────
@@ -12056,6 +12215,10 @@ html[data-theme="dark"] .model-current svg {
       被裁一边往右滑，看着像漂走了）。
    ─────────────────────────────────────────────────────────── */
 
+/* 首页高度由输入行和工具行撑开，不继承旧 .is-multiline 的 148px 下限。 */
+#homeView:not(.chatting) .composer {
+    min-height: 0 !important;
+}
 /* ── 1) home 态发送槽：盒右下角 ── */
 #homeView:not(.chatting) .composer-send-slot {
     /* 移动端 .composer-actions 有 position:relative !important，同样要覆盖。 */
@@ -12064,6 +12227,10 @@ html[data-theme="dark"] .model-current svg {
     right: 8px;
     bottom: 8px;
     z-index: 3;
+}
+@media (max-width: 768px) {
+    /* 与移动端加号的 36px 触控区等高，避免沿用桌面 32px 槽。 */
+    #homeView:not(.chatting) .composer-send-slot { height: 36px; }
 }
 /* 工具行右侧给发送槽让位（模型气泡 popover 也在这条里） */
 #homeView:not(.chatting) .composer-tools-row {

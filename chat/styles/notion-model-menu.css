@@ -484,6 +484,7 @@ html:not([data-theme="light"]):not([data-mode="light"]) .nmm {
 @media (max-width: 768px) {
     #homeView:not(.chatting) .composer-input-row > .nmm-signal {
         right: 48px;
+        bottom: 12px; /* 28px 信号格居中对齐 36px 工具行 */
     }
     #homeView:not(.chatting) .composer-tools-row {
         padding-right: 80px;

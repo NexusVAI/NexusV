@@ -28,16 +28,28 @@
     var accountPlanObserverMuted = false;
     var accountPlanRefreshTimer = 0;
     var tierAuthWaitTimer = 0;
+    let projectSearch = null;
 
     // 等待 DOM ready，避免脚本在 cancri_chat.js 初始化前 query 不到 DOM。
-    function syncDataUploadConsentFromServer() {
-        var app = window.CancriApp;
-        if (!app || typeof app.fetchChatDataUploadConsent !== 'function') return;
-        app.fetchChatDataUploadConsent().then(function (enabled) {
-            if (app.state) app.state.chatDataUploadEnabled = enabled;
-            var toggle = document.getElementById('claudeDataUploadToggle');
-            if (toggle) toggle.checked = enabled !== false;
-        }).catch(function () { /* ignore */ });
+    let consentRequest = 0;
+    async function syncDataUploadConsentFromServer() {
+        const app = window.CancriApp;
+        const toggle = document.getElementById('claudeDataUploadToggle');
+        if (!toggle || toggle.dataset.busy) return;
+        const request = ++consentRequest;
+        toggle.dataset.busy = 'read';
+        toggle.disabled = true;
+        toggle.indeterminate = true;
+        let enabled;
+        try { enabled = await app?.fetchChatDataUploadConsent?.(); } catch (_) {}
+        if (request !== consentRequest) return;
+        delete toggle.dataset.busy;
+        const known = typeof enabled === 'boolean';
+        if (known && app.state) app.state.chatDataUploadEnabled = enabled;
+        toggle.checked = enabled === true;
+        toggle.indeterminate = !known;
+        toggle.disabled = !known || !app?.setChatDataUploadEnabled;
+        toggle.title = known ? '' : '未能读取隐私设置，请重新打开隐私页重试。';
     }
 
     if (document.readyState === 'loading') {
@@ -77,6 +89,7 @@
             bindHomeInputDefensiveFocus,
             bindSettingsModalClose,
             bindPageDragOverlay,
+            bindAssistantLinkDialog,
             bindRecentHeaderToggle,
             bindGroupByDropdown,
             bindVoiceHoverAnimation,
@@ -311,26 +324,28 @@
             if ([btn, sidebarToggle].some(function (toggle) { return toggle && toggle.contains(e.target); })) return;
             closeDrawer();
         });
-        // 屏幕变宽（旋转横屏 / 缩放）时自动清 drawer 状态。
-        // 桌面端不应继承 .collapsed（rail 模式），只保留用户手动切换。
-        window.matchMedia('(min-width: 769px)').addEventListener('change', function (e) {
-            if (e.matches) {
-                // 清掉 closeDrawer 的待定计时器，防止它在切回桌面后补一个
-                // .collapsed 把桌面侧栏折成 rail。
-                if (closeAnimationTimer) {
-                    clearTimeout(closeAnimationTimer);
-                    closeAnimationTimer = null;
-                }
-                document.body.classList.remove('sidebar-open');
-                const sidebar = sidebarEl();
-                if (sidebar) {
-                    sidebar.classList.remove('is-mobile-open');
-                    sidebar.classList.remove('is-mobile-closing');
-                    sidebar.dataset.open = 'false';
-                }
-                setToggleExpanded(false);
-                // 桌面端不强制 collapsed，由用户/cancri_chat 自己管。
+        // 手机关闭依赖 .collapsed，桌面同名 class 却代表用户选择的窄栏。
+        const mobile = window.matchMedia('(max-width: 768px)');
+        let desktopCollapsed = false;
+        function syncBreakpoint() {
+            const sidebar = sidebarEl();
+            if (!sidebar) return;
+            clearTimeout(closeAnimationTimer);
+            closeAnimationTimer = null;
+            document.body.classList.remove('sidebar-open');
+            syncMobileSidebarState(sidebar, false);
+            if (mobile.matches) {
+                sidebar.classList.add('collapsed');
+            } else {
+                sidebar.classList.toggle('collapsed', desktopCollapsed);
+                delete sidebar.dataset.collapsed;
+                sidebarToggle?.setAttribute('aria-expanded', String(!desktopCollapsed));
             }
+        }
+        if (mobile.matches) syncBreakpoint();
+        mobile.addEventListener('change', function () {
+            if (mobile.matches) desktopCollapsed = sidebarEl()?.classList.contains('collapsed') || false;
+            syncBreakpoint();
         });
     }
 
@@ -360,7 +375,7 @@
 
         function update() {
             const isChatting = homeView.classList.contains('chatting');
-            document.body.classList.toggle('is-chatting', isChatting);
+            document.body.classList.toggle('is-chatting', homeView.classList.contains('active') && isChatting);
             if (!isChatting) {
                 titleEl.textContent = '新聊天';
                 delete titleEl.dataset.savedTitle;
@@ -438,17 +453,17 @@
         modelSelector.classList.add('claude-model-selector-inline');
     }
 
-    // 1. Suggest pills（写 / 学习 / 代码 / 生活提示 / Gmail）
+    // 1. Suggest pills（写 / 学习 / 代码 / 生活提示 / 邮件）
     function bindSuggestPills() {
         const homeInput = document.getElementById('homeInput');
         if (!homeInput) return;
         document.querySelectorAll('.claude-suggest[data-prompt-template]').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 const tmpl = btn.getAttribute('data-prompt-template') || '';
-                homeInput.value = tmpl;
+                if (!tmpl || homeInput.disabled || homeInput.readOnly) return;
+                homeInput.value += (homeInput.value && !homeInput.value.endsWith('\n') ? '\n' : '') + tmpl;
                 homeInput.focus();
-                // 把光标移到末尾
-                homeInput.setSelectionRange(tmpl.length, tmpl.length);
+                homeInput.setSelectionRange(homeInput.value.length, homeInput.value.length);
                 // 触发 input 事件让 cancri_chat.js 的 sendChatBtn enable 逻辑跑起来
                 homeInput.dispatchEvent(new Event('input', { bubbles: true }));
             });
@@ -472,12 +487,14 @@
             openSearch();
         }, { capture: true });
 
+        let projects = [];
         function openSearch() {
+            // 来源文本可能很长，不要每敲一个字就重新解析整个项目存储。
+            projects = projectSearch ? projectSearch.readProjects().map(({ id, name }) => ({ id, name })) : [];
             modal.setAttribute('aria-hidden', 'false');
             modal.classList.add('open');
-            renderResults('');
-            // 给浏览器渲染一帧再 focus
-            requestAnimationFrame(function () { input.focus(); });
+            renderResults(input.value.trim().toLowerCase());
+            requestAnimationFrame(function () { if (modal.classList.contains('open')) input.focus(); });
         }
         function closeSearch() {
             modal.setAttribute('aria-hidden', 'true');
@@ -491,27 +508,65 @@
             if (e.target === modal) closeSearch();
         });
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && modal.classList.contains('open')) closeSearch();
-        });
+            if (e.defaultPrevented || e.isComposing || e.altKey) return;
+            if (e.key === 'Escape' && modal.classList.contains('open')) {
+                e.preventDefault();
+                e.stopPropagation();
+                closeSearch();
+                return;
+            }
+            if (!e.ctrlKey || e.metaKey) return;
+            const search = !e.shiftKey && e.key.toLowerCase() === 'k';
+            const create = e.shiftKey && e.key.toLowerCase() === 'o';
+            if (!search && !create) return;
+            const api = window.CancriApp;
+            if (api?.state?.modal || document.querySelector('#authOverlay.visible, dialog[open], #claudeSettingsView.active, #claudeMemoryImportModal:not([hidden])')) return;
+            e.preventDefault();
+            if (e.repeat) return;
+            if (search) return openSearch();
+            if (api?.hasComposerDraft?.() || document.getElementById('homeInput')?.value) {
+                showToast('请先处理聊天输入框中的草稿或附件。');
+                return;
+            }
+            closeSearch();
+            document.getElementById('newChatBtn')?.click();
+        }, true);
 
-        // 简单本地过滤：从 #chatHistoryList 里抓现有条目作为搜索源
+        // 搜索只读本地项目和已渲染的聊天列表。
         input.addEventListener('input', function () {
             renderResults(input.value.trim().toLowerCase());
+        });
+
+        modal.addEventListener('keydown', function (e) {
+            if (e.isComposing || !results) return;
+            const row = e.target.closest('.claude-search-row');
+            if (!row && e.target !== input) return;
+            let target;
+            if (e.key === 'ArrowDown') target = row ? row.nextElementSibling : results.querySelector('.claude-search-row');
+            else if (e.key === 'ArrowUp' && row) target = row.previousElementSibling || input;
+            else if (e.key === 'Enter' || (row && e.key === ' ')) {
+                e.preventDefault();
+                if (!e.repeat) (row || results.querySelector('.claude-search-row'))?.click();
+                return;
+            }
+            if (target) {
+                e.preventDefault();
+                target.focus();
+            }
         });
 
         function renderResults(query) {
             if (!results) return;
             const historyItems = document.querySelectorAll('#chatHistoryList .recent-item, #chatHistoryList [data-chat-id], #chatHistoryList [data-conv-id]');
-            if (historyItems.length === 0) {
-                results.innerHTML = '<div class="claude-search-empty">暂无聊天记录可供搜索</div>';
-                return;
-            }
-            const matched = [];
+            const matched = projects.filter(function (p) {
+                return p.name.toLowerCase().includes(query);
+            }).slice(0, 10).map(function (p) {
+                return { text: '项目 · ' + p.name, projectId: p.id };
+            });
             historyItems.forEach(function (el) {
-                const text = (el.textContent || '').trim();
-                if (!query || text.toLowerCase().indexOf(query) !== -1) {
-                    const chatId = el.getAttribute('data-chat-id') || el.getAttribute('data-conv-id') || '';
-                    matched.push({ text: text, id: chatId, source: el });
+                const text = ((el.querySelector('.recent-item-title') || el).textContent || '').trim();
+                if (text.toLowerCase().includes(query)) {
+                    matched.push({ text: text, source: el.querySelector('a') || el });
                 }
             });
             if (matched.length === 0) {
@@ -522,7 +577,7 @@
                 const safeText = m.text.replace(/[<>&"']/g, function (c) {
                     return ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' })[c];
                 });
-                return '<div class="claude-search-row" data-idx="' + idx + '">' +
+                return '<div class="claude-search-row" role="button" tabindex="0" data-idx="' + idx + '">' +
                     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' +
                     '<span class="claude-search-row-title">' + safeText + '</span>' +
                     '</div>';
@@ -531,7 +586,9 @@
             results.querySelectorAll('.claude-search-row').forEach(function (row, idx) {
                 row.addEventListener('click', function () {
                     closeSearch();
-                    matched[idx].source.click();
+                    const result = matched[idx];
+                    if (result.projectId) projectSearch.openProject(result.projectId);
+                    else result.source.click();
                 });
             });
         }
@@ -671,12 +728,18 @@
         } catch (e) { return ''; }
     }
 
+    function tierCacheOwner() {
+        try {
+            return JSON.parse(localStorage.getItem('cancri_supabase_auth') || 'null')?.user?.id || '';
+        } catch { return ''; }
+    }
+
     function readTierCache(allowDegraded) {
         try {
             var raw = localStorage.getItem(TIER_CACHE_KEY);
             if (!raw) return null;
             var parsed = JSON.parse(raw);
-            if (!parsed || typeof parsed !== 'object') return null;
+            if (!parsed?.uid || parsed.uid !== tierCacheOwner()) return null;
             if (typeof parsed.cachedAt !== 'number') return null;
             var maxAge = allowDegraded ? TIER_DEGRADED_CACHE_TTL_MS : TIER_CACHE_TTL_MS;
             if (Date.now() - parsed.cachedAt > maxAge) return null;
@@ -688,6 +751,7 @@
     function writeTierCache(sub) {
         try {
             localStorage.setItem(TIER_CACHE_KEY, JSON.stringify({
+                uid: tierCacheOwner(),
                 cachedAt: Date.now(),
                 subscription: sub,
             }));
@@ -770,6 +834,7 @@
             return;
         }
 
+        const owner = tierCacheOwner();
         var lastErr = null;
         var degraded = false;
         var gwFetch = typeof window.__cancriGatewayFetch === 'function'
@@ -787,6 +852,7 @@
                     body: JSON.stringify({ endpoint: 'get_my_subscription', __auth_token: token }),
                 }, { idempotent: true });
                 var data = resp ? await resp.json().catch(function () { return null; }) : null;
+                if (owner !== tierCacheOwner()) return;
                 if (!resp || !resp.ok) {
                     lastErr = new Error('HTTP ' + (resp && resp.status));
                     var code = data && data.code;
@@ -1009,6 +1075,10 @@
     // 监听 cancri_chat.js 在 Supabase auth 状态变化时派发的事件，确保登录就绪后
     // 一定会重新拉取真实档位（修首屏 token 未就绪的竞态），并兜底重试卡住的骨架。
     function bindTierAuthEvents() {
+        window.addEventListener('cancri:account-changed', function () {
+            latestTierSubscription = null;
+            tierRetryBlockedUntil = 0;
+        });
         window.addEventListener('cancri:auth-changed', function (e) {
             var signedIn = !!(e && e.detail && e.detail.signedIn);
             if (signedIn) {
@@ -1486,13 +1556,6 @@
                 if (newChatBtn) newChatBtn.click();
             });
         }
-        const selBtn = document.getElementById('claudeSelectChatsBtn');
-        if (selBtn) {
-            selBtn.addEventListener('click', function (e) {
-                e.preventDefault();
-                showToast('多选功能正在开发中');
-            });
-        }
     }
 
     function bindChatsPageList() {
@@ -1576,8 +1639,12 @@
             renderRows(chats);
         }
 
-        search?.addEventListener('input', render);
-        window.addEventListener('cancri:chat-history-saved', render);
+        search?.addEventListener('input', function () {
+            renderRows(app()?.getChatHistoryList?.() || []);
+        });
+        window.addEventListener('cancri:chat-history-saved', function () {
+            if (document.body.dataset.view === 'claudeChats') render();
+        });
         window.addEventListener('cancri:viewchange', function (e) {
             if (e.detail && e.detail.view === 'claudeChats') render();
         });
@@ -1640,6 +1707,7 @@
         let selectedColor = 'neutral';
         let detailProjectId = '';
         let detailTab = 'chats';
+        const projectDrafts = new Map();
 
         let list = document.getElementById('claudeProjectsList');
         if (!list) {
@@ -1699,9 +1767,6 @@
             renderSidebarProjects();
             renderProjectDetail();
         }
-        function activeProjectId() {
-            try { return localStorage.getItem(ACTIVE_PROJECT_KEY) || ''; } catch (_) { return ''; }
-        }
         function setActiveProject(id) {
             try {
                 if (id) localStorage.setItem(ACTIVE_PROJECT_KEY, id);
@@ -1713,7 +1778,7 @@
             return String(chat && chat.title || '新对话').trim() || '新对话';
         }
         function chatDate(chat) {
-            const raw = chat && (chat.updatedAt || chat.createdAt || chat.timestamp);
+            const raw = chat && (chat.updated_at || chat.created_at || chat.updatedAt || chat.createdAt || chat.timestamp);
             const d = raw ? new Date(raw) : null;
             if (!d || Number.isNaN(d.getTime())) return '';
             return String(d.getMonth() + 1) + '月' + String(d.getDate()) + '日';
@@ -1897,6 +1962,11 @@
         var projectVoiceListening = false;
         var projectVoiceRecognition = null;
         var projectVoiceBaseText = '';
+        var voiceProjectId = '';
+        function stopProjectVoice() {
+            voiceProjectId = '';
+            try { projectVoiceRecognition?.abort(); } catch (_) {}
+        }
         function updateProjectVoiceButtonState() {
             const btn = document.getElementById('claudeProjectVoiceBtn');
             if (!btn) return;
@@ -1914,12 +1984,14 @@
             projectVoiceRecognition.interimResults = true;
             projectVoiceRecognition.maxAlternatives = 1;
             projectVoiceRecognition.onstart = function () {
+                if (!voiceProjectId || voiceProjectId !== detailProjectId) return;
                 projectVoiceListening = true;
                 projectVoiceBaseText = document.getElementById('claudeProjectPromptInput')?.value || '';
                 updateProjectVoiceButtonState();
                 if (window.CancriApp && typeof window.CancriApp.showToast === 'function') window.CancriApp.showToast('开始语音输入');
             };
             projectVoiceRecognition.onresult = function (event) {
+                if (!voiceProjectId || voiceProjectId !== detailProjectId) return;
                 const transcript = Array.from(event.results).map(function (r) { return String(r[0]?.transcript || ''); }).join('').trim();
                 const input = document.getElementById('claudeProjectPromptInput');
                 if (!input) return;
@@ -1954,7 +2026,7 @@
                 recognition.stop();
                 return;
             }
-            try { recognition.start(); } catch (e) {
+            try { recognition.start(); voiceProjectId = detailProjectId; } catch (e) {
                 if (window.CancriApp && typeof window.CancriApp.showToast === 'function') window.CancriApp.showToast('语音输入已在运行');
             }
         }
@@ -2024,6 +2096,7 @@
             const sourceInput = document.createElement('input');
             sourceInput.type = 'file';
             sourceInput.id = 'claudeProjectSourceFileInput';
+            sourceInput.accept = 'text/*,.md,.json,.csv,.yaml,.yml,.xml,.js,.ts,.py,.log';
             sourceInput.multiple = true;
             sourceInput.hidden = true;
             view.appendChild(sourceInput);
@@ -2115,7 +2188,7 @@
                 const reader = new FileReader();
                 reader.onload = function () { resolve(String(reader.result || '')); };
                 reader.onerror = function () { resolve(''); };
-                reader.readAsText(file);
+                reader.readAsText(file.slice(0, 128004));
             });
         }
         async function reserveProjectSourceUsage(files) {
@@ -2126,28 +2199,23 @@
         // 2026-09-13：与聊天附件同一根因 —— 二进制文档（PDF/Word/表格）不能当文本读，
         // readAsText 会解出一整份乱码。这里虽然会把内容截到 32000 字符，但**读取本身**
         // 就已经把几 MB 的二进制拉进内存、算力白烧。命中即整份跳过并提示。
-        const BINARY_SOURCE_RE = /\.(pdf|doc|docx|ppt|pptx|xls|xlsx)$/i;
+        function isTextSource(file) {
+            return file.type?.startsWith('text/') || /\.(txt|md|json|csv|yaml|yml|xml|js|ts|py|log)$/i.test(file.name);
+        }
         async function addProjectSources(projectId, files) {
-            const projects = readProjects();
-            const project = projects.find(function (p) { return p.id === projectId; });
-            if (!project) return;
+            if (!readProjects().some(function (p) { return p.id === projectId; })) return;
             const incoming = Array.from(files || []).filter(Boolean);
-            const rejected = incoming.filter(function (f) { return BINARY_SOURCE_RE.test(String(f.name || '')); });
-            const fileList = incoming.filter(function (f) { return !BINARY_SOURCE_RE.test(String(f.name || '')); });
-            if (rejected.length) {
-                const api = app();
-                if (api && typeof api.showToast === 'function') {
-                    api.showToast('已跳过 ' + rejected.length + ' 个二进制文件（PDF/Word 等会被读成乱码），请先转成 .txt / .md 或图片。');
-                }
-            }
+            const fileList = incoming.filter(isTextSource);
+            const skipped = incoming.length - fileList.length;
+            if (skipped) showToast('已跳过 ' + skipped + ' 个不支持的文件，请先转成 .txt 或 .md。');
             if (!fileList.length) return;
             const allowed = await reserveProjectSourceUsage(fileList);
             if (!allowed) return;
-            project.sources = Array.isArray(project.sources) ? project.sources : [];
+            const additions = [];
             for (const file of fileList) {
                 const rawText = await readProjectSourceText(file);
                 const text = rawText.replace(/\u0000/g, '').trim();
-                project.sources.unshift({
+                additions.unshift({
                     id: 'source_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8),
                     name: file.name,
                     type: file.type || 'application/octet-stream',
@@ -2158,10 +2226,17 @@
                     status: text ? 'indexed' : 'metadata_only',
                 });
             }
+            // 等待配额和文件读取期间可能有新聊天、移除或另一批来源写入。
+            const projects = readProjects();
+            const project = projects.find(function (p) { return p.id === projectId; });
+            if (!project) return;
+            project.sources = additions.concat(project.sources);
             project.updatedAt = new Date().toISOString();
-            writeProjects(projects);
-            detailTab = 'sources';
-            renderProjectDetail();
+            if (detailProjectId === projectId) detailTab = 'sources';
+            try { writeProjects(projects); } catch (_) {
+                showToast('来源保存失败，请检查本地存储空间。');
+                return;
+            }
             const api = app();
             if (api && typeof api.showToast === 'function') api.showToast('来源已添加，AI 会在项目聊天中读取可解析文本。');
         }
@@ -2209,26 +2284,32 @@
             renderProjectDetail();
         }
         function beginProjectChat(projectId, prompt, autoSend) {
-            setActiveProject(projectId);
-            detailProjectId = projectId;
-            writeProjects(touchProject(readProjects(), projectId));
             const api = app();
-            setView('home');
-            if (api && typeof api.newChat === 'function') api.newChat();
             const input = document.getElementById('homeInput');
-            if (input) {
-                requestAnimationFrame(function () {
-                    input.value = prompt || '';
-                    input.dispatchEvent(new Event('input', { bubbles: true }));
-                    input.focus();
-                    if (autoSend && prompt) {
-                        document.getElementById('sendChatBtn')?.click();
-                    }
-                });
+            const send = document.getElementById('sendChatBtn');
+            if (!input || !api?.newChat || !api.hasComposerDraft || (autoSend && !send)) {
+                showToast('聊天功能未就绪，请刷新后重试。');
+                return;
             }
-            // 清空项目页输入框状态
-            const projectInput = document.getElementById('claudeProjectPromptInput');
-            if (projectInput) {
+            if (input.value || api.hasComposerDraft()) {
+                showToast('请先处理聊天输入框中的草稿或附件，再发起项目聊天。');
+                return;
+            }
+            const projects = readProjects();
+            if (!projects.some(function (p) { return p.id === projectId; })) return;
+            stopProjectVoice();
+            setActiveProject(projectId);
+            writeProjects(touchProject(projects, projectId));
+            setView('home');
+            api.newChat({ projectId: projectId });
+            input.focus();
+            if (!autoSend || !prompt) return;
+            // 检查、转入首页和发送保持同步，避免下一帧误发其他会话的内容。
+            input.value = prompt;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            send.click();
+            if (detailProjectId === projectId) {
+                const projectInput = document.getElementById('claudeProjectPromptInput');
                 projectInput.value = '';
                 projectInput.dispatchEvent(new Event('input', { bubbles: true }));
             }
@@ -2241,7 +2322,16 @@
         function openProject(projectId) {
             const project = readProjects().find(function (p) { return p.id === projectId; });
             if (!project) return;
-            detailProjectId = projectId;
+            if (detailProjectId !== projectId) {
+                stopProjectVoice();
+                const input = document.getElementById('claudeProjectPromptInput');
+                if (input) {
+                    if (detailProjectId && input.value) projectDrafts.set(detailProjectId, input.value);
+                    input.value = projectDrafts.get(projectId) || '';
+                    projectDrafts.delete(projectId);
+                }
+                detailProjectId = projectId;
+            }
             detailTab = 'chats';
             setActiveProject(projectId);
             writeProjects(touchProject(readProjects(), projectId));
@@ -2251,8 +2341,7 @@
             renderProjectDetail();
             renderSidebarProjects();
         }
-        function attachSavedChat(chatId) {
-            const id = activeProjectId();
+        function attachSavedChat(chatId, id) {
             if (!id || !chatId) return;
             const projects = readProjects();
             const project = projects.find(function (p) { return p.id === id; });
@@ -2300,7 +2389,7 @@
                 const upload = document.createElement('button');
                 upload.type = 'button';
                 upload.className = 'claude-project-source-upload';
-                upload.innerHTML = '<span>' + iconSvg('folder') + '</span><strong>上传来源</strong><small>文件会作为项目知识源索引，AI 按需读取，不随每条消息重复发送全文。</small>';
+                upload.innerHTML = '<span>' + iconSvg('folder') + '</span><strong>上传来源</strong><small>仅支持文本文件。每次提问会附带最近 6 份来源的开头，每份最多 3,200 字符，合计最多 12,000 字符。</small>';
                 upload.addEventListener('click', function () {
                     document.getElementById('claudeProjectSourceFileInput')?.click();
                 });
@@ -2325,7 +2414,7 @@
                         const name = document.createElement('strong');
                         name.textContent = source.name || '未命名来源';
                         const meta = document.createElement('small');
-                        meta.textContent = formatBytes(source.size) + (source.content ? ' · 已读取文本' : ' · 仅保存元数据');
+                        meta.textContent = formatBytes(source.size) + (source.truncated ? ' · 已截取前 32,000 字符' : source.content ? ' · 已读取文本' : ' · 仅保存元数据');
                         copy.appendChild(name);
                         copy.appendChild(meta);
                         const remove = document.createElement('button');
@@ -2437,7 +2526,7 @@
                 if (chatList.childNodes.length) card.appendChild(chatList);
                 card.addEventListener('click', function () { openProject(project.id); });
                 card.addEventListener('keydown', function (e) {
-                    if (e.key === 'Enter' || e.key === ' ') {
+                    if (e.target === card && (e.key === 'Enter' || e.key === ' ')) {
                         e.preventDefault();
                         openProject(project.id);
                     }
@@ -2469,6 +2558,7 @@
             setActiveProject('');
             renderSidebarProjects();
         }, true);
+        projectSearch = { readProjects, openProject };
         search?.addEventListener('input', renderProjects);
         window.addEventListener('cancri:viewchange', function (e) {
             if (e.detail && e.detail.view === 'claudeProjects') renderProjects();
@@ -2477,8 +2567,26 @@
             requestAnimationFrame(relocateModelSelector);
         });
         window.addEventListener('cancri:chat-history-saved', function (e) {
-            const chatId = e.detail && e.detail.chatId;
-            attachSavedChat(chatId);
+            attachSavedChat(e.detail?.chatId, e.detail?.projectId);
+        });
+        window.addEventListener('cancri:chat-history-deleted', function (e) {
+            const chatId = e.detail?.chatId;
+            if (!chatId) return;
+            const projects = readProjects();
+            let changed = false;
+            projects.forEach(function (project) {
+                if (!project.chatIds.length || (chatId !== 'all' && !project.chatIds.includes(chatId))) return;
+                project.chatIds = chatId === 'all' ? [] : project.chatIds.filter(function (id) { return id !== chatId; });
+                changed = true;
+            });
+            if (changed) writeProjects(projects);
+        });
+        window.addEventListener('cancri:auth-changed', function (e) {
+            if (e.detail?.signedIn) return;
+            stopProjectVoice();
+            projectDrafts.clear();
+            const input = document.getElementById('claudeProjectPromptInput');
+            if (input) input.value = '';
         });
         window.addEventListener('cancri:restore-session', function (e) {
             const saved = e.detail || {};
@@ -2516,6 +2624,7 @@
                         }
                     }
                     if (key === 'capability') populateCapabilitiesForm();
+                    if (key === 'privacy' && dataUploadToggle?.indeterminate) syncDataUploadConsentFromServer();
                     if (key === 'account') {
                         loadClaudeAccount();
                     }
@@ -2709,8 +2818,30 @@
             }
         }
 
+        const capMemory = document.getElementById('claudeCapMemoryGen');
+        function syncCapabilityMemory() {
+            if (!capMemory) return;
+            capMemory.checked = app?.state?.userMemoryEnabled !== false;
+            capMemory.disabled = !app?.setMemoryGenerationEnabled || Boolean(capMemory.dataset.saving);
+        }
+        if (capMemory) {
+            capMemory.addEventListener('change', async function () {
+                if (capMemory.disabled) return;
+                capMemory.dataset.saving = '1';
+                capMemory.disabled = true;
+                try { await app.setMemoryGenerationEnabled(capMemory.checked); }
+                finally {
+                    delete capMemory.dataset.saving;
+                    syncCapabilityMemory();
+                }
+            });
+            // 概述面板由 main.js 在读取、修改和回滚记忆设置后重绘。
+            const container = document.getElementById('claudeMemoriesContainer');
+            if (container) new MutationObserver(syncCapabilityMemory).observe(container, { childList: true });
+        }
         function populateCapabilitiesForm() {
             if (!app) return;
+            syncCapabilityMemory();
             const capInlineViz = document.getElementById('claudeCapInlineViz');
             if (capInlineViz) {
                 capInlineViz.checked = app.state.inlineMermaidEnabled !== false;
@@ -2750,10 +2881,6 @@
                 if (sysPromptCount) {
                     sysPromptCount.textContent = String((st.customInstructions || '').length);
                 }
-            }
-            const dataUploadToggle = document.getElementById('claudeDataUploadToggle');
-            if (dataUploadToggle) {
-                dataUploadToggle.checked = st.chatDataUploadEnabled !== false;
             }
             refreshAvatar();
         }
@@ -2873,10 +3000,27 @@
         // 2026-06-25：对话数据上传/模型改进训练同意开关
         const dataUploadToggle = document.getElementById('claudeDataUploadToggle');
         if (dataUploadToggle) {
-            dataUploadToggle.addEventListener('change', function () {
-                if (app && typeof app.setChatDataUploadEnabled === 'function') {
-                    app.setChatDataUploadEnabled(dataUploadToggle.checked);
+            dataUploadToggle.addEventListener('change', async function () {
+                if (dataUploadToggle.disabled || !app?.setChatDataUploadEnabled) return;
+                dataUploadToggle.dataset.busy = 'write';
+                dataUploadToggle.disabled = true;
+                try { await app.setChatDataUploadEnabled(dataUploadToggle.checked); }
+                finally {
+                    delete dataUploadToggle.dataset.busy;
+                    dataUploadToggle.disabled = dataUploadToggle.indeterminate;
                 }
+            });
+            window.addEventListener('cancri:account-changed', function () {
+                delete dataUploadToggle.dataset.busy;
+                syncDataUploadConsentFromServer();
+            });
+            window.addEventListener('cancri:auth-changed', function (e) {
+                if (!e.detail?.signedIn) {
+                    consentRequest++;
+                    delete dataUploadToggle.dataset.busy;
+                    dataUploadToggle.disabled = dataUploadToggle.indeterminate = true;
+                    dataUploadToggle.checked = false;
+                } else if (dataUploadToggle.indeterminate) syncDataUploadConsentFromServer();
             });
         }
 
@@ -2891,7 +3035,8 @@
         const settingsView = document.getElementById('claudeSettingsView');
         if (settingsView && typeof MutationObserver !== 'undefined') {
             new MutationObserver(function () {
-                if (!settingsView.hasAttribute('hidden')) {
+                if (settingsView.classList.contains('active') && !settingsView.classList.contains('is-closing')) {
+                    if (dataUploadToggle?.indeterminate) syncDataUploadConsentFromServer();
                     populateOverviewForm();
                     populateCapabilitiesForm();
                 }
@@ -3157,15 +3302,8 @@
         window.addEventListener('resize', sizeDropdownByViewport);
         sizeDropdownByViewport();
 
-        // 2026-06-24: index.html chat 页改为全展开模型列表（IDE 风格），不启用
-        // cascade 折叠 / "更多模型 →" 子菜单。claude.html（Claude 1:1 复刻页）保留
-        // 原有 cascade 交互。判定按 location.pathname：含 claude.html 才走折叠路径。
-        // ⛔ 禁改：去掉此守卫会让 index.html 主 chat 页桌面端只剩 1 个 active 模型，
-        // 其余 63 个被 .claude-collapsed-models 的 display:none 折叠（用户报"只显示一个模型"）。
-        // 2026-09-25: 地址栏会被 js/clean-url.js 去掉 .html，/chat/claude 也要命中。
-        if (!/\/claude(\.html)?$/i.test(location.pathname)) {
-            return;
-        }
+        // 三层菜单自行管理子菜单，不能再被旧 cascade 折叠成仅当前模型。
+        if (dropdown.dataset.menu === 'layered' || !/\/claude(\.html)?$/i.test(location.pathname)) return;
 
         // ── 2. PC 端 cascade submenu ──
         // 注入 "更多模型 →" 行（cancri 重渲染 content 后会被 observer 重新 append）
@@ -3610,7 +3748,15 @@
         }, { passive: false });
         // ESC 关闭（capture 先于 cancri_chat 全局 ESC，避免顺带关掉账户抽屉）
         document.addEventListener('keydown', function (e) {
-            if (e.key !== 'Escape') return;
+            if (e.key !== 'Escape' || e.isComposing || e.defaultPrevented) return;
+            const memoryModal = document.getElementById('claudeMemoryImportModal');
+            if (memoryModal && !memoryModal.hidden) {
+                e.preventDefault();
+                e.stopPropagation();
+                closeMemoryImportModal();
+                return;
+            }
+            if (e.target.closest?.('[data-action="edit-memory-input"]')) return;
             if (!view.classList.contains('active')) return;
             if (document.body && document.body.dataset.view === 'claudeSettings') {
                 e.preventDefault();
@@ -3620,15 +3766,8 @@
         }, true);
     }
 
-    // 2026-05-22 §23.3：全站文件拖入提示层。
-    //   - cancri_chat.js bindComposerDragAndDrop 只在 composer 元素监听 drag 事件，
-    //     用户从外部拖入时只有命中 composer 才有视觉反馈。
-    //   - 新方案：在 window 级监听 dragenter/over/leave/drop，激活全屏 .page-drop-overlay
-    //     给出"放手就上传"提示。drop 事件由 composer 自身的 listener 处理（实际接收文件），
-    //     这里的 overlay 仅做视觉提示，不抢走文件。
-    //   - 项目详情页 #claudeProjectDetailView 也走这个 overlay：用户拖入会高亮全屏，
-    //     drop 落到 .claude-project-composer 时由 bindProjectSourceDrop 处理。
-    //   - 不在登录页 / shop / api 子页激活：判断当前 path 必须是 chat/index|claude.html。
+    // 9/2 保存页的 ChatComposerDropScrim。遮罩不接管命中测试；输入框和项目
+    // 来源区沿用各自的 drop，只在聊天页空白区域补接文件。
     function bindPageDragOverlay() {
         if (document.getElementById('pageDropOverlay')) return;
         // 只在 chat 主页生效，子页面（API / 商店 / 登录）不需要这个提示
@@ -3639,70 +3778,123 @@
         var overlay = document.createElement('div');
         overlay.id = 'pageDropOverlay';
         overlay.className = 'page-drop-overlay';
+        overlay.dataset.cds = 'ChatComposerDropScrim';
         overlay.setAttribute('aria-hidden', 'true');
-        overlay.innerHTML =
-            '<div class="page-drop-card">' +
-                '<div class="page-drop-icon">' +
-                    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">' +
-                        '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>' +
-                        '<polyline points="14 2 14 8 20 8"/>' +
-                        '<line x1="12" y1="13" x2="12" y2="19"/>' +
-                        '<line x1="9" y1="16" x2="15" y2="16"/>' +
-                    '</svg>' +
-                '</div>' +
-                '<div class="page-drop-title">拖放文件到这里</div>' +
-                '<div class="page-drop-sub">松开即可添加到当前对话</div>' +
-            '</div>';
+        overlay.hidden = true;
+        overlay.innerHTML = `
+            <div class="page-drop-blur"></div>
+            <div class="page-drop-bg"></div>
+            <div class="page-drop-ring">
+                <div class="page-drop-glow"></div>
+                <div class="page-drop-icons">
+                    <span><span data-cds="Icon">&#xe08c;</span></span>
+                    <span><span data-cds="Icon">&#xe06f;</span></span>
+                    <span><span data-cds="Icon">&#xe072;</span></span>
+                </div>
+                <span>将文件拖放到此处以添加到对话</span>
+            </div>`;
         document.body.appendChild(overlay);
 
-        var depth = 0;
         function hasFiles(e) {
-            var types = (e.dataTransfer && e.dataTransfer.types) || [];
-            for (var i = 0; i < types.length; i++) {
-                if (types[i] === 'Files') return true;
-            }
-            return false;
+            return Array.from(e.dataTransfer?.types || []).includes('Files');
         }
-        function setActive(active) {
-            overlay.classList.toggle('is-active', Boolean(active));
-            overlay.setAttribute('aria-hidden', active ? 'false' : 'true');
+        function canAttach() {
+            return document.querySelector('#homeView.active') &&
+                !document.querySelector('#authOverlay.visible, dialog[open]') &&
+                !window.CancriApp?.state.sharedConversation;
         }
+        function hide() { overlay.hidden = true; }
         window.addEventListener('dragenter', function (e) {
-            if (!hasFiles(e)) return;
-            depth += 1;
-            setActive(true);
+            if (hasFiles(e) && canAttach()) overlay.hidden = false;
         });
         window.addEventListener('dragover', function (e) {
-            if (!hasFiles(e)) return;
-            // 阻止浏览器在 viewport 默认打开拖入文件（替换页面）；composer 自身的 drop
-            // listener 仍会接收 drop 事件并处理上传。
-            e.preventDefault();
+            if (hasFiles(e)) e.preventDefault();
         });
         window.addEventListener('dragleave', function (e) {
-            if (!hasFiles(e)) return;
-            depth = Math.max(0, depth - 1);
-            // 鼠标离开 viewport 时 e.relatedTarget 通常为 null
-            if (depth === 0 || !e.relatedTarget) {
-                depth = 0;
-                setActive(false);
-            }
+            if (!e.relatedTarget) hide();
         });
         window.addEventListener('drop', function (e) {
-            // 即使没命中 composer 也要关掉提示，否则一直挂着
-            depth = 0;
-            setActive(false);
-            // 不命中 composer 时的兜底：阻止浏览器默认（用其他页面替换当前页）
-            if (hasFiles(e) && e.target && !e.target.closest('[data-workbench-composer], .claude-project-composer, input[type="file"]')) {
-                e.preventDefault();
-            }
+            hide();
+            if (!hasFiles(e) || e.defaultPrevented || e.target.closest?.('input[type="file"]')) return;
+            e.preventDefault();
+            if (canAttach()) window.CancriApp?.handleSelectedAttachmentFiles(e.dataTransfer.files);
         });
-        // 兜底：拖动卡死时（dragleave 没触发的边界情况），ESC 一键关
+        window.addEventListener('dragend', hide);
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && overlay.classList.contains('is-active')) {
-                depth = 0;
-                setActive(false);
-            }
+            if (e.key === 'Escape') hide();
         });
+    }
+
+    // Greeting 9/18：ConfirmationDialog。原保存页只保留了打开态，使用原生
+    // dialog 接管焦点、Esc 和背景隔离；复选框只在确认打开后记住当前主机。
+    function bindAssistantLinkDialog() {
+        const messages = document.getElementById('chatMessages');
+        if (!messages) return;
+        let dialog;
+        let destination;
+        const preference = url => 'cancri_skip_link_prompt:' + url.host;
+
+        function createDialog() {
+            const panel = document.createElement('dialog');
+            panel.className = 'chat-link-dialog';
+            panel.dataset.cds = 'ConfirmationDialog';
+            panel.setAttribute('role', 'alertdialog');
+            panel.setAttribute('aria-labelledby', 'chatLinkTitle');
+            panel.setAttribute('aria-describedby', 'chatLinkDescription chatLinkUrl');
+            panel.innerHTML = `
+                <div class="chat-link-body">
+                    <h2 id="chatLinkTitle">打开外部链接</h2>
+                    <p id="chatLinkDescription">你即将离开 Cancri，访问以下外部链接：</p>
+                    <div id="chatLinkUrl" dir="ltr"></div>
+                    <label data-cds="Checkbox" data-size="sm">
+                        <input type="checkbox">
+                        <span>打开 <code dir="ltr"></code> 的链接时不再询问</span>
+                    </label>
+                    <div class="chat-link-actions">
+                        <button type="button" data-cds="Button" data-initial-focus autofocus>
+                            <span class="cds-btn-squish" aria-hidden="true"><span data-cds-part="paint"></span></span>
+                            <span>取消</span>
+                        </button>
+                        <button type="button" data-cds="Button" data-confirm>
+                            <span class="cds-btn-squish" aria-hidden="true"><span data-cds-part="paint"></span></span>
+                            <span>打开链接</span>
+                        </button>
+                    </div>
+                </div>`;
+            document.body.appendChild(panel);
+            panel.querySelector('[data-initial-focus]').onclick = () => panel.close();
+            panel.querySelector('[data-confirm]').onclick = () => {
+                if (panel.querySelector('input').checked) {
+                    try { localStorage.setItem(preference(destination), '1'); } catch { /* 存储不可用时仍可打开 */ }
+                }
+                panel.close();
+                window.open(destination.href, '_blank', 'noopener,noreferrer');
+            };
+            panel.addEventListener('click', e => {
+                if (e.target === panel) panel.close();
+            });
+            return panel;
+        }
+
+        function confirmLink(e) {
+            if (e.defaultPrevented || (e.type === 'auxclick' && e.button !== 1)) return;
+            const link = e.target.closest('.message.assistant a[href]:not([download])');
+            if (!link || !/^https?:$/.test(link.protocol) || link.origin === location.origin) return;
+            const url = new URL(link.href);
+            try {
+                if (localStorage.getItem(preference(url)) === '1') return;
+            } catch { /* 默认仍询问 */ }
+            e.preventDefault();
+            if (dialog?.open) return;
+            destination = url;
+            if (!dialog) dialog = createDialog();
+            dialog.querySelector('#chatLinkUrl').textContent = url.href;
+            dialog.querySelector('code').textContent = url.host;
+            dialog.querySelector('input').checked = false;
+            dialog.showModal();
+        }
+        messages.addEventListener('click', confirmLink);
+        messages.addEventListener('auxclick', confirmLink);
     }
 
     // 2026-05-20：记忆区事件委托（删除 / 开关 / 手填槽位）
@@ -3825,9 +4017,7 @@
                 closeDropdown();
                 window.CANCRI_GROUP_BY = value;
                 try { localStorage.setItem(STORAGE_KEY, value); } catch (err) {}
-                if (typeof window.renderChatHistoryList === 'function') {
-                    window.renderChatHistoryList();
-                }
+                window.CancriApp?.renderChatHistoryList?.({ refresh: false });
             });
         });
         document.addEventListener('click', function (e) {
@@ -4416,10 +4606,11 @@
             '<div class="claude-usage-cell claude-usage-cell--time">时间</div>' +
             '</div>';
         var rows = calls.map(function (c) {
-            var isSuccess = !c.counted_as_failure && Number(c.status_code) > 0 && Number(c.status_code) < 400;
-            var statusHtml = isSuccess
-                ? '<span class="claude-usage-status-success">成功</span>'
-                : '<span class="claude-usage-status-failed">失败</span>';
+            var status = Number(c.status_code);
+            var isSuccess = !c.counted_as_failure && status > 0 && status < 400 && status !== 206;
+            var statusLabel = status === 206 ? '回答不完整' : isSuccess ? '成功' : status === 0 && !c.counted_as_failure ? '进行中' : '失败';
+            var statusStyle = isSuccess ? 'claude-usage-status-success' : statusLabel === '进行中' ? '' : 'claude-usage-status-failed';
+            var statusHtml = '<span class="' + statusStyle + '">' + statusLabel + '</span>';
             // 2026-09-13：一笔调用可能**同时**扣套餐额度 + 钱包溢出（额度刚好用尽那次）。
             // 原实现「plan>0 就只显示 plan」会少报钱：实测 ¥3.1793 被显示成 ¥3.0020。
             var cost = (Number(c.plan_charged_micro) || 0) + (Number(c.wallet_charged_micro) || 0);
@@ -4581,7 +4772,10 @@
                         body: JSON.stringify({ endpoint: 'chat_history', action: 'list', __auth_token: token })
                     }, { idempotent: true });
                     var json = await resp.json().catch(function () { return {}; });
-                    var chats = (json.data || []);
+                    if (!resp.ok || json?.error || json?.success === false || !Array.isArray(json?.data)) {
+                        throw new Error('无法获取对话列表' + (resp.ok ? '，返回数据无效。' : '（HTTP ' + resp.status + '）。'));
+                    }
+                    var chats = json.data;
                     if (!chats.length) {
                         if (progress) progress.textContent = '暂无聊天记录可导出。';
                         exportBtn.disabled = false;
@@ -4608,15 +4802,21 @@
                                 dResp = await fetchDetail();
                             }
                             var dJson = await dResp.json().catch(function () { return {}; });
-                            var detail = { id: chat.id, title: chat.title || '', created_at: chat.created_at, updated_at: chat.updated_at, messages: (dJson.data && dJson.data.messages) || [] };
-                            // 失败不能静默导出成空对话：带上错误，用户才知道这条没拿到。
-                            if (!dResp.ok) detail._error = 'HTTP ' + dResp.status + (dJson.code ? ' ' + dJson.code : '');
-                            full.push(detail);
+                            if (!dResp.ok) throw new Error('HTTP ' + dResp.status + (dJson?.code ? ' ' + dJson.code : ''));
+                            if (dJson?.error || dJson?.success === false || !Array.isArray(dJson?.data?.messages)) {
+                                throw new Error('对话详情无效');
+                            }
+                            full.push({ id: chat.id, title: chat.title || '', created_at: chat.created_at, updated_at: chat.updated_at, messages: dJson.data.messages });
                         } catch (e) {
                             full.push({ id: chat.id, title: chat.title || '', created_at: chat.created_at, updated_at: chat.updated_at, messages: [], _error: String(e.message || e) });
                         }
                         // 1 秒一条 → 稳定低于网关 60 次/分钟的每用户上限（原 120ms 会撞限流）。
                         if (i < chats.length - 1) await new Promise(function (r) { setTimeout(r, 1000); });
+                    }
+                    var failed = full.filter(function (item) { return item._error; }).length;
+                    if (failed === full.length) {
+                        if (progress) progress.textContent = '导出失败：' + failed + ' 条对话详情均未获取。';
+                        return;
                     }
                     var blob = new Blob([JSON.stringify(full, null, 2)], { type: 'application/json' });
                     var url = URL.createObjectURL(blob);
@@ -4627,7 +4827,9 @@
                     a.click();
                     a.remove();
                     URL.revokeObjectURL(url);
-                    if (progress) progress.textContent = '导出完成：共 ' + full.length + ' 条对话。';
+                    if (progress) progress.textContent = failed
+                        ? '部分导出：成功 ' + (full.length - failed) + ' 条，失败 ' + failed + ' 条（文件中以 _error 标记）。'
+                        : '导出完成：共 ' + full.length + ' 条对话。';
                 } catch (err) {
                     console.error('export:', err);
                     if (progress) progress.textContent = '导出失败：' + (err.message || '未知错误');
@@ -4643,7 +4845,6 @@
                 if (!confirm('确定要清除本地聊天记录缓存吗？这不会删除服务器上的记录。')) return;
                 try {
                     localStorage.removeItem('cancri_chat_history_list_cache_v1');
-                    localStorage.removeItem('cancri_pinned_chats');
                     alert('本地缓存已清除。');
                 } catch (e) {
                     alert('清除失败：' + (e.message || '未知错误'));

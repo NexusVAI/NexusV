@@ -107,7 +107,6 @@
             crossorigin="anonymous"
         ></script>
         <link rel="stylesheet" href="./cancri_chat.css?v=20260925-attachment-label" />
-        <link rel="stylesheet" href="./cancri_arena.css?v=header-final-0507" />
         <link
             rel="stylesheet"
             href="./styles/00-tokens.css?v=header-final-0507"
@@ -151,7 +150,7 @@
              放在所有老 CSS 之后以使优先级取胜，只针对貌貌不调整后端逻辑。 -->
         <link
             rel="stylesheet"
-            href="./claude.css?v=20261025-fphide2"
+            href="./claude.css?v=20261216-chin"
         />
 <style>
             /* 登录层显隐。背景/字体/布局由 claude-login.css 提供，这里禁止再写 bg。 */
@@ -203,7 +202,7 @@
         <!-- 2026-10-21：Notion AI 三层模型菜单 + 输入框信号格。须在 claude.css 之后加载。 -->
         <link
             rel="stylesheet"
-            href="./styles/notion-model-menu.css?v=20261105-uptime"
+            href="./styles/notion-model-menu.css?v=20261216-composer-align"
         />
         <!-- KaTeX: 静态引用本地文件，JS 层做加载检测和 CDN 兜底.
              defer = 不阻塞 HTML 解析。renderMathInElement 在 cancri_chat.js
@@ -292,7 +291,7 @@
                         <div
                             class="nav-row active"
                             data-view-target="home"
-                            id="newChatBtn"
+                            id="newChatBtn" aria-keyshortcuts="Control+Shift+O"
                         >
                             <div class="nav-row-inner">
                                 <div class="nav-icon-slot">
@@ -306,7 +305,7 @@
                                 <span class="nav-kbd-hint" aria-hidden="true">Ctrl+&#8679;+O</span>
                             </div>
                         </div>
-                        <div class="nav-row" id="sidebarSearchBtn">
+                        <div class="nav-row" id="sidebarSearchBtn" aria-keyshortcuts="Control+K">
                             <div class="nav-row-inner">
                                 <div class="nav-icon-slot">
                                     <svg
@@ -513,9 +512,6 @@
                                     <div class="claude-group-by-item" data-value="project"><span>项目</span></div>
                                 </div>
                             </div>
-                            <button class="claude-recent-options-btn" id="claudeRecentOptionsBtn" type="button" aria-label="查看选项" aria-haspopup="menu" aria-expanded="false">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
-                            </button>
                         </div>
                         <div class="recent-wrap" id="chatHistoryList">
                             <!-- 聊天记录列表将在这里动态生成 -->
@@ -1200,9 +1196,9 @@
                                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>
                                             <span>生活提示</span>
                                         </button>
-                                        <button class="claude-suggest" type="button" data-prompt-template="帮我处理今天的 Gmail：">
+                                        <button class="claude-suggest" type="button" data-prompt-template="请帮我整理下面这封邮件，并起草回复：">
                                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 5L2 7"/></svg>
-                                            <span>来自 Gmail</span>
+                                            <span>邮件</span>
                                         </button>
                                     </div>
                                 </div>
@@ -1215,10 +1211,10 @@
                                 <div class="composer-chin-right" id="composerChinRight">
                                     <div class="model-selector claude-model-selector-inline" id="modelSelector">
                                         <button class="model-current" id="modelCurrentBtn" type="button">
-                                            <span class="model-name" id="currentModelName">GPT 5.5</span>
+                                            <span class="model-name" id="currentModelName">Codex Auto Review</span>
                                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"></path></svg>
                                         </button>
-                                        <div class="model-dropdown" id="modelDropdown">
+                                        <div class="model-dropdown" id="modelDropdown" data-menu="layered">
                                             <div class="model-search-panel">
                                                 <div class="model-search-input-wrap">
                                                     <svg class="model-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
@@ -1505,7 +1501,6 @@
                         <div class="claude-page-header">
                             <h1 class="claude-page-title">聊天</h1>
                             <div class="claude-page-actions">
-                                <button class="claude-secondary-btn" type="button" id="claudeSelectChatsBtn">选择聊天</button>
                                 <button class="claude-primary-btn" type="button" id="claudeNewChatFromListBtn">新聊天</button>
                             </div>
                         </div>
@@ -1734,7 +1729,7 @@
                                         </div>
                                         <div class="claude-form-control">
                                             <label class="claude-switch">
-                                                <input type="checkbox" id="claudeDataUploadToggle" checked />
+                                                <input type="checkbox" id="claudeDataUploadToggle" aria-label="上传对话数据用于改进模型" disabled />
                                                 <span class="claude-switch-track"></span>
                                             </label>
                                         </div>
@@ -1861,7 +1856,7 @@
                                                     <p class="claude-setting-desc">让 Cancri 记住你聊天中相关的上下文。该设置控制聊天和项目的记忆。<a href="../privacy.html" target="_blank" rel="noopener">了解更多</a></p>
                                                 </div>
                                                 <label class="claude-switch">
-                                                    <input type="checkbox" id="claudeCapMemoryGen" checked disabled />
+                                                    <input type="checkbox" id="claudeCapMemoryGen" aria-label="从聊天历史生成记忆" disabled />
                                                     <span class="claude-switch-track"></span>
                                                 </label>
                                             </div>
@@ -2792,17 +2787,16 @@
         <script defer src="./adejia_promo_card.js?v=20260719-moon-day"></script>
         <script defer src="./model_launch_modal.js?v=20260809-f5lm2"></script>
         <script defer src="./glm52_fp8_launch_modal.js?v=20260814-ext0820"></script>
-        <script defer src="./cancri_chat.js?v=20261205-cn-speed"></script>
+        <script defer src="./cancri_chat.js?v=20261216-chat-defaults"></script>
         <script type="module" src="./js/main.js?v=20260917-sb-blur"></script>
         <script defer src="./cancri_announcement.js?v=20260811-ann-expand"></script>
-        <script defer src="./cancri_arena.js?v=arena-module-0504"></script>
         <!-- Claude 1:1 复刻交互层（5 pill 注入 prompt / 搜索弹窗 / 自定义打开设置 / 文物 toast 等） -->
         <script defer src="./celebrate_invite_capture.js?v=20261031-invitee"></script>
-        <script defer src="./claude_ui.js?v=20261205-cn-speed"></script>
+        <script defer src="./claude_ui.js?v=20261216-chat-actions"></script>
         <!-- 2026-11-29 设置 → 额度页：每月额度速度文案 + 耗尽预测 + API 额度；无套餐不显示入口 -->
         <script defer src="./claude_quota_pace.js?v=20261205-cn-speed"></script>
         <!-- 2026-06-25：钱包余额预警 ribbon + 升级弹窗。此前漏挂载+部署白名单文件名写错，
              导致 window.CancriUpgradeQuotaUI 永远 undefined、聊天页低余额警报从不显示。 -->
-        <script defer src="./claude_upgrade_quota_ui.js?v=20261130-dl351"></script>
+        <script defer src="./claude_upgrade_quota_ui.js?v=20261216-api-credit"></script>
     </body>
 </html>

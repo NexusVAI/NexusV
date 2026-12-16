@@ -7,6 +7,7 @@ import {
 import { openAiB64JsonToDataUrl } from "./utils/image.js";
 import { escapeHtml } from "./utils/html.js";
 import { MODEL_CATALOG_FALLBACK } from "./data/model-catalog-fallback.js";
+import { CODEX_AUTO, chooseChatModel } from "./default-chat-model.js";
 import { TOOL_DISPLAY_NAMES } from "./data/tool-display-names.js";
 import { mountHeroMascot } from "./grok-bot/hero-mascot.js";
 import {
@@ -539,10 +540,8 @@ function lastUserMessageText(messages) {
   const modelDropdown = document.getElementById("modelDropdown");
   const modelSearchInput = document.getElementById("modelSearchInput");
   const modelFilterRow = document.getElementById("modelFilterRow");
-  // 2026-10-21：主对话页的模型菜单改为 Notion AI 三层菜单（推荐 / 其他模型 / 较早的模型）。
-  // claude.html（Claude 1:1 复刻页）有 claude_ui.js 自己的 cascade 折叠菜单，保持旧渲染；
-  // 判据与 claude_ui.js bindModelMoreMenu 相同（clean-url 会去掉 .html，两种写法都认）。
-  const USE_LAYERED_MODEL_MENU = !/\/claude(\.html)?$/i.test(location.pathname);
+  // 由入口声明菜单，不再根据地址猜测。两个聊天入口都使用三层菜单。
+  const USE_LAYERED_MODEL_MENU = modelDropdown?.dataset.menu === "layered";
   const composerCostSignal = document.getElementById("composerCostSignal");
   const currentModelName = document.getElementById("currentModelName");
   const topArenaModeSelector = document.getElementById("topArenaModeSelector");
@@ -638,7 +637,7 @@ function lastUserMessageText(messages) {
   const INDEPENDENT_MODEL_PING_INTERVAL_MS = 60 * 60 * 1000; // 独立额度模型1小时ping一次
   const MODEL_STATUS_REFRESH_INTERVAL_MS = INDEPENDENT_MODEL_PING_INTERVAL_MS;
   const RATE_LIMIT_UPDATE_INTERVAL_MS = SHARED_QUOTA_REFRESH_INTERVAL_MS;
-  // 2026-06-22: 默认模型改为 GPT 5.5。
+  // 旧 ID 迁移和探测仍用原模型；新会话默认值由 chooseChatModel 按套餐决定。
   const DEFAULT_MODEL_ID = "gpt-5.5";
   const DEFAULT_COMPARE_MODEL_ID = "claude-opus-4-8";
   const RATE_LIMIT_PROBE_MODEL_ID = DEFAULT_MODEL_ID;
@@ -2411,7 +2410,7 @@ function lastUserMessageText(messages) {
   // 网络/缓存快了，并非真正修复。
   // 现在：tier=null 时 getQuotaBlockReason 不走 FREE 阻挡分支（后端权威源
   // 说了算）；tier 已知 free 才横杠 PAID 模型。
-  let quotaState = {
+  const emptyQuotaState = {
     fetchedAt: 0,
     tier: null,                 // null = 未知（不阻挡）；"free" / "paid" = 已知
     planCode: null,             // plan_v4: 'go'|'plus'|'pro'；legacy: 'pro_plus'|'pro_max'|null
@@ -2447,6 +2446,7 @@ function lastUserMessageText(messages) {
     walletCumulativeRecharge: null,
     walletTier: null,
   };
+  let quotaState = { ...emptyQuotaState };
   let quotaStateFetchInflight = null;
   const QUOTA_STATE_TTL_MS = 30 * 1000;
   
@@ -2460,7 +2460,7 @@ function lastUserMessageText(messages) {
       const raw = localStorage.getItem("cancri_tier_cache_v1");
       if (!raw) return;
       const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== "object") return;
+      if (!parsed?.uid || parsed.uid !== getQuotaGateCacheUserId()) return;
       if (typeof parsed.cachedAt !== "number") return;
       if (Date.now() - parsed.cachedAt > 5 * 60 * 1000) return;
       const sub = parsed.subscription;
@@ -2768,6 +2768,7 @@ function lastUserMessageText(messages) {
     // 2026-08-29 审计：这里原本硬用 SUPABASE_URL（直连），使首屏的配额查询绕过了
     // 首尔中继 —— 浏览器要为它单独跟欧洲 colo 完整握手一次（实测 3×225ms），
     // 中继省下的握手在首屏一次都没省到。改走统一基地址；只读查询，标 idempotent。
+    const epoch = authSessionEpoch;
     quotaStateFetchInflight = gatewayFetch(
       gatewayBaseUrl() + "/functions/v1/chat-gateway",
       {
@@ -2783,6 +2784,7 @@ function lastUserMessageText(messages) {
     )
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
+        if (epoch !== authSessionEpoch) return quotaState;
         if (data && data.ok) {
           quotaState.tier = data.tier === "paid" ? "paid" : "free";
           // plan_code：plan_v4 为 go/plus/pro；legacy 为 pro_plus/pro_max。
@@ -2884,6 +2886,7 @@ function lastUserMessageText(messages) {
           }
         }
         quotaStateFetchInflight = null;
+        syncDefaultModel();
         // 数据变了 → 触发 dropdown 重渲染让 UI 反映新状态
         try {
           if (typeof updateModelDropdownIndicators === "function") {
@@ -2906,7 +2909,7 @@ function lastUserMessageText(messages) {
         return quotaState;
       })
       .catch((e) => {
-        quotaStateFetchInflight = null;
+        if (epoch === authSessionEpoch) quotaStateFetchInflight = null;
         return quotaState;
       });
     return quotaStateFetchInflight;
@@ -3036,7 +3039,7 @@ function lastUserMessageText(messages) {
     clearExpiredQuotaLocks();
     if (!isModelEnabled(modelId)) return false;
     const meta = getModelMeta(modelId);
-    if (meta.available === false) return false;
+    if (meta.disabled || meta.available === false) return false;
     const now = Date.now();
   
     // 2026-05-17 配额闸门：FREE 用户调 PAID 模型时，提前在前端阻断
@@ -3129,24 +3132,15 @@ function lastUserMessageText(messages) {
   
   function autoSwitchIfCurrentModelUnavailable() {
     if (isModelAvailable(currentModel)) return;
-    const availableModels = SELECTABLE_MODELS.map((model) => model.id).filter(
-      (id) => id !== currentModel && isModelAvailable(id),
-    );
-    if (availableModels.length === 0) {
-      showToast("当前模型额度已用完，且暂无其他可用模型，请稍后重试。");
+    const fallback = chooseChatModel(SELECTABLE_MODELS, quotaState, null, isModelAvailable);
+    if (!fallback) {
+      showToast("当前没有可用的聊天模型，请稍后重试。");
       return;
     }
-    // 优先选择速度快的模型
-    const sorted = availableModels.sort((a, b) => {
-      const sa = getModelStatus(a).speedMs ?? Infinity;
-      const sb = getModelStatus(b).speedMs ?? Infinity;
-      return sa - sb;
-    });
-    const fallback = sorted[0];
     showToast(
       `${getModelDisplayName(currentModel)} 额度已用完，已自动切换至 ${getModelDisplayName(fallback)}`,
     );
-    setModel(fallback);
+    setModel(fallback, { automatic: true });
   }
   
   function updateModelDropdownIndicators() {
@@ -3376,7 +3370,7 @@ function lastUserMessageText(messages) {
     "gpt-6.1-sol-bps": "gpt-6.1-sol-codex",
     // 已下架的用户选择回落到默认。
     "gpt-6-astra": DEFAULT_MODEL_ID,
-    "gpt-6.1-terra": DEFAULT_MODEL_ID,
+    // 2026-12-12: gpt-6.1-terra 改挂 sub2api 复活，不再迁移（留着会把用户的在售选择静默重置）。
     "gemini-3.8-flash-high": DEFAULT_MODEL_ID,
     "gemini-3-flash-preview": DEFAULT_MODEL_ID,
     "gpt-image-2": DEFAULT_MODEL_ID,
@@ -3528,13 +3522,7 @@ function lastUserMessageText(messages) {
 
   // merge 成功后统一的 UI 收尾，网络路径与缓存路径共用。
   function applyCatalogToUi() {
-    if (!isModelEnabled(currentModel)) {
-      try {
-        setModel(getFallbackModelId(currentModel));
-      } catch (e) {
-        /* ignore */
-      }
-    }
+    syncDefaultModel();
     try {
       if (typeof updateModelDropdownIndicators === "function") {
         updateModelDropdownIndicators();
@@ -3922,10 +3910,32 @@ function lastUserMessageText(messages) {
     return fallbackId;
   }
   
-  let currentModel = resolveInitialModelId(
-    "cancri_current_model",
-    DEFAULT_MODEL_ID,
-  );
+  // 只恢复本账号明确手选的偏好。自动切换不是偏好，不能覆盖用户的选择。
+  let preferredModel = "";
+  let currentModel = CODEX_AUTO;
+  function syncDefaultModel() {
+    const selected = chooseChatModel(SELECTABLE_MODELS, quotaState, preferredModel, isModelAvailable);
+    if (selected && selected !== currentModel) setModel(selected, { automatic: true });
+  }
+
+  function loadAccountModel(userId) {
+    try {
+      preferredModel = localStorage.getItem(`cancri_current_model:${userId}`) || "";
+    } catch { preferredModel = ""; }
+    syncDefaultModel();
+    void refreshQuotaState(false);
+  }
+
+  function resetAccountModel() {
+    preferredModel = "";
+    quotaState = { ...emptyQuotaState };
+    quotaStateFetchInflight = null;
+    modelStatus.clear();
+    rateLimitInfo.userLockedUntil = null;
+    rateLimitInfo.userLockReason = null;
+    syncDefaultModel();
+    renderFreeQuotaBanner();
+  }
   let compareModel = resolveInitialModelId(
     "cancri_compare_model",
     DEFAULT_COMPARE_MODEL_ID,
@@ -4665,10 +4675,9 @@ function lastUserMessageText(messages) {
       const client = getSupabaseClient();
       const { data } = await client.auth.getSession();
       const token = data?.session?.access_token;
-      if (!token) return true;
-      // 2026-08-29 审计：原本硬用 __SUPABASE_URL__，绕过中继。改走统一基地址。
+      if (!token) return null;
       const baseUrl = gatewayBaseUrl();
-      if (!baseUrl) return true;
+      if (!baseUrl) return null;
       const resp = await gatewayFetch(`${baseUrl}/functions/v1/chat-gateway`, {
         method: "POST",
         headers: {
@@ -4682,10 +4691,10 @@ function lastUserMessageText(messages) {
         }),
       }, { idempotent: true });
       const json = await resp.json().catch(() => ({}));
-      return json.data_upload_enabled !== false;
+      return resp.ok && typeof json?.data_upload_enabled === "boolean" ? json.data_upload_enabled : null;
     } catch (e) {
       console.warn("[data_consent] fetch failed:", e);
-      return state.chatDataUploadEnabled;
+      return null;
     }
   }
 
@@ -5390,23 +5399,31 @@ function lastUserMessageText(messages) {
     }
   }
   
-  async function handleSelectedAttachmentFiles(files) {
-    const nextAttachments = await filesToAttachments(files);
-    if (!nextAttachments.length) return;
-    // 2026-09-19：原判据是「多模态 / omni / 文本附件」才占文件上传额度 ——
-    // 剩下那条路（非多模态模型 + 图片）当时走 OCR，吃的是 OCR 自己的日配额。
-    // OCR 已取消、图片一律直传模型，那条免费口子必须跟着关掉，否则同一张图
-    // 换个文本模型上传就不计额度了。
-    if (nextAttachments.length) {
-      const allowed = await reserveFileUploadUsage(nextAttachments.length);
-      if (!allowed) {
-        cleanupAttachmentItems(nextAttachments);
+  // 连续拖入/粘贴按顺序检查名额，读取过程中不能把附件挂到另一个会话。
+  let attachmentQueue = Promise.resolve();
+  let pendingFileReads = 0;
+  function handleSelectedAttachmentFiles(files) {
+    if (state.sharedConversation || state.loadingChat === loadChatSeq) return;
+    const batch = Array.from(files || []);
+    const seq = loadChatSeq;
+    const epoch = authSessionEpoch;
+    const stale = () => seq !== loadChatSeq || epoch !== authSessionEpoch;
+    pendingFileReads++;
+    attachmentQueue = attachmentQueue.then(async () => {
+      if (stale()) return;
+      const items = await filesToAttachments(batch);
+      if (!items.length) return;
+      if (stale() || !(await reserveFileUploadUsage(items.length)) || stale()) {
+        cleanupAttachmentItems(items);
         return;
       }
-    }
-    pendingAttachments.push(...nextAttachments);
-    updateAttachmentPreview();
-    setComposerBusy(state.isStreaming);
+      pendingAttachments.push(...items);
+      updateAttachmentPreview();
+      setComposerBusy(state.isStreaming);
+    }).catch(() => {
+      if (!stale()) showToast("附件读取失败，请重新添加");
+    }).finally(() => { pendingFileReads--; });
+    return attachmentQueue;
   }
   
   async function readFileAsText(file) {
@@ -5613,6 +5630,7 @@ function lastUserMessageText(messages) {
   function clearAccountSessionState() {
     authSessionEpoch += 1;
     authUserId = "";
+    resetAccountModel();
     authSessionPromise = null;
     authSessionInflight = null;
     lastResolvedSession = null;
@@ -5887,7 +5905,11 @@ function lastUserMessageText(messages) {
     const userChanged = userId !== authUserId;
     if (authUserId && userId !== authUserId) clearAccountSessionState();
     authUserId = userId;
-    if (userChanged) restoreComposerDraft();
+    if (userChanged) {
+      window.dispatchEvent(new CustomEvent("cancri:account-changed"));
+      loadAccountModel(userId);
+      restoreComposerDraft();
+    }
     const email = user.email || "";
     const displayName =
       getNickname() ||
@@ -6575,12 +6597,9 @@ function lastUserMessageText(messages) {
     }
     const pinned = getPinnedChats();
     const isPinned = pinned.includes(chatId);
-    menu.querySelector('[data-action="pin"] .pin-label').textContent = isPinned
-      ? "取消置顶"
-      : "置顶对话";
-    menu.querySelector('[data-action="pin"]').dataset.action = isPinned
-      ? "unpin"
-      : "pin";
+    const pinLabel = menu.querySelector('.pin-label');
+    pinLabel.textContent = isPinned ? "取消置顶" : "置顶对话";
+    pinLabel.closest('button').dataset.action = isPinned ? "unpin" : "pin";
     menu.dataset.chatId = chatId;
     menu.dataset.chatTitle = title || "";
     menu.style.left = Math.min(x, window.innerWidth - 160) + "px";
@@ -6606,7 +6625,8 @@ function lastUserMessageText(messages) {
       // 标题改与不改都不丢任何人的正文。
       // 与内容写入同一条写链：并发时响应乱序到达会把较旧的版本号记成「最新」，
       // 下一次带 expected_updated_at 的保存就会伪冲突。
-      const rowKey = resolveChatRowId(chatId);
+      // 侧栏指定的是实际行，先前自动保存的冲突改道不适用于用户点选的记录。
+      const rowKey = chatId;
       const run = (chatRowWriteChains.get(rowKey) || Promise.resolve()).then(async () => {
         const response = await proxyFetch(EDGE_FUNCTION_URL, {
           method: "POST",
@@ -6614,22 +6634,19 @@ function lastUserMessageText(messages) {
           body: JSON.stringify({
             endpoint: "chat_history",
             action: "update",
-            id: resolveChatRowId(chatId),
+            id: chatId,
             title: newTitle,
           }),
         });
         if (!response.ok) throw new Error("重命名失败");
         const { data } = await response.json().catch(() => ({}));
-        if (data) noteChatRowVersion({ ...data, id: data.id || resolveChatRowId(chatId) });
+        if (data) noteChatRowVersion({ ...data, id: data.id || chatId });
         return data;
       });
       chatRowWriteChains.set(rowKey, run.catch(() => {}));
       const data = await run;
       if (data) upsertCachedChatSummary(data);
-      const resolvedId = resolveChatRowId(chatId);
-      if (currentChatId === chatId || currentChatId === resolvedId) {
-        dispatchChatTitleUpdated(newTitle, resolvedId);
-      }
+      if (currentChatId === chatId) dispatchChatTitleUpdated(newTitle, chatId);
       renderChatHistoryList();
       postCrossTabMessage("history-changed");
       showToast("已重命名");
@@ -6861,10 +6878,25 @@ function lastUserMessageText(messages) {
         pinnedGroup.forEach(appendChatHistoryItem);
       }
   
-      const groupBy = (typeof window !== "undefined" && window.CANCRI_GROUP_BY) || "date";
+      const groupBy = window.CANCRI_GROUP_BY || "date";
       const nonPinned = sorted.filter((chat) => !pinned.includes(chat.id));
       if (groupBy === "none") {
         nonPinned.forEach(appendChatHistoryItem);
+      } else if (groupBy === "project") {
+        const owners = projectOwners();
+        const groups = new Map();
+        for (const chat of nonPinned) {
+          const project = owners.get(chat.id);
+          if (!groups.has(project)) groups.set(project, []);
+          groups.get(project).push(chat);
+        }
+        for (const [project, rows] of groups) {
+          const heading = document.createElement("div");
+          heading.className = "section-title history-date-title";
+          heading.textContent = project?.name || "未归入项目";
+          listContainer.appendChild(heading);
+          rows.forEach(appendChatHistoryItem);
+        }
       } else {
         ["今天", "昨天", "更早"].forEach((bucket) => {
           const group = nonPinned.filter((chat) => getChatHistoryBucket(chat) === bucket);
@@ -6908,6 +6940,7 @@ function lastUserMessageText(messages) {
     if (liveGen) {
       liveGen.visible = true;
       currentChatId = chatId;
+      state.chatProjectId = liveGen.projectId || "";
       loadedChatModel = String(liveGen.modelId || "").trim();
       conversationHistory = genCurrentMessages(liveGen);
       setActiveView("home");
@@ -6936,13 +6969,18 @@ function lastUserMessageText(messages) {
     if (contextMeter) contextMeter.classList.remove("hidden");
     // skipSkeleton：跨标签「对话已更新」触发的静默重载走这里 —— 当前内容仍然
     // 是对的，闪一下骨架屏只会让人以为出了问题。
-    if (!skipSkeleton) renderChatMessagesSkeleton();
+    if (!skipSkeleton) {
+      state.loadingChat = seq;
+      renderChatMessagesSkeleton();
+    }
     try {
       const chat = await loadChatHistory(chatId);
       // 期间用户又点了别的对话：这份响应已经过期，一个字都不要往界面上写。
       if (isStale()) return;
       if (chat && chat.messages) {
         currentChatId = chatId;
+        chatRowRedirects.delete(chatId);
+        state.chatProjectId = projectOwners().get(chatId)?.id || "";
         loadedChatModel = String(chat.model || "").trim();
         conversationHistory = Array.isArray(chat.messages)
           ? chat.messages.map((message) =>
@@ -6963,8 +7001,7 @@ function lastUserMessageText(messages) {
         if (state.activeRequestController) state.activeRequestController = null;
         setComposerBusy(false);
 
-        scheduleChatScrollToBottom(true);
-
+        // renderMessages 已负责恢复阅读位置或滚底，不再二次强制滚底。
         // 点一下侧栏就弹一条「已加载聊天记录」属于噪音：内容已经出现在屏幕上，
         // 本身就是最好的反馈。只保留失败时的提示。
         persistSessionNav();
@@ -6987,12 +7024,16 @@ function lastUserMessageText(messages) {
           error instanceof Error ? error.message : "加载失败",
         );
       }
+    } finally {
+      if (state.loadingChat === seq) state.loadingChat = null;
     }
   }
   
   // 新建聊天
-  function newChat() {
+  function newChat({ projectId = "" } = {}) {
     loadChatSeq += 1;
+    state.chatProjectId = projectId;
+    if (state.currentView !== "home") setActiveView("home");
     stopVoiceRecognition();
     if (!hasActiveGeneration() && state.activeRequestController) {
       state.activeRequestController.abort(createAbortError("已切换会话。"));
@@ -7851,6 +7892,7 @@ function lastUserMessageText(messages) {
   }
   
   async function shareCurrentConversation() {
+    if (state.loadingChat === loadChatSeq) return showToast("请等对话加载完成后再分享");
     if (!conversationHistory.length) {
       showToast("当前没有可分享的对话");
       return;
@@ -7865,10 +7907,13 @@ function lastUserMessageText(messages) {
       try {
         await navigator.share({ title: "Cancri 对话分享", url });
         return;
-      } catch (_) {}
+      } catch (error) {
+        if (error?.name === "AbortError") return;
+      }
     }
     const ok = await writeTextToClipboard(url);
-    showToast(ok ? "分享链接已复制" : "复制失败，请手动复制地址栏链接");
+    if (ok) showToast("分享链接已复制");
+    else window.prompt("请手动复制此分享链接", url);
   }
   
   function initChatShareButton() {
@@ -8095,9 +8140,7 @@ function lastUserMessageText(messages) {
   
   async function deleteChatHistory(chatId) {
     try {
-      // 该 id 若已因 409 分叉改道到副本，删除也要落到副本上，
-      // 否则会把另一写入方的原行删掉、副本变孤儿。
-      const id = resolveChatRowId(chatId);
+      const id = chatId;
       const response = await proxyFetch(EDGE_FUNCTION_URL, {
         method: "POST",
         headers: await proxyHeaders(),
@@ -8126,7 +8169,7 @@ function lastUserMessageText(messages) {
       chatRowVersions.delete(id);
       chatRowRedirects.delete(chatId);
       removeCachedChatSummary(chatId);
-      if (id !== chatId) removeCachedChatSummary(id);
+      window.dispatchEvent(new CustomEvent("cancri:chat-history-deleted", { detail: { chatId } }));
       postCrossTabMessage("chat-deleted", { chatId });
       return { success: true, message: detail || "已删除" };
     } catch (error) {
@@ -9779,14 +9822,7 @@ function lastUserMessageText(messages) {
     btnGroup.querySelector('[data-action="retry"]')?.addEventListener("click", (event) => {
       event.stopPropagation();
       const idx = Number(messageDiv.dataset.messageIndex);
-      undoUserMessage(Number.isFinite(idx) ? idx : resolvedIndex);
-      const originalText = messageDiv.dataset.userText || "";
-      if (originalText && homeInput) {
-        homeInput.value = originalText;
-        autoResizeComposerInput();
-        updateComposerSendButton();
-        homeInput.focus();
-      }
+      retryUserTurn(Number.isFinite(idx) ? idx : resolvedIndex);
     });
 
     btnGroup.querySelector('[data-action="edit"]')?.addEventListener("click", (event) => {
@@ -9833,8 +9869,7 @@ function lastUserMessageText(messages) {
       }
       if (homeInput) {
         homeInput.value = originalText;
-        autoResizeComposerInput();
-        updateComposerSendButton();
+        homeInput.dispatchEvent(new Event("input", { bubbles: true }));
         homeInput.focus();
       }
     });
@@ -9879,7 +9914,7 @@ function lastUserMessageText(messages) {
       showToast("无法重新生成");
       return;
     }
-    undoUserMessage(idx);
+    retryUserTurn(idx);
   }
 
   function wireAssistantMessageActions(messageDiv, messageActions, answerBody) {
@@ -9936,14 +9971,7 @@ function lastUserMessageText(messages) {
     act("retry")?.addEventListener("click", (event) => {
       event.stopPropagation();
       const idx = Number(root.dataset.messageIndex);
-      undoUserMessage(Number.isFinite(idx) ? idx : resolvedIndex);
-      const originalText = root.dataset.userText || "";
-      if (originalText && homeInput) {
-        homeInput.value = originalText;
-        autoResizeComposerInput();
-        updateComposerSendButton();
-        homeInput.focus();
-      }
+      retryUserTurn(Number.isFinite(idx) ? idx : resolvedIndex);
     });
     act("edit")?.addEventListener("click", (event) => {
       event.stopPropagation();
@@ -10175,7 +10203,7 @@ function lastUserMessageText(messages) {
   function persistSessionNav() {
     try {
       const view = String(state.currentView || document.body.dataset.view || "home");
-      const chatting = Boolean(homeView?.classList.contains("chatting"));
+      const chatting = view === "home" && Boolean(homeView?.classList.contains("chatting"));
       sessionStorage.setItem(
         SESSION_NAV_STORAGE_KEY,
         JSON.stringify({
@@ -14959,37 +14987,18 @@ function lastUserMessageText(messages) {
     return -1;
   }
   
-  async function retryAssistantError(messageDiv) {
-    if (state.isStreaming || state.sharedConversation) return;
-    const userIndex = getAssistantRetryUserIndex(messageDiv);
-    if (!Number.isFinite(userIndex) || userIndex < 0) {
-      showToast("找不到可重试的上一条消息");
-      return;
-    }
-    const histMsg = conversationHistory[userIndex];
-    const fallbackText = chatMessages
-      ?.querySelector(`.message.user[data-message-index="${userIndex}"]`)
-      ?.dataset?.userText || "";
-    const parts = histMsg?.role === "user"
-      ? extractUserMessageParts(histMsg.content)
-      : { text: fallbackText, attachments: [] };
-    conversationHistory.length = userIndex;
-    clearPendingAttachments();
-    if (Array.isArray(parts.attachments) && parts.attachments.length) {
-      pendingAttachments.push(...parts.attachments);
-      updateAttachmentPreview();
-    }
-    renderMessages();
-    homeView?.classList.add("chatting");
-    chatMessages?.classList.add("active");
-    resetChatAutoScrollLock();
-    if (homeInput) {
-      homeInput.value = "";
-      autoResizeComposerInput();
-      updateComposerSendButton();
-    }
-    await saveOrUpdateChatHistory().catch(() => {});
-    await sendMessage(parts.text || "");
+  function retryUserTurn(index) {
+    if (state.sharedConversation || state.isStreaming) return;
+    const message = conversationHistory[index];
+    if (!Number.isInteger(index) || message?.role !== "user") return showToast("找不到可重试的问题");
+    const meta = getModelMeta(currentModel);
+    if (meta.imageOnly || meta.videoOnly) return showToast("请通过编辑原问题确认生成素材后再发送");
+    if (index + 2 < conversationHistory.length && !window.confirm("重新生成将替换这条回答及之后的对话，是否继续？")) return;
+    return sendMessage(extractUserMessageParts(message.content).text, { retryIndex: index });
+  }
+
+  function retryAssistantError(messageDiv) {
+    return retryUserTurn(getAssistantRetryUserIndex(messageDiv));
   }
   
   function renderAssistantErrorCard(messageId, text, { retryUserIndex = null } = {}) {
@@ -15170,6 +15179,7 @@ function lastUserMessageText(messages) {
   
   function clearConversation() {
     loadChatSeq += 1;
+    state.chatProjectId = "";
     exitSharedConversationMode();
     parkChatlessGeneration();
     currentChatId = null;
@@ -15274,6 +15284,7 @@ function lastUserMessageText(messages) {
   async function saveOrUpdateChatHistory() {
     const epoch = authSessionEpoch;
     const chatIdForRetry = currentChatId;
+    const projectId = state.chatProjectId;
     const snapshot = snapshotMessages(conversationHistory);
     try {
       let savedChat = null;
@@ -15288,7 +15299,7 @@ function lastUserMessageText(messages) {
         renderChatHistoryList();
         window.dispatchEvent(
           new CustomEvent("cancri:chat-history-saved", {
-            detail: { chat: savedChat, chatId: savedChat.id || currentChatId },
+            detail: { chat: savedChat, chatId: savedChat.id || currentChatId, projectId },
           }),
         );
       }
@@ -15354,17 +15365,26 @@ function lastUserMessageText(messages) {
     return apiMessage;
   }
   
-  function getActiveClaudeProjectContext() {
-    let activeId = "";
-    let projects = [];
+  function readChatProjects() {
     try {
-      activeId = localStorage.getItem(CLAUDE_ACTIVE_PROJECT_STORAGE_KEY) || "";
-      projects = JSON.parse(localStorage.getItem(CLAUDE_PROJECTS_STORAGE_KEY) || "[]");
-    } catch (_) {
-      return null;
+      const projects = JSON.parse(localStorage.getItem(CLAUDE_PROJECTS_STORAGE_KEY) || "[]");
+      return Array.isArray(projects) ? projects : [];
+    } catch { return []; }
+  }
+
+  function projectOwners() {
+    const owners = new Map();
+    for (const project of readChatProjects()) {
+      if (Array.isArray(project?.chatIds)) {
+        for (const id of project.chatIds) owners.set(id, project);
+      }
     }
-    if (!activeId || !Array.isArray(projects)) return null;
-    const project = projects.find((item) => item && item.id === activeId);
+    return owners;
+  }
+
+  function getActiveClaudeProjectContext(activeId) {
+    if (!activeId) return null;
+    const project = readChatProjects().find(item => item?.id === activeId);
     if (!project) return null;
     const sources = Array.isArray(project.sources) ? project.sources : [];
     const blocks = [];
@@ -15391,7 +15411,7 @@ function lastUserMessageText(messages) {
   // 业内做法对齐 ChatGPT Custom Instructions / Claude Profile：每轮新对话 / 新请求
   // 把这段拼接好的 system message 放在最前。空字段全跳过 → 整段返回 ""，
   // 调用方据此决定是否注入。
-  function buildCustomInstructionsSystemContent(queryText = "") {
+  function buildCustomInstructionsSystemContent(queryText = "", projectId = "") {
     const lines = [];
     const fullName = String(state.fullName || "").trim();
     const nickname = String(getNickname() || "").trim();
@@ -15406,7 +15426,7 @@ function lastUserMessageText(messages) {
     if (instructions) {
       lines.push(`- 用户给 Cancri 的自定义说明（请在合理范围内遵守）：${instructions}`);
     }
-    const projectContext = getActiveClaudeProjectContext();
+    const projectContext = getActiveClaudeProjectContext(projectId);
     if (projectContext?.name) {
       lines.push(`- 当前项目：${projectContext.name}`);
     }
@@ -16053,8 +16073,8 @@ function lastUserMessageText(messages) {
     let _repCheckCounter = 0;
   
     let response = null;
-    const activeModelId =
-      MODEL_IDS[modelId] || MODEL_IDS[DEFAULT_MODEL_ID] || DEFAULT_MODEL_ID;
+    const activeModelId = MODEL_IDS[modelId];
+    if (!activeModelId) throw new Error("当前模型已下架，请重新选择模型。");
   
     // 清理消息内容，确保多模态格式正确
     const processedMessages = messages.map((msg) => {
@@ -16090,7 +16110,7 @@ function lastUserMessageText(messages) {
     // 2026-05-18 v2：用户偏好（"给 Cancri 的说明" / 全名 / 昵称 / 职业）走顶层
     // `cancri_custom_instructions` 字段，由 chat-gateway 服务端拼成第二条
     // system message。详见 buildApiMessages 注释。空内容跳过。
-    const customInstructionsContent = buildCustomInstructionsSystemContent(lastUserMessageText(messages));
+    const customInstructionsContent = buildCustomInstructionsSystemContent(lastUserMessageText(messages), gen?.projectId);
     if (customInstructionsContent && activeModelId !== "cancriv1-0.1b") {
       requestBody.cancri_custom_instructions = customInstructionsContent;
     }
@@ -17033,6 +17053,7 @@ function lastUserMessageText(messages) {
       attachments,
       tempKey: "gen-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
       chatId: currentChatId || null,
+      projectId: state.chatProjectId || "",
       isNewConversation: !currentChatId,
       modelMetadata,
       modelId: modelId || currentModel,
@@ -17317,7 +17338,12 @@ function lastUserMessageText(messages) {
         // 最终保存/重试用的是同一个 id —— 服务端回放，不产生第二行。
         gen._createId ||= crypto.randomUUID();
         savedChat = await createChatHistoryRow(finalMessages, gen.modelId, gen.localTitle, gen._createId);
-        if (savedChat && savedChat.id) gen.chatId = savedChat.id;
+        if (gen.authEpoch !== authSessionEpoch) { unregisterGeneration(gen); return; }
+        if (savedChat?.id) {
+          // 首轮快于增量保存时必须在给 gen 赋 id 之前判断归属。
+          if (isGenVisible(gen)) currentChatId = savedChat.id;
+          gen.chatId = savedChat.id;
+        }
       }
       if (gen.authEpoch !== authSessionEpoch) { unregisterGeneration(gen); return; }
       if (savedChat) upsertCachedChatSummary(savedChat);
@@ -17372,7 +17398,7 @@ function lastUserMessageText(messages) {
     try {
       window.dispatchEvent(
         new CustomEvent("cancri:chat-history-saved", {
-          detail: { chat: savedChat, chatId: gen.chatId },
+          detail: { chat: savedChat, chatId: gen.chatId, projectId: gen.projectId },
         }),
       );
     } catch (_) {}
@@ -17666,7 +17692,7 @@ function lastUserMessageText(messages) {
 
   // 显隐完全由"最后一条消息是否为带有效 ask_user 的 assistant"派生。
   function syncAskUserFromHistory() {
-    if (!homeView?.classList.contains("chatting")) {
+    if (state.sharedConversation || !homeView?.classList.contains("chatting")) {
       hideAskUserBlock();
       return;
     }
@@ -17729,8 +17755,12 @@ function lastUserMessageText(messages) {
     }
   });
 
-  async function sendMessage(content) {
+  async function sendMessage(content, { retryIndex = null } = {}) {
+    if (state.sharedConversation) return showToast("分享对话为只读");
+    if (state.loadingChat === loadChatSeq) return showToast("请等对话加载完成后再发送");
+    if (pendingFileReads) return showToast("正在添加附件，请稍后再发送");
     const sendAuthEpoch = authSessionEpoch;
+    const sendSeq = loadChatSeq;
     // 检查速率限制
     const rateCheck = checkRateLimit();
     if (!rateCheck.allowed) {
@@ -17739,7 +17769,10 @@ function lastUserMessageText(messages) {
     }
   
     const query = String(content || "").trim();
-    const attachmentsForSend = pendingAttachments.slice();
+    // 重试复用原始内容（包括文件正文），不消费用户正在编辑的下一问或待发附件。
+    const retry = retryIndex === null ? null : conversationHistory[retryIndex];
+    if (retryIndex !== null && retry?.role !== "user") return;
+    const attachmentsForSend = retry ? extractUserMessageParts(retry.content).attachments : pendingAttachments.slice();
     const webSearchEnabledForTurn = Boolean(state.webSearchEnabled);
     if ((!query && !attachmentsForSend.length) || state.isStreaming) return;
     // 同一时刻只允许一个进行中的生成（可能在后台运行的对话）。
@@ -17770,13 +17803,14 @@ function lastUserMessageText(messages) {
   
     const turnModelMeta = getModelMeta(turnModelId);
     const unavailableMessage = !isModelAvailable(turnModelId)
-      ? getQuotaLockMessage(turnModelId)
+      ? getQuotaBlockMessage(turnModelId) || getQuotaLockMessage(turnModelId) || "当前模型暂不可用，请切换模型后重试。"
       : "";
     if (unavailableMessage) {
       showToast(unavailableMessage);
       return;
     }
   
+    if (!retry) clearComposerDraft();
     stopVoiceRecognition();
     // 任何新消息发出即撤下 ask_user 提问块（点选发送路径已先行隐藏，双保险）
     hideAskUserBlock();
@@ -17849,10 +17883,10 @@ function lastUserMessageText(messages) {
       (attachmentsForSend.some((a) => isImageAttachment(a))
         ? "请看这些图片并回答。"
         : "请分析上传的内容。");
-    const turnUserIndex = conversationHistory.length;
+    const turnUserIndex = retryIndex ?? conversationHistory.length;
 
-    let userContent = effectiveQuery;
-    if (attachmentsForSend.length) {
+    let userContent = retry ? retry.content : effectiveQuery;
+    if (!retry && attachmentsForSend.length) {
       try {
         setComposerBusy(true);
         userContent = await buildUserContentForModel(
@@ -17870,11 +17904,16 @@ function lastUserMessageText(messages) {
       }
     }
 
-    if (sendAuthEpoch !== authSessionEpoch) return;
+    if (sendAuthEpoch !== authSessionEpoch || sendSeq !== loadChatSeq) return;
+    if (retry) {
+      conversationHistory.length = retryIndex;
+      renderMessages();
+    } else {
+      homeInput.value = "";
+      autoResizeComposerInput();
+      updateComposerSendButton();
+    }
     createUserMessage(query || effectiveQuery, attachmentsForSend, turnUserIndex);
-    homeInput.value = "";
-    autoResizeComposerInput();
-    updateComposerSendButton();
 
     const userHistoryMessage = { role: "user", content: userContent };
   
@@ -17883,7 +17922,7 @@ function lastUserMessageText(messages) {
     if (!isModelAvailable(turnModelId)) {
       await refreshSharedQuota().catch(() => {});
     }
-    if (sendAuthEpoch !== authSessionEpoch) return;
+    if (sendAuthEpoch !== authSessionEpoch || sendSeq !== loadChatSeq) return;
   
     const currentStatus = getModelStatus(turnModelId);
     if (!isModelAvailable(turnModelId)) {
@@ -18227,8 +18266,6 @@ function lastUserMessageText(messages) {
     }
     const query = String(homeInput?.value || "").trim();
     if ((!query && !pendingAttachments.length) || state.isStreaming) return;
-    // 已经发出去了就不该再被当成草稿恢复。
-    clearComposerDraft();
 
     // hero 云朵：提交期间切 orbit（原登录页「登录中」表情的对应动作）。
     // 无论成败都复位；成功路径下 hero 随即被 .chatting 隐藏，
@@ -18390,7 +18427,7 @@ function lastUserMessageText(messages) {
       const reopened =
         document.body.classList.contains("sidebar-open") ||
         sidebar.classList.contains("is-mobile-open");
-      if (!reopened) sidebar.classList.add("collapsed");
+      if (!reopened && window.matchMedia("(max-width: 768px)").matches) sidebar.classList.add("collapsed");
     }, 220);
     ["mobileMenuBtn", "sidebarToggle"].forEach((id) => {
       const btn = document.getElementById(id);
@@ -19789,11 +19826,16 @@ function lastUserMessageText(messages) {
       `\u6a21\u578b B \u5df2\u5207\u6362\u81f3 ${getModelDisplayName(modelId)}`,
     );
   }
-  function setModel(modelId) {
+  function setModel(modelId, { automatic = false } = {}) {
     if (!isModelSelectable(modelId)) return;
     currentModel = modelId;
     isMultimodal = isMultimodalModel(modelId);
-    localStorage.setItem("cancri_current_model", modelId);
+    if (!automatic) {
+      preferredModel = modelId;
+      try {
+        if (authUserId) localStorage.setItem(`cancri_current_model:${authUserId}`, modelId);
+      } catch { /* 无存储权限时仅本页保留 */ }
+    }
     if (compareModel === currentModel) {
       compareModel = getFallbackModelId(currentModel);
       localStorage.setItem("cancri_compare_model", compareModel);
@@ -19809,8 +19851,10 @@ function lastUserMessageText(messages) {
     modelDropdown?.querySelectorAll(".model-option").forEach((opt) => {
       opt.classList.toggle("active", opt.dataset.model === modelId);
     });
-    closeModelDropdown();
-    showToast(`已切换至 ${getModelDisplayName(modelId)}，对话历史已保留`);
+    if (!automatic) {
+      closeModelDropdown();
+      showToast(`已切换至 ${getModelDisplayName(modelId)}，对话历史已保留`);
+    }
   
     // 根据模型是否多模态显示/隐藏上传图片按钮
     updateAttachBtnVisibility();
@@ -20338,7 +20382,7 @@ function lastUserMessageText(messages) {
     // 脚本执行权的代码（未来某个 XSS、某个第三方 <script>、甚至控制台）
     // 一个「一行调用就能带着用户身份打网关」的现成把手。
     // 已核查：全站（chat/**.js + 两份 HTML）没有任何外部调用方 ——
-    // cancri_arena.js 里的同名函数是它自己那份实现，不走 window.CancriApp。
+    // 已下线的 Arena 不再由聊天入口加载。
     // 需要鉴权请求的新代码请写在 main.js 内部，不要再把它们导出去。
     createChatTurnId,
     parseBackendErrorPayload,
@@ -20393,6 +20437,7 @@ function lastUserMessageText(messages) {
     importUserMemories,
     renderMemoriesInSettings,
     handleSelectedAttachmentFiles,
+    hasComposerDraft: () => Boolean(homeInput.value.trim() || pendingAttachments.length || pendingFileReads),
     reserveFileUploadUsage,
     // 2026-08-11：ask_user 提问块的集成缝隙（claude_ui.js / E2E 验证用）。
     askUser: {
