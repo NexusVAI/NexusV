@@ -6,7 +6,8 @@
     zh: {
       columns: ["时间", "模型 / 状态", "缓存命中率", "输入 / 输出", "首字 / 耗时", "成本", "参数", "速度", "请求 IP", "密钥昵称"],
       caption: "API 请求日志", read: "缓存读取", write: "缓存写入", cache: "缓存", unknown: "未记录",
-      unavailable: "未提供", success: "成功", failure: "失败", stream: "流式", nonstream: "非流",
+      unavailable: "未提供", success: "成功", failure: "失败", safetyBlocked: "安全审查",
+      safetyBlockedHint: "请求内容触发模型安全审查被拒答（已自动退款）", stream: "流式", nonstream: "非流",
       effort: "推理强度", defaultEffort: "默认", first: "首字", duration: "耗时", cost: "实际扣费（人民币）",
       cacheHint: "缓存命中率 = 缓存读取 token / 输入 token；不包含缓存写入",
       timingHint: "首字：请求开始至首个正文 token；耗时：请求开始至结束",
@@ -24,7 +25,8 @@
     en: {
       columns: ["Time", "Model / Status", "Cache hit", "Input / Output", "TTFT / Duration", "Cost", "Parameters", "Speed", "Request IP", "Key nickname"],
       caption: "API request logs", read: "Cache read", write: "Cache write", cache: "Cache", unknown: "Not recorded",
-      unavailable: "Not available", success: "Success", failure: "Failed", stream: "Stream", nonstream: "Non-stream",
+      unavailable: "Not available", success: "Success", failure: "Failed", safetyBlocked: "Safety filter",
+      safetyBlockedHint: "Blocked by model content safety review (refunded)", stream: "Stream", nonstream: "Non-stream",
       effort: "Reasoning effort", defaultEffort: "Default", first: "TTFT", duration: "Duration", cost: "Actual charge (CNY)",
       cacheHint: "Cache hit = cache-read tokens / input tokens; cache writes are excluded",
       timingHint: "TTFT: request start to first content token; duration: request start to completion",
@@ -101,7 +103,7 @@
     };
   }
 
-  function renderRow(r, copy) {
+  function renderRow(r, copy, isNew) {
     var m = metrics(r);
     var input = m.input;
     var output = m.output;
@@ -138,15 +140,19 @@
     var day = validDate ? date.toLocaleDateString("en-CA") : "—";
     var status = nonnegative(r.status_code);
     var ok = status !== null && status >= 200 && status < 400;
+    var safety = status === 451;
+    var statusTone = ok ? "1" : safety ? "warn" : "0";
+    var statusLabel = ok ? copy.success : safety ? copy.safetyBlocked : copy.failure;
+    var statusTitle = safety ? ' title="' + esc(copy.safetyBlockedHint) + '"' : "";
     var statusHtml = status === null ? missing(copy) :
-      '<span class="cnc-log-status" data-ok="' + (ok ? "1" : "0") + '">' + esc(status) + '</span>' +
-      '<span class="cnc-log-outcome">' + esc(ok ? copy.success : copy.failure) + '</span>';
+      '<span class="cnc-log-status" data-ok="' + statusTone + '"' + statusTitle + '>' + esc(status) + '</span>' +
+      '<span class="cnc-log-outcome"' + statusTitle + '>' + esc(statusLabel) + '</span>';
     var readValue = cached !== null ? tokens(cached) : "—";
     var writeValue = written !== null ? tokens(written) : "—";
     var readTitle = cached === null ? copy.readUnknown : copy.read + ": " + readValue;
     var writeTitle = written === null ? copy.writeUnknown : copy.write + ": " + writeValue;
 
-    return '<tr>' +
+    return (isNew ? '<tr class="cnc-log-row--new">' : '<tr>') +
       '<td><div class="cnc-log-primary cnc-log-mono">' + esc(time) + '</div><div class="cnc-log-secondary cnc-log-date">' + esc(day) + '</div></td>' +
       '<td><div class="cnc-log-primary cnc-log-model" title="' + esc(r.model) + '">' + esc(r.model || "—") + '</div><div class="cnc-log-secondary cnc-log-result">' + statusHtml + '</div></td>' +
       '<td title="' + esc(copy.cacheHint) + '">' + cacheCell + '</td>' +
@@ -182,6 +188,7 @@
   function render(rows, options) {
     var copy = COPY[options && options.lang === "en" ? "en" : "zh"];
     var sort = options && options.sort;
+    var isNew = options && typeof options.isNew === "function" ? options.isNew : null;
     var hints = { 2: copy.cacheHint, 4: copy.timingHint, 5: copy.cost };
     var widths = [8, 15, 9, 15, 9, 8, 7, 7, 12, 10];
     return '<div class="cnc-log-scroll" role="region" tabindex="0" aria-label="' + esc(copy.scroll) + '">' +
@@ -189,7 +196,7 @@
       widths.map(function (width) { return '<col style="width:' + width + '%">'; }).join("") + '</colgroup><thead><tr>' +
       copy.columns.map(function (label, index) {
         return '<th scope="col" data-col="' + esc(label) + '"' + (hints[index] ? ' title="' + esc(hints[index]) + '"' : "") + '>' + headCell(copy, index, label, sort) + '</th>';
-      }).join("") + '</tr></thead><tbody>' + rows.map(function (r) { return renderRow(r, copy); }).join("") + '</tbody></table></div>';
+      }).join("") + '</tr></thead><tbody>' + rows.map(function (r) { return renderRow(r, copy, isNew ? isNew(r) : false); }).join("") + '</tbody></table></div>';
   }
 
   root.CancriLogsTable = { render: render, metrics: metrics };

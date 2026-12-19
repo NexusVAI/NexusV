@@ -89,9 +89,9 @@
 
   var FEATURED_MODELS = [
     { id: "gpt-6.2-astra", name: "GPT 6.2 Astra" },
-    { id: "claude-opus-5.5", name: "Claude Opus 5.5" },
+    { id: "claude-opus-5-5", name: "Claude Opus 5.5" },
     { id: "gpt-6.2-sol", name: "GPT 6.2 Sol" },
-    { id: "claude-sonnet-5.5", name: "Claude Sonnet 5.5" },
+    { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5" },
   ];
 
   var I18N = {
@@ -154,6 +154,16 @@
       logNoMatch: "No requests match the current filters.",
       logTabResponses: "Responses",
       logTabToday: "Today",
+      liveOn: "Live",
+      liveOff: "Paused",
+      liveJustNow: "just now",
+      liveAgo: "{n} ago",
+      liveSec: "s",
+      liveMin: "m",
+      liveFail: "update failed, retrying",
+      livePauseHint: "Auto-refresh every 15s. Click to pause",
+      liveResumeHint: "Click to resume auto-refresh",
+      liveRefresh: "Refresh now",
       lIn: "In",
       lOut: "Out",
       lfRangeTitle: "Time range",
@@ -266,6 +276,16 @@
       logNoMatch: "没有符合当前筛选条件的调用记录。",
       logTabResponses: "响应",
       logTabToday: "今日概览",
+      liveOn: "实时",
+      liveOff: "已暂停",
+      liveJustNow: "刚刚更新",
+      liveAgo: "{n}前更新",
+      liveSec: " 秒",
+      liveMin: " 分钟",
+      liveFail: "更新失败，稍后重试",
+      livePauseHint: "每 15 秒自动刷新，点击暂停",
+      liveResumeHint: "点击恢复自动刷新",
+      liveRefresh: "立即刷新",
       lIn: "输入",
       lOut: "输出",
       lfRangeTitle: "时间段",
@@ -1289,7 +1309,9 @@
     }
     var byId = {};
     var order = [];
+    var retiredClaude55 = /^claude-(?:opus|sonnet|haiku)-(?:5\.5(?:-thinking)?|5-5-.+)$/i;
     list.forEach(function (m) {
+      if (retiredClaude55.test(mid(m)) || retiredClaude55.test(m && m.canonicalId)) return;
       var key = gid(m);
       if (!key) return;
       if (!byId[key]) { byId[key] = []; order.push(key); }
@@ -2105,7 +2127,7 @@
     if (!box) {
       box = el("div", "cnc-sum");
       box.id = "cnc-log-sum";
-      host.appendChild(box);
+      logToolsHost(host).appendChild(box);
       box.addEventListener("click", function (e) {
         var b = e.target.closest(".cnc-sum__model");
         if (b) { e.stopPropagation(); openSumPop(b); }
@@ -2147,8 +2169,153 @@
   }
 
   function renderLogsList(rows) {
-    if (rows) logsAll = rows.slice();
+    if (rows) {
+      logsAll = rows.slice();
+      logsAll.forEach(function (r) { logSeen[logRowKey(r)] = 1; });
+    }
     paintLogsList();
+  }
+
+  /* ── 实时刷新（2026-12-19）──
+   * 日志页只在 boot 时拉一次 api_my_usage，要看新请求得整页刷新。这里原地轮询并只重绘日志块。
+   * 节奏受网关约束：api_my_usage 每用户 6 次/分钟（与密钥详情共用 usage:m 窗口），
+   * 且按用户缓存 15s —— 再快拿到的也是同一份缓存，所以固定 15s；撞 429 退到 60s。
+   * 标签页不可见时不轮询，切回来若已过期立即补一次。新出现的行短暂高亮。 */
+  var LIVE_INTERVAL_MS = 15000;
+  var LIVE_BACKOFF_MS = 60000;
+  var LIVE_PREF_KEY = "cnc.logs.live";
+  var logSeen = {};
+  var logFresh = {};
+  var live = {
+    on: true, timer: 0, tick: 0, inflight: false,
+    lastOk: 0, failed: false, nextDelay: LIVE_INTERVAL_MS, el: null,
+  };
+  var lastToday = null;
+  try { live.on = localStorage.getItem(LIVE_PREF_KEY) !== "off"; } catch (e) {}
+
+  function logRowKey(r) {
+    if (r.call_id) return "c:" + r.call_id;
+    return [r.created_at, r.model, r.key_name, r.status_code, r.tokens_in, r.tokens_out].join("|");
+  }
+
+  function liveAgo() {
+    if (!live.lastOk) return "";
+    var s = Math.max(0, Math.round((Date.now() - live.lastOk) / 1000));
+    return s < 5 ? t("liveJustNow") : t("liveAgo").replace("{n}", s < 60 ? s + t("liveSec") : Math.floor(s / 60) + t("liveMin"));
+  }
+
+  function paintLive() {
+    var box = live.el;
+    if (!box) return;
+    var state = live.inflight ? "busy" : !live.on ? "off" : live.failed ? "err" : "on";
+    box.setAttribute("data-state", state);
+    var toggle = box.querySelector(".cnc-live__toggle");
+    toggle.setAttribute("aria-pressed", live.on ? "true" : "false");
+    toggle.title = live.on ? t("livePauseHint") : t("liveResumeHint");
+    box.querySelector(".cnc-live__label").textContent = live.on ? t("liveOn") : t("liveOff");
+    var ago = live.failed ? t("liveFail") : liveAgo();
+    box.querySelector(".cnc-live__ago").textContent = ago;
+  }
+
+  function ensureLiveControl() {
+    var host = document.querySelector(".xCfRI");
+    if (!host) return null;
+    var box = live.el;
+    if (!box) {
+      box = el("div", "cnc-live");
+      box.id = "cnc-log-live";
+      box.innerHTML =
+        '<button type="button" class="cnc-live__toggle">' +
+          '<span class="cnc-live__dot" aria-hidden="true"></span>' +
+          '<span class="cnc-live__label"></span>' +
+          '<span class="cnc-live__ago"></span>' +
+        "</button>" +
+        '<button type="button" class="cnc-live__refresh">' +
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>' +
+        "</button>";
+      var rb = box.querySelector(".cnc-live__refresh");
+      rb.title = t("liveRefresh");
+      rb.setAttribute("aria-label", t("liveRefresh"));
+      box.querySelector(".cnc-live__toggle").addEventListener("click", function () {
+        live.on = !live.on;
+        try { localStorage.setItem(LIVE_PREF_KEY, live.on ? "on" : "off"); } catch (e) {}
+        if (live.on) refreshLogs(); else clearTimeout(live.timer);
+        paintLive();
+      });
+      rb.addEventListener("click", function () { refreshLogs(); });
+      live.el = box;
+    }
+    // 和汇总条同处一个容器、排在它左边，换行时两者一起走
+    var tools = logToolsHost(host);
+    if (tools.firstChild !== box) tools.insertBefore(box, tools.firstChild);
+    paintLive();
+    return box;
+  }
+
+  function logToolsHost(host) {
+    var tools = document.getElementById("cnc-log-tools");
+    if (!tools) {
+      tools = el("div", "cnc-log-tools");
+      tools.id = "cnc-log-tools";
+      host.appendChild(tools);
+    }
+    return tools;
+  }
+
+  function scheduleLive(delay) {
+    clearTimeout(live.timer);
+    if (!live.on || document.hidden) return;
+    live.timer = setTimeout(refreshLogs, delay);
+  }
+
+  function refreshLogs() {
+    if (live.inflight) return;
+    clearTimeout(live.timer);
+    live.inflight = true;
+    paintLive();
+    call("api_my_usage", {})
+      .then(function (res) {
+        var rows = (res && res.usage) || [];
+        var fresh = {};
+        var added = 0;
+        rows.forEach(function (r) {
+          var k = logRowKey(r);
+          if (!logSeen[k]) { logSeen[k] = 1; fresh[k] = 1; added++; }
+        });
+        logFresh = fresh;
+        logsAll = rows.slice();
+        paintLogsList();
+        logFresh = {};
+        if (lastToday && added) renderTodayPanel(lastToday[0], lastToday[1], lastToday[2]);
+        live.lastOk = Date.now();
+        live.failed = false;
+        live.nextDelay = LIVE_INTERVAL_MS;
+      })
+      .catch(function (e) {
+        live.failed = true;
+        live.nextDelay = e && e.status === 429 ? LIVE_BACKOFF_MS : Math.min(live.nextDelay * 2, LIVE_BACKOFF_MS);
+        if (e && e.message === "not_logged_in") live.on = false;
+      })
+      .then(function () {
+        live.inflight = false;
+        paintLive();
+        scheduleLive(live.nextDelay);
+      });
+  }
+
+  function startLiveLogs() {
+    if (PAGE !== "logs") return;
+    live.lastOk = Date.now();
+    ensureLiveControl();
+    clearInterval(live.tick);
+    live.tick = setInterval(paintLive, 1000);
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) { clearTimeout(live.timer); return; }
+      if (!live.on) return;
+      if (Date.now() - live.lastOk >= LIVE_INTERVAL_MS) refreshLogs();
+      else scheduleLive(LIVE_INTERVAL_MS - (Date.now() - live.lastOk));
+    });
+    scheduleLive(LIVE_INTERVAL_MS);
   }
 
   function paintLogsList() {
@@ -2170,6 +2337,7 @@
     }
     renderLogFilterChips();
     renderLogSummary(rows);
+    if (live.el) ensureLiveControl();
 
     // 一条记录都没有 → 留着快照自带的空态（有插画和文档链接，比一行干字好看）。
     // 有记录但被筛没了 → 那张空态会误导成「你还没调用过」，改用自己的提示。
@@ -2207,7 +2375,10 @@
       // 保住横向滚动位置：排序会重绘整张表，点右侧列头时不该被弹回最左。
       var prevScroll = list.querySelector(".cnc-log-scroll");
       var scrollLeft = prevScroll ? prevScroll.scrollLeft : 0;
-      list.innerHTML = window.CancriLogsTable.render(rows.slice(0, LOG_ROW_CAP), { lang: LANG, sort: logSort }) +
+      list.innerHTML = window.CancriLogsTable.render(rows.slice(0, LOG_ROW_CAP), {
+        lang: LANG, sort: logSort,
+        isNew: function (r) { return !!logFresh[logRowKey(r)]; },
+      }) +
         (rows.length > LOG_ROW_CAP
           ? '<div class="cnc-keys-empty">' +
             esc(t("resultsOf").replace("{n}", LOG_ROW_CAP).replace("{total}", rows.length)) + "</div>"
@@ -2948,11 +3119,13 @@
         wireLogTabs();
         wireLogFilters();
         renderLogsList(usage);
-        renderTodayPanel(
+        lastToday = [
           ordersRes && ordersRes.orders,
           (ordersRes && ordersRes.wallet) || (walletRes && walletRes.wallet),
-          ordersRes && ordersRes.ledger
-        );
+          ordersRes && ordersRes.ledger,
+        ];
+        renderTodayPanel(lastToday[0], lastToday[1], lastToday[2]);
+        startLiveLogs();
       }
 
       applyPageLocale();

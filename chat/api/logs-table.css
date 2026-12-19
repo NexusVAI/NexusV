@@ -77,6 +77,17 @@ body[data-console-page="logs"] .cnc-logs-host {
 .cnc-log-table.cnc-log-table--detail tbody tr:hover td {
   background: var(--log-soft);
 }
+/* 实时刷新新到的行：淡绿底 2.4s 渐隐 */
+@keyframes cnc-log-row-in {
+  from { background: color-mix(in srgb, var(--log-green) 16%, transparent); }
+  to { background: transparent; }
+}
+.cnc-log-table.cnc-log-table--detail tbody tr.cnc-log-row--new td {
+  animation: cnc-log-row-in 2.4s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cnc-log-table.cnc-log-table--detail tbody tr.cnc-log-row--new td { animation: none; }
+}
 .cnc-log-primary {
   line-height: 20px;
   font-weight: 500;
@@ -125,6 +136,10 @@ body[data-console-page="logs"] .cnc-logs-host {
 .cnc-log-table--detail .cnc-log-status[data-ok="0"] {
   color: var(--log-red);
   background: color-mix(in srgb, var(--log-red) 11%, transparent);
+}
+.cnc-log-table--detail .cnc-log-status[data-ok="warn"] {
+  color: var(--log-yellow);
+  background: color-mix(in srgb, var(--log-yellow) 13%, transparent);
 }
 .cnc-log-hit {
   width: 66px;
@@ -273,6 +288,79 @@ body[data-console-page="logs"] .xCfRI ._9Mz6K { white-space: nowrap; }
   scrollbar-width: none;
 }
 .cnc-sum::-webkit-scrollbar { display: none; }
+
+/* ── 实时刷新开关：和汇总条放在同一个右对齐容器里，换行时一起走 ── */
+.cnc-log-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
+}
+.cnc-log-tools > .cnc-sum { margin-left: 0; min-width: 0; flex: 0 1 auto; }
+.cnc-live {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  height: 36px;
+  padding: 0 4px;
+  border: 1px solid var(--log-rule);
+  border-radius: 999px;
+  background: var(--log-soft);
+  font-family: var(--font-main);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.cnc-live button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  cursor: pointer;
+}
+.cnc-live button:hover { background: color-mix(in srgb, var(--text-color) 8%, transparent); }
+.cnc-live button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.cnc-live .cnc-live__refresh { width: 28px; padding: 0; justify-content: center; color: var(--log-muted); }
+.cnc-live .cnc-live__refresh:hover { color: var(--text-color); }
+.cnc-live__label { font-weight: 600; }
+.cnc-live__ago { color: var(--log-muted); font-variant-numeric: tabular-nums; }
+.cnc-live__ago:empty { display: none; }
+.cnc-live__dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--log-muted);
+  flex: none;
+}
+.cnc-live[data-state="on"] .cnc-live__dot,
+.cnc-live[data-state="busy"] .cnc-live__dot { background: var(--log-green); }
+.cnc-live[data-state="err"] .cnc-live__dot { background: var(--log-yellow); }
+.cnc-live[data-state="on"] .cnc-live__dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--log-green);
+  animation: cnc-live-pulse 2s ease-out infinite;
+}
+@keyframes cnc-live-pulse {
+  from { transform: scale(1); opacity: 0.6; }
+  to { transform: scale(2.6); opacity: 0; }
+}
+@keyframes cnc-live-spin { to { transform: rotate(360deg); } }
+.cnc-live[data-state="busy"] .cnc-live__refresh svg { animation: cnc-live-spin 0.8s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .cnc-live__dot::after, .cnc-live__refresh svg { animation: none !important; }
+}
 .cnc-sum__item { display: inline-flex; align-items: baseline; gap: 6px; }
 .cnc-sum__item + .cnc-sum__item::before {
   content: "";
