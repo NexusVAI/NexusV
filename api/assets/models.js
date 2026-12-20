@@ -711,6 +711,7 @@
   function description(m) {
     var id = modelId(m);
     if (HIDE_CARD_DESC[id]) return "";
+    if (/^claude-(?:opus|sonnet|haiku)-5-5$/.test(id)) return "CC Max/Pro混池";
     return (m && m.publicDescription) || (m && m.brand ? m.brand + " 模型" : "");
   }
 
