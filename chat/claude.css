@@ -11034,6 +11034,23 @@ html[data-theme="black"] :is(.message.assistant .answer-body, .duel-answer).md-c
 :is(.message.assistant .answer-body, .duel-answer).md-content.md-content.md-content :is(a, .md-h) .md-inline-code {
     color: inherit !important;
 }
+/* 2026-12-20：[[cite:URL]] 引用角标（与桌面同协议） */
+:is(.message.assistant .answer-body, .duel-answer).md-content.md-content.md-content a.md-cite {
+    display: inline-block !important;
+    margin: 0 2px !important;
+    padding: 0 6px !important;
+    border-radius: 999px !important;
+    background: rgb(var(--md-port-tint) / 0.07) !important;
+    color: inherit !important;
+    font-size: 11px !important;
+    line-height: 18px !important;
+    text-decoration: none !important;
+    vertical-align: 1px !important;
+    opacity: .8;
+}
+:is(.message.assistant .answer-body, .duel-answer).md-content.md-content.md-content a.md-cite:hover {
+    opacity: 1;
+}
 :is(.message.assistant .answer-body, .duel-answer).md-content.md-content.md-content hr {
     height: 0 !important;
     margin: 12px 6px 12px 0 !important;

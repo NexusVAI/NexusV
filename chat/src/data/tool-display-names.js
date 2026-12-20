@@ -6,6 +6,7 @@ export const TOOL_DISPLAY_NAMES = {
   search_articles: "获取站内文章列表",
   read_article: "获取文章内容",
   web_search: "联网搜索",
+  web_fetch: "获取网页内容",
   fetch_web_page: "获取网页内容",
   get_platform_info: "查询开放平台信息",
   platform_info: "查询开放平台信息",
