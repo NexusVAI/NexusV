@@ -18,7 +18,7 @@ tab: coding
   "env": { "CANCRI_API_KEY": "cancri_sk_..." },
   "agents": {
     "defaults": {
-      "model": { "primary": "cancri/claude-opus-5.5" }
+      "model": { "primary": "cancri/claude-opus-5-5" }
     }
   },
   "models": {
@@ -29,8 +29,8 @@ tab: coding
         "apiKey": "${CANCRI_API_KEY}",
         "api": "anthropic-messages",
         "models": [
-          { "id": "claude-opus-5.5", "name": "Claude Opus 5.5" },
-          { "id": "claude-sonnet-5.5", "name": "Claude Sonnet 5.5" }
+          { "id": "claude-opus-5-5", "name": "Claude Opus 5.5" },
+          { "id": "claude-sonnet-5-5", "name": "Claude Sonnet 5.5" }
         ]
       }
     }
@@ -44,7 +44,7 @@ tab: coding
 <tr><td><code>providers.cancri.baseUrl</code></td><td><code>https://cn.nexusvai.xyz</code>，不带 <code>/v1</code>。</td></tr>
 <tr><td><code>providers.cancri.api</code></td><td><code>"anthropic-messages"</code>，使用 Anthropic Messages 协议。</td></tr>
 <tr><td><code>providers.cancri.models[].id</code></td><td>NexusVAI 模型 ID，<strong>不带</strong> provider 前缀。</td></tr>
-<tr><td><code>agents.defaults.model.primary</code></td><td>默认模型，<strong>要带</strong> provider id 前缀，例如 <code>cancri/claude-opus-5.5</code>。</td></tr>
+<tr><td><code>agents.defaults.model.primary</code></td><td>默认模型，<strong>要带</strong> provider id 前缀，例如 <code>cancri/claude-opus-5-5</code>。</td></tr>
 </tbody>
 </table>
 

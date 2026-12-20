@@ -41,7 +41,7 @@ claude</pre>
 </ul>
 
 <h2 id="choose-model">选择模型</h2>
-<p>模型 ID 必须在 <code>GET /v1/models</code> 的列表里，例如 <code>claude-opus-5.5</code>、<code>claude-sonnet-5.5</code>、<code>claude-haiku-5.5</code>。模型厂商带日期的原始版本号（例如 <code>claude-3-5-sonnet-20241022</code>）不可用。</p>
+<p>请使用 <code>GET /v1/models</code> 返回的模型 ID。Claude 5.5 的标准 ID 为 <code>claude-opus-5-5</code>、<code>claude-sonnet-5-5</code> 和 <code>claude-haiku-5-5</code>。点号写法及其 Thinking 版本已停用，不会自动转换。模型厂商带日期的原始版本号（例如 <code>claude-3-5-sonnet-20241022</code>）不可用。</p>
 <p>模型选择器里显示哪些模型，由 Claude Code 自己的过滤规则决定。<code>/v1/messages</code> 不限于 Claude 系列：<code>gpt-6-astra</code>、<code>deepseek-v4-flash</code> 等模型也能调用，前提是 Claude Code 允许你手动填写模型 ID。</p>
 
 <h2 id="verify">验证配置</h2>

@@ -2,7 +2,7 @@
 title: Messages（Anthropic）
 description: 用 Anthropic Messages 协议调用模型，适合 Claude Code、Anthropic SDK 与 OpenClaw。
 ---
-<p><code>POST /v1/messages</code> 兼容 Anthropic Messages 协议，适用于 Claude Code、官方 Anthropic SDK、OpenClaw 等客户端。<code>model</code> 不限于 Claude 系列：<code>claude-sonnet-5.5</code>、<code>gpt-6-astra</code>、<code>deepseek-v4-flash</code> 都可以通过这个端点调用。完整的参数与响应结构见 <a href="/api/reference/messages/">API 参考</a>。</p>
+<p><code>POST /v1/messages</code> 兼容 Anthropic Messages 协议，适用于 Claude Code、官方 Anthropic SDK、OpenClaw 等客户端。<code>model</code> 不限于 Claude 系列：<code>claude-sonnet-5-5</code>、<code>gpt-6-astra</code>、<code>deepseek-v4-flash</code> 都可以通过这个端点调用。完整的参数与响应结构见 <a href="/api/reference/messages/">API 参考</a>。</p>
 <p>Base URL 填 <code>https://cn.nexusvai.xyz</code>，不带 <code>/v1</code>：Anthropic SDK 会自己拼接 <code>/v1/messages</code>。</p>
 
 <h2 id="basic-request">发送消息</h2>
@@ -16,7 +16,7 @@ client = Anthropic(
 )
 
 message = client.messages.create(
-    model="claude-sonnet-5.5",
+    model="claude-sonnet-5-5",
     max_tokens=1024,
     system="你是一个简洁的助手。",
     messages=[{"role": "user", "content": "用一句话解释什么是行级安全。"}],
@@ -32,7 +32,7 @@ const client = new Anthropic({
 });
 
 const message = await client.messages.create({
-  model: "claude-sonnet-5.5",
+  model: "claude-sonnet-5-5",
   max_tokens: 1024,
   system: "你是一个简洁的助手。",
   messages: [{ role: "user", content: "用一句话解释什么是行级安全。" }],
@@ -45,7 +45,7 @@ for (const block of message.content) {
   -H "x-api-key: $CANCRI_API_KEY" \
   -H "anthropic-version: 2023-06-01" \
   -d '{
-    "model": "claude-sonnet-5.5",
+    "model": "claude-sonnet-5-5",
     "max_tokens": 1024,
     "system": "你是一个简洁的助手。",
     "messages": [{"role": "user", "content": "用一句话解释什么是行级安全。"}]
@@ -55,7 +55,7 @@ for (const block of message.content) {
   "id": "msg_...",
   "type": "message",
   "role": "assistant",
-  "model": "claude-sonnet-5.5",
+  "model": "claude-sonnet-5-5",
   "content": [
     { "type": "text", "text": "行级安全是一种按行控制谁能读写数据的数据库策略。" }
   ],
@@ -69,7 +69,7 @@ for (const block of message.content) {
 <h2 id="multi-turn">系统提示与多轮对话</h2>
 <p><code>system</code> 可以是字符串，也可以是 text 块数组。多轮对话时，把之前的 <code>user</code> 与 <code>assistant</code> 消息按顺序放进 <code>messages</code>：</p>
 <pre data-lang="python" data-title="多轮对话">message = client.messages.create(
-    model="claude-sonnet-5.5",
+    model="claude-sonnet-5-5",
     max_tokens=1024,
     system="你是一个简洁的助手。",
     messages=[
@@ -82,7 +82,7 @@ for (const block of message.content) {
 <h3 id="mid-system">中途系统消息</h3>
 <p>从对话开始就生效的指令放在顶层 <code>system</code>。只约束后续回复的指令，在生效处追加一条 <code>role: "system"</code> 消息。普通文本不需要 beta 头；字符串和 <code>text</code> 块数组均可。</p>
 <pre data-lang="json" data-title="从这一轮起改变回答语言">{
-  "model": "claude-opus-5-5-aws",
+  "model": "claude-opus-5-5",
   "max_tokens": 256,
   "system": "回答要简短。",
   "messages": [
@@ -90,7 +90,7 @@ for (const block of message.content) {
     {"role": "system", "content": [{"type": "text", "text": "从现在起用中文回答。"}]}
   ]
 }</pre>
-<p>本接口支持此写法的模型为 <code>claude-{opus,sonnet,haiku}-5.5</code> 及各自的 <code>-thinking</code> 版本，以及 <code>claude-opus-5-5-aws</code>、<code>claude-sonnet-5-5-aws</code>。其他模型仍可使用顶层 <code>system</code>。</p>
+<p>支持此写法的模型为 <code>claude-opus-5-5</code>、<code>claude-sonnet-5-5</code> 和 <code>claude-haiku-5-5</code>。其他模型仍可使用顶层 <code>system</code>。</p>
 <p>一条或连续多条中途系统消息算一组：前面必须是 <code>user</code>（含工具结果），后面必须是 <code>assistant</code> 或数组结束。<code>[user, system]</code> 可以，<code>[user, system, user]</code> 不可以；不能插在工具调用与结果之间。不支持的模型、位置或语义会返回带字段位置的 <code>400</code>，不会把指令挪到顶部。</p>
 <p>这是文本兼容能力，不包括服务端工具结果、动态增减工具、<code>clear_at</code> 或逐消息 <code>output_config</code>。保持顺序不等于启用原生 <code>cache_control</code>。</p>
 
@@ -98,14 +98,14 @@ for (const block of message.content) {
 <p>设置 <code>stream: true</code>，响应以 Anthropic 的 SSE 事件返回。Claude Code 默认使用流式输出。</p>
 <code-tabs title="流式输出">
 <pre data-lang="python" data-label="Python">with client.messages.stream(
-    model="claude-sonnet-5.5",
+    model="claude-sonnet-5-5",
     max_tokens=1024,
     messages=[{"role": "user", "content": "写一首关于秋天的四行诗。"}],
 ) as stream:
     for text in stream.text_stream:
         print(text, end="", flush=True)</pre>
 <pre data-lang="javascript" data-label="Node.js">const stream = await client.messages.create({
-  model: "claude-sonnet-5.5",
+  model: "claude-sonnet-5-5",
   max_tokens: 1024,
   messages: [{ role: "user", content: "写一首关于秋天的四行诗。" }],
   stream: true,
@@ -121,7 +121,7 @@ for await (const event of stream) {
 <h2 id="thinking">扩展思考</h2>
 <p>你可以用 <code>thinking</code> 或 <code>output_config.effort</code> 要求模型思考得更深入：</p>
 <pre data-lang="json" data-title="启用思考">{
-  "model": "claude-sonnet-5.5",
+  "model": "claude-sonnet-5-5",
   "max_tokens": 16000,
   "thinking": { "type": "enabled", "budget_tokens": 8000 },
   "messages": [{ "role": "user", "content": "证明根号 2 是无理数。" }]
@@ -149,7 +149,7 @@ tools = [{
 messages = [{"role": "user", "content": "北京现在天气怎么样？"}]
 
 response = client.messages.create(
-    model="claude-sonnet-5.5", max_tokens=1024, tools=tools, messages=messages,
+    model="claude-sonnet-5-5", max_tokens=1024, tools=tools, messages=messages,
 )
 if response.stop_reason == "tool_use":
     messages.append({"role": "assistant", "content": response.content})
@@ -164,7 +164,7 @@ if response.stop_reason == "tool_use":
             })
     messages.append({"role": "user", "content": results})
     final = client.messages.create(
-        model="claude-sonnet-5.5", max_tokens=1024, tools=tools, messages=messages,
+        model="claude-sonnet-5-5", max_tokens=1024, tools=tools, messages=messages,
     )</pre>
 <ul>
 <li><code>tool_choice</code> 支持 <code>auto</code>、<code>any</code>、<code>none</code> 和 <code>{"type": "tool", "name": "..."}</code>。</li>
@@ -199,7 +199,7 @@ if response.stop_reason == "tool_use":
   -H "Content-Type: application/json" \
   -H "x-api-key: $CANCRI_API_KEY" \
   -d '{
-    "model": "claude-sonnet-5.5",
+    "model": "claude-sonnet-5-5",
     "messages": [{"role": "user", "content": "你好"}]
   }'
 # {"input_tokens": 12}</pre>

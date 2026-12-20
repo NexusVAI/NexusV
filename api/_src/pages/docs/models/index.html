@@ -4,7 +4,7 @@ description: 浏览 NexusVAI API 提供的全部模型，比较能力、上下�
 layout: wide
 tab: models
 css: /api/assets/models.css
-js: /chat/cancri_config.js, /chat/api/grok-fluid-covers.js, /api/assets/models.js, /api/assets/models-catalog.js?v=20261216-model-groups
+js: /chat/cancri_config.js, /chat/api/grok-fluid-covers.js, /api/assets/models.js?v=20261218-claude55, /api/assets/models-catalog.js?v=20261216-model-groups
 ---
 <div class="relative mx-4 flex flex-col gap-4 overflow-hidden px-4 pt-8 pb-10 sm:mx-8 md:mx-auto md:w-full md:max-w-6xl md:px-12 xl:px-4" data-models-page="catalog">
   <div class="models-layout">
@@ -50,10 +50,10 @@ js: /chat/cancri_config.js, /chat/api/grok-fluid-covers.js, /api/assets/models.j
         <div class="flex flex-col gap-4" data-catalog-browse>
           <h2 class="text-3xl font-semibold tracking-tight">选择模型</h2>
           <p class="text-base text-emphasis">
-            不确定从哪里开始，就先用 <a href="/api/docs/models/detail/?model=gpt-6.1-sol" class="_TextLink_ssta1_1" data-underline="always" data-model-link="gpt-6.1-sol">GPT-6.1 Sol</a>；更看重某个场景时，再浏览下方的旗舰模型与全部模型。需要控制成本，可以在<a href="/api/docs/pricing/" class="_TextLink_ssta1_1" data-underline="always">价格</a>页比较各模型的单价，或从<a href="#free-models" class="_TextLink_ssta1_1" data-underline="always">免费模型</a>开始。
+            不确定从哪里开始，就先用 <a href="/api/docs/models/detail/?model=gpt-6.3-astra" class="_TextLink_ssta1_1" data-underline="always" data-model-link="gpt-6.3-astra">GPT-6.3 Astra</a>；更看重某个场景时，再浏览下方的旗舰模型与全部模型。需要控制成本，可以在<a href="/api/docs/pricing/" class="_TextLink_ssta1_1" data-underline="always">价格</a>页比较各模型的单价，或从<a href="#free-models" class="_TextLink_ssta1_1" data-underline="always">免费模型</a>开始。
           </p>
           <p class="text-base text-emphasis">
-            所有模型都通过同一个 Base URL 调用，兼容 <a href="/api/docs/guides/chat-completions/" class="_TextLink_ssta1_1" data-underline="always">OpenAI</a> 与 <a href="/api/docs/guides/messages/" class="_TextLink_ssta1_1" data-underline="always">Anthropic</a> 协议，换模型只需修改请求中的 model 参数。命中缓存的输入 token 默认按输入价格的 1 折计费（Claude 5.5 标准与 Thinking 系列为 3 折），<a href="/api/docs/guides/client-faq/" class="_TextLink_ssta1_1" data-underline="always">为什么检测工具显示无缓存？</a>
+            所有模型都通过同一个 Base URL 调用，兼容 <a href="/api/docs/guides/chat-completions/" class="_TextLink_ssta1_1" data-underline="always">OpenAI</a> 与 <a href="/api/docs/guides/messages/" class="_TextLink_ssta1_1" data-underline="always">Anthropic</a> 协议，换模型只需修改请求中的 model 参数。命中缓存的输入 token 默认按输入价格的 1 折计费，<a href="/api/docs/guides/client-faq/" class="_TextLink_ssta1_1" data-underline="always">为什么检测工具显示无缓存？</a>
           </p>
           <div class="flex flex-wrap items-center gap-2 text-sm">
             <span class="text-secondary">Base URL</span>

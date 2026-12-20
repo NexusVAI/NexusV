@@ -182,10 +182,16 @@
       }
       if (m.hourCacheWrite === true) {
         var writeRate = function (factor) {
-          return factor + " 倍" + (p.input == null ? "" : "（" + M.yenFixed(p.input * factor) + " / 百万 token）");
+          var longPrice = m.longContextRates ? "，长档 " + M.yenFixed(m.longContextRates.input * factor) : "";
+          return factor + " 倍" + (p.input == null ? "" : "（" + M.yenFixed(p.input * factor) + longPrice + " / 百万 token）");
         };
         notes.push("1 小时档写入按输入单价的 " + writeRate(2) + "计费，其余写入（含 5 分钟档）按 " + writeRate(1.25) + "计费。");
         notes.push("同一写入 token 只按一档计费。1 小时是写入计费档位，不保证缓存保留整小时。");
+      } else if (m.extendedCacheWrite === true) {
+        var extWriteRate = function (factor) {
+          return factor + " 倍" + (p.input == null ? "" : "（" + M.yenFixed(p.input * factor) + " / 百万 token）");
+        };
+        notes.push("缓存写入按 TTL 分档计费：30 分钟档按输入单价的 " + extWriteRate(1.25) + "，12 小时档按 " + extWriteRate(2.5) + "（超长上下文同样按长上下文输入单价 × 对应倍率）。");
       } else if (!m.longContextRates) {
         notes.push("常规缓存写入按输入单价的 1.25 倍计费。");
       }

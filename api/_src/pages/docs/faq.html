@@ -36,8 +36,7 @@ description: 接入 NexusVAI API 时最常遇到的问题与答案。
 <h2 id="billing">计费与额度</h2>
 
 <h3 id="how-billing-works">怎么计费？</h3>
-<p>按实际用量从余额扣费，每个模型的价格见<a href="/api/docs/pricing/">价格</a>：多数模型按输入与输出 token 计费，命中缓存的输入默认按输入价格的 1 折计算（Claude Opus 5.5 含 Thinking 为 3 折），部分能力按次计费。请求开始前按预估金额预扣，结束后按实际 <code>usage</code> 结算，多退少补。详见<a href="/api/docs/guides/billing/">计费与余额</a>。</p>
-<p>Grok 4.5 的缓存命中按当前档输入单价的 15% 计费，Grok 4.6 和 4.7 按 25%。每百万 token 的短档输入为 ¥0.29，输出为 ¥0.89。单次输入达到 200,000 token 时，整笔按长档计费，每百万 token 输入 ¥0.58，输出 ¥1.78。</p>
+<p>按实际用量从余额扣费，每个模型的价格见<a href="/api/docs/pricing/">价格</a>：多数模型按输入与输出 token 计费，命中缓存的输入默认按输入价格的 1 折计算（Grok 4.5 为 1.5 折，Grok 4.6 / 4.7 为 2.5 折），部分能力按次计费。请求开始前按预估金额预扣，结束后按实际 <code>usage</code> 结算，多退少补。详见<a href="/api/docs/guides/billing/">计费与余额</a>。</p>
 
 <h3 id="no-cache-shown">第三方工具显示「无缓存」，缓存真的生效了吗？</h3>
 <p>响应的 <code>usage</code> 会返回缓存命中的 token 数：Chat Completions 在 <code>prompt_tokens_details.cached_tokens</code>，Messages 在 <code>cache_read_input_tokens</code>，Responses 在 <code>input_tokens_details.cached_tokens</code>。显示为 0 说明这次请求确实没有命中。缓存只在请求前缀完全一致、长度达到模型的最低要求时命中，且只保留几分钟；单次请求或前缀每次都变的检测请求不会命中。见<a href="/api/docs/guides/billing/#prompt-caching">提示缓存</a>。</p>
@@ -57,7 +56,7 @@ description: 接入 NexusVAI API 时最常遇到的问题与答案。
 <p>API 正在维护。维护期间 <code>GET /v1/models</code> 仍可读取模型列表，推理接口返回 <code>503 api_paused</code>，响应带 <code>Retry-After</code>。更换密钥或客户端无法解除，请等待维护结束。</p>
 
 <h3 id="model-not-found">返回 404 model_not_found</h3>
-<p>模型 ID 必须与 <code>GET /v1/models</code> 的返回值完全一致，包括大小写与连字符。部分客户端会自动改写模型名，这时请在模型设置中手动填写 NexusVAI 模型 ID（如 <code>gpt-6-astra</code>、<code>claude-sonnet-5.5</code>）。</p>
+<p>模型 ID 必须与 <code>GET /v1/models</code> 的返回值完全一致，包括大小写与连字符。部分客户端会自动改写模型名，这时请在模型设置中手动填写 NexusVAI 模型 ID（如 <code>gpt-6-astra</code>、<code>claude-sonnet-5-5</code>）。</p>
 
 <h3 id="model-busy">模型返回 upstream_rate_limit 或 upstream_error</h3>
 <p>这类错误表示所选模型暂时繁忙或不可用，与你的密钥、余额和档位无关。按 <code>Retry-After</code> 退避后重试，或换用其他模型。见<a href="/api/docs/guides/error-codes/#model-unavailable">模型暂时不可用</a>。</p>

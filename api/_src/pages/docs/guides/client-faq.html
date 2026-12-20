@@ -20,7 +20,7 @@ tab: coding
 <p>OpenAI 兼容端点返回 <code>404 model_not_found</code>；Anthropic 兼容的 <code>/v1/messages</code> 返回 <code>404</code>，<code>type</code> 为 <code>not_found_error</code>。两者的消息都是 <code>The model '…' does not exist.</code>。</p>
 <ul>
 <li>模型 ID 必须与 <code>GET /v1/models</code> 的返回值完全一致，包括大小写和连字符。</li>
-<li>部分客户端会自动改写模型名。遇到这种情况，在模型设置中手动填入 NexusVAI 的模型 ID，例如 <code>gpt-6-astra</code>、<code>claude-opus-5.5</code>。</li>
+<li>部分客户端会自动改写模型名。遇到这种情况，在模型设置中手动填入 NexusVAI 的模型 ID，例如 <code>gpt-6-astra</code>、<code>claude-opus-5-5</code>。</li>
 <li>模型厂商带日期的原始版本号（例如 <code>claude-3-5-sonnet-20241022</code>）和其他服务的别名不可用。</li>
 </ul>
 

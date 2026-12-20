@@ -107,6 +107,9 @@ export function transformContent(src, file) {
   // 3) single code blocks
   html = html.replace(/\u0000CODE(\d+)\u0000/g, (_, i) => renderCodeSample([code[Number(i)]], code[Number(i)].title));
 
+  // Imported samples already include the copy button's markup.
+  html = html.replaceAll('<button aria-label="Copy code"', '<button aria-label="复制代码"');
+
   // 4) callouts / cards / tables
   html = html.replace(/<callout\b([^>]*)>([\s\S]*?)<\/callout>/g, (_, attrSrc, inner) => {
     const a = parseAttrs(attrSrc);

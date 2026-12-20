@@ -20,7 +20,7 @@ description: 从 OpenAI、Anthropic 或其他 OpenAI 兼容服务切换到 Nexus
 <tbody>
 <tr><td>OpenAI 官方 <code>https://api.openai.com/v1</code></td><td>Base URL 改为 <code>https://cn.nexusvai.xyz/v1</code>；密钥改为 <code>cancri_sk_...</code>；模型改为 NexusVAI 模型 ID，如 <code>gpt-6-astra</code></td></tr>
 <tr><td>One API / New API 等 OpenAI 兼容服务</td><td>把整个地址替换为 <code>https://cn.nexusvai.xyz/v1</code>；密钥与模型 ID 同上</td></tr>
-<tr><td>Anthropic 官方 <code>https://api.anthropic.com</code></td><td>Base URL 改为 <code>https://cn.nexusvai.xyz</code>（不带 <code>/v1</code>）；模型改为如 <code>claude-sonnet-5.5</code></td></tr>
+<tr><td>Anthropic 官方 <code>https://api.anthropic.com</code></td><td>Base URL 改为 <code>https://cn.nexusvai.xyz</code>（不带 <code>/v1</code>）；模型改为如 <code>claude-sonnet-5-5</code></td></tr>
 <tr><td>环境变量 <code>OPENAI_BASE_URL</code> / <code>ANTHROPIC_BASE_URL</code></td><td>Codex、Claude Code、Aider 等命令行工具优先读取环境变量，按上面的地址设置即可</td></tr>
 </tbody>
 </table>
@@ -51,7 +51,7 @@ client = Anthropic(
 )
 
 message = client.messages.create(
-    model="claude-sonnet-5.5",  # 换成 NexusVAI 模型 ID
+    model="claude-sonnet-5-5",  # 换成 NexusVAI 模型 ID
     max_tokens=1024,
     messages=[{"role": "user", "content": "你好"}],
 )</pre>

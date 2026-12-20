@@ -119,9 +119,10 @@ response = client.responses.create(
 )
 print(response.output_text)</pre>
 <ul>
-<li>支持 WAV PCM（<code>audio/wav</code>）、MP3（<code>audio/mpeg</code>）和单音轨 WebM Opus（<code>audio/webm</code>）。换用其他格式时，请同时修改文件名和数据 URL 中的媒体类型。</li>
-<li><code>input_audio</code> 只能放在 <code>role: "user"</code> 的消息中。<code>audio_url</code> 只接受内联 Base64 数据 URL，不支持外网链接、<code>file_id</code> 或 Chat Completions 的嵌套格式。</li>
-<li>每次请求最多 16 段音频，累计时长不超过 20 分钟。整个 JSON 请求体（包括 Base64 编码后的音频）不能超过 32 MiB，建议使用短片段。</li>
+<li>支持 WAV PCM（<code>audio/wav</code>）、MP3（<code>audio/mpeg</code>）和纯音频 WebM Opus（<code>audio/webm</code>，仅限单音轨）。换用 MP3 或 WebM Opus 时，请同时修改文件名和 data URL 中的媒体类型。</li>
+<li><code>input_audio</code> 只能放在 <code>role: "user"</code> 的消息中。<code>audio_url</code> 只接受使用 Base64 编码的内联 data URL，不支持外网链接、<code>file_id</code> 或 Chat Completions 的嵌套格式。</li>
+<li>每段音频的完整 data URL（含前缀和 Base64 编码内容）不超过 50 MiB。每次请求最多 16 段音频，累计时长不超过 20 分钟。</li>
+<li>整个 JSON 请求体（含所有音频和其他字段）按 UTF-8 编码后不超过 64 MiB（67108864 字节）。</li>
 </ul>
 <p>要通过 SSE 逐步接收文字回复，设置 <code>stream=True</code> 并按<a href="#streaming">流式输出</a>示例读取事件。用量以最终响应的 <code>usage</code> 为准，不要重复累加音频用量。</p>
 

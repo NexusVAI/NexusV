@@ -8,7 +8,7 @@ description: API 按用量从余额扣费：请求开始前按预估金额预扣
 <p>每个模型单独定价，价格见<a href="/api/docs/pricing/">价格</a>与<a href="/api/docs/models/">模型</a>页的模型卡片：</p>
 <ul>
 <li>多数模型按输入与输出 token 计费，单价以「元 / 百万 token」表示。</li>
-<li>命中缓存的输入 token 默认按输入单价的 1 折计算，<code>claude-opus-5.5</code> 与 <code>claude-opus-5.5-thinking</code> 为 3 折。各分组的读写计价见<a href="#prompt-caching">提示缓存</a>。</li>
+<li>命中缓存的输入 token 默认按输入单价的 1 折计算，Grok 4.5 为 1.5 折，Grok 4.6 / 4.7 为 2.5 折。各分组的读写计价见<a href="#prompt-caching">提示缓存</a>。</li>
 <li>部分能力按次计费，每次调用收取固定费用。</li>
 </ul>
 <p>扣费以响应中的 <code>usage</code> 为准，三种协议的计费规则相同。</p>
@@ -37,9 +37,9 @@ description: API 按用量从余额扣费：请求开始前按预估金额预扣
 
 <h2 id="prompt-caching">提示缓存</h2>
 <p>支持缓存的模型会自动缓存请求的前缀。缓存读取（命中）按实际命中的输入 token 结算，无需配置。各 Model ID 的缓存命中价见<a href="/api/docs/pricing/">价格</a>页。</p>
-<p>Grok 4.5 的缓存命中按当前档输入单价的 15% 计费，Grok 4.6 和 4.7 按 25%。每百万 token 的短档输入为 ¥0.29，输出为 ¥0.89。单次输入达到 200,000 token 时，整笔按长档计费，每百万 token 输入 ¥0.58，输出 ¥1.78。</p>
 <ul>
-<li><strong>Claude 的 <code>ccbug</code> 分组。</strong><a href="/api/docs/models/detail/?model=claude-fable-5-2-ccbug">Fable 5.2</a>、<a href="/api/docs/models/detail/?model=claude-opus-5-5-ccbug">Opus 5.5</a>、<a href="/api/docs/models/detail/?model=claude-sonnet-5-5-ccbug">Sonnet 5.5</a> 和 <a href="/api/docs/models/detail/?model=claude-haiku-5-5-ccbug">Haiku 5.5</a> 的缓存读取按各自输入单价的 0.1 倍计费；1 小时档写入按 2 倍计费，其余写入（含 5 分钟档）按 1.25 倍计费。同一请求可以有两种写入，每个写入 token 只按其中一档计费。1 小时档不保证缓存保留整小时。</li>
+<li><strong>Claude 5.5。</strong>每百万 token 的输入 / 输出价格分别为：<a href="/api/docs/models/detail/?model=claude-opus-5-5">Opus</a> ¥3 / ¥15，<a href="/api/docs/models/detail/?model=claude-sonnet-5-5">Sonnet</a> ¥1.5 / ¥7.5，<a href="/api/docs/models/detail/?model=claude-haiku-5-5">Haiku</a> ¥0.075 / ¥0.375。Haiku 单次输入超过 100,000 token 时，整笔按长档 ¥0.375 / ¥1.875 计费。缓存读取按所在档输入单价的 0.1 倍计费，1 小时档写入按 2 倍计费，其余写入（含 5 分钟档）按 1.25 倍计费。同一写入 token 只按一档计费，不保证缓存保留整小时。</li>
+<li><strong>特殊缓存系数。</strong>按次计费的模型（如 Gemini 系列）不区分缓存；Grok 4.5、4.6、4.7 分别按所处上下文档输入单价的 0.15、0.25、0.25 倍计费。Grok 三款单次输入达到 200,000 token 后，整笔按长档计费，每百万 token 输入 ¥0.58、输出 ¥1.78；短档输入 ¥0.29、输出 ¥0.89。</li>
 <li><strong>命中条件。</strong>请求前缀必须完全一致、长度达到模型的最低要求，而且此前写入的缓存仍然有效。把固定不变的内容（系统提示、工具定义、长文档）放在前面、把变化的内容放在后面，更容易命中。</li>
 <li><strong><code>cache_control</code> 不生效。</strong>Messages 请求中的 <code>cache_control</code> 会被忽略，缓存由模型自动完成。</li>
 <li><strong>usage 显示缓存命中。</strong>Chat Completions 返回 <code>prompt_tokens_details.cached_tokens</code>（有缓存写入时另带 <code>cached_creation_tokens</code>），Messages 返回 <code>cache_read_input_tokens</code> 与 <code>cache_creation_input_tokens</code>，Responses 返回 <code>input_tokens_details.cached_tokens</code>。这些都是实际 token 数，扣费按缓存价另算，可以用 <code>GET /v1/balance</code> 返回的 <code>cost</code> 或控制台的<a href="/api/console/usage/">用量</a>页核对。</li>

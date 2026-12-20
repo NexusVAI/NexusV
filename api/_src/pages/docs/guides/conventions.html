@@ -37,6 +37,7 @@ description: 接入前需要知道的几条约定：限额按账户计算、模�
 <tr><td>对话生成、流式输出、usage 统计</td><td>支持，三种协议都可用</td></tr>
 <tr><td>自定义函数工具与工具调用往返</td><td>支持，部分模型可用</td></tr>
 <tr><td>图片输入</td><td>支持视觉的模型可用；只接受文本的模型返回 <code>400 image_input_unsupported</code></td></tr>
+<tr><td>内联音频输入</td><td>仅限 Responses 的标准版 <code>gpt-6.3-astra</code>，见<a href="/api/docs/guides/responses/#audio-input">音频格式与限制</a></td></tr>
 <tr><td>推理强度参数</td><td>部分模型生效，见各协议指南</td></tr>
 <tr><td>实时语音</td><td>使用单独的 WebSocket 端点，见<a href="/api/docs/guides/realtime/">实时语音</a></td></tr>
 <tr><td>图像生成、视频生成</td><td>不对 API 开放，返回 <code>403 endpoint_disabled</code>，仅网页版可用</td></tr>
@@ -53,7 +54,7 @@ description: 接入前需要知道的几条约定：限额按账户计算、模�
 <li>GPT 系列模型的 <code>reasoning_effort</code>（Responses 为 <code>reasoning.effort</code>）只接受 <code>none</code>、<code>low</code>、<code>medium</code>、<code>high</code>、<code>xhigh</code>、<code>max</code>；<code>reasoning.effort</code> 额外接受 <code>minimal</code>。</li>
 <li><code>max_tokens</code>、<code>max_output_tokens</code>、<code>temperature</code>、<code>top_p</code> 必须是非负的有限数。</li>
 </ul>
-<p>Chat Completions、Responses 和 Messages 的请求体上限相同：32 MiB（33,554,432 字节）。按整段 JSON 的 UTF-8 字节数计算，包括历史消息、工具结果和内联图片；超过上限返回 <code>413 payload_too_large</code>。模型的上下文窗口以 token 计，是另一项限制。</p>
+<p>Chat Completions、Responses 和 Messages 的完整 JSON 请求体按 UTF-8 编码后不超过 64 MiB（67108864 字节）。历史消息、工具结果、内联图片和音频都计入大小；超过上限返回 <code>413 payload_too_large</code>。输入 token 计数接口的请求体大小限制相同。模型的上下文窗口以 token 计，是另一项限制。</p>
 
 <h2 id="response-fields">响应字段</h2>
 <ul>

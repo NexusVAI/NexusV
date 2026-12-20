@@ -277,16 +277,16 @@
       });
       html += "</optgroup>";
     });
-    select.innerHTML = html;
     var wanted = (new URLSearchParams(location.search).get("model") || "").trim();
     var pick = wanted && cat.get(wanted);
-    if (!pick) {
+    if (M.isRetiredClaude55(wanted)) {
+      html = '<option value="" disabled selected>此型号已不在目录中，请重新选择模型</option>' + html;
+    } else if (!pick) {
       var featured = cat.featured()[0];
       pick = featured ? cat.get(featured.id) || featured : null;
+      if (!pick) pick = cat.raw.filter(function (m) { return M.priceOf(m).kind === "token"; })[0] || cat.raw[0];
     }
-    if (!pick) {
-      pick = cat.raw.filter(function (m) { return M.priceOf(m).kind === "token"; })[0] || cat.raw[0];
-    }
+    select.innerHTML = html;
     if (pick) select.value = pick.id;
     select.disabled = false;
     status.hidden = true;

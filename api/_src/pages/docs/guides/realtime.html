@@ -11,7 +11,7 @@ tab: realtime
 <thead><tr><th>后端模式</th><th>怎么配置</th><th>谁来回答</th><th>适合</th></tr></thead>
 <tbody>
 <tr><td><strong>官方后端</strong>（默认）</td><td>省略 <code>delegation</code>，或把 <code>delegation.responses.model</code> 设为 <code>gpt-6-luna</code></td><td>OpenAI GPT-6-Luna。未指定 <code>tools</code> 时默认启用联网搜索，也可以加入你自己的函数工具</td><td>开箱即用的语音助手</td></tr>
-<tr><td><strong>站内模型</strong></td><td>把 <code>delegation.responses.model</code> 设为 <code>GET /v1/models</code> 中的任意模型，例如 <code>claude-haiku-5.5</code></td><td>你选的站内模型</td><td>需要特定模型的能力或口吻</td></tr>
+<tr><td><strong>站内模型</strong></td><td>把 <code>delegation.responses.model</code> 设为 <code>GET /v1/models</code> 中的任意模型，例如 <code>claude-haiku-5-5</code></td><td>你选的站内模型</td><td>需要特定模型的能力或口吻</td></tr>
 <tr><td><strong>只买语音层</strong></td><td>把 <code>delegation.type</code> 设为 <code>"client"</code></td><td>你自己的程序或 Agent</td><td>已有 Agent，只缺语音交互</td></tr>
 </tbody>
 </table>

@@ -37,8 +37,12 @@ lead: false
     ]
   }]
 }</pre>
-<p>支持 WAV PCM（<code>audio/wav</code>）、MP3（<code>audio/mpeg</code>）和单音轨 WebM Opus（<code>audio/webm</code>）。<code>audio_url</code> 只接受内联 Base64 数据 URL，不支持外网链接、<code>file_id</code> 或 Chat Completions 的嵌套格式。</p>
-<p>每次请求最多 16 段音频，累计时长不超过 20 分钟。整个 JSON 请求体（包括 Base64 编码后的音频）上限为 32 MiB。建议只发送与问题相关的短片段。</p>
+<p>支持 WAV PCM（<code>audio/wav</code>）、MP3（<code>audio/mpeg</code>）和纯音频 WebM Opus（<code>audio/webm</code>，仅限单音轨）。<code>audio_url</code> 只接受使用 Base64 编码的内联 data URL，不支持外网链接、<code>file_id</code> 或 Chat Completions 的嵌套格式。</p>
+<ul>
+<li>每段音频的完整 data URL（含前缀和 Base64 编码内容）不超过 50 MiB。请按编码后的长度计算，而不是原始文件大小。</li>
+<li>每次请求最多 16 段音频，累计时长不超过 20 分钟。</li>
+<li>整个 JSON 请求体（含所有音频和其他字段）按 UTF-8 编码后不超过 64 MiB（67108864 字节）。</li>
+</ul>
 <p>设置 <code>stream: true</code> 可通过 SSE 接收增量文字，不会建立实时语音会话。用量以最终响应的 <code>usage</code> 为准，不要重复累加音频用量。</p>
 
 <h2 id="build-with-voice">用语音构建</h2>

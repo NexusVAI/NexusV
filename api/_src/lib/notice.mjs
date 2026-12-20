@@ -3,7 +3,7 @@
 // Images live in api/assets/notice/ (published; _src is not).
 import { esc } from "./util.mjs";
 
-export const NOTICE_ID = "20261205-welcome";
+export const NOTICE_ID = "20261220-rates";
 
 // Lucide "megaphone", from the Codex icon set (cancri-code/tasks/_codex-icons/svg/lucide/Megaphone.svg).
 const MEGAPHONE =
@@ -12,9 +12,9 @@ const MEGAPHONE =
 const RECHARGE_URL = "https://wzyp.cn/shop/2ZSEX6O0";
 
 const MODELS = [
-  ["Claude Opus 5.5 / Sonnet 5.5 / Haiku 5.5", "标准与 Thinking 分组（Thinking 分组已为你强制开启 Max 思考）"],
-  ["GPT-6.2 Astra / 6.2 Sol / 6 Luna", "team、标准、Pro5x、官key 分组"],
-  ["DeepSeek V4.1 Flash、V4 Flash / Pro", ""],
+  ["Claude Opus 5.5 / Sonnet 5.5 / Haiku 5.5", "ccmax 和标准分组，标准为 ccpro，ccmax 为 ccmax"],
+  ["GPT-6.3 / 6.2 Astra、GPT-6.2 / 6.1 Sol、6.1 Terra、6 Luna", "team、标准、Pro5x、官key 分组"],
+  ["DeepSeek V4.1 Flash（包括 1214）、V4 Flash / Pro", ""],
   ["GLM 5.4、5.3、5.3 Flash / FlashX", ""],
   ["Gemini 4 全系", "按次计费"],
   ["Kimi K3.1 Pro", ""],
@@ -50,8 +50,8 @@ function body(assetUrl) {
     `<h3 class="api-notice__h">关于本站</h3>` +
     `<p>本站自 4 月开站以来已处理千亿级 token，可承接高并发，欢迎测试、上量与对接。</p>` +
     `<ul class="api-notice__rates">` +
-    `<li><span class="api-notice__rate">GPT 0.065×</span>team 分组为站长自营，另有标准分组（朋友的 0.1 号池）兜底</li>` +
-    `<li><span class="api-notice__rate">Claude 0.7×</span>标准 + Thinking 分组，Kiro Power 号池，正价渠道，非华强北，不降智</li>` +
+    `<li><span class="api-notice__rate">GPT 0.09×（Astra），其余 0.13×</span>接企业级稳定一手号池运营，纯官方原生，不存在任何弱智现象。偶尔会上 team 分组，为自营，发 0.01× 福利才开放</li>` +
+    `<li><span class="api-notice__rate">Claude 0.7×</span>标准 + CCMAX 分组，Claude Max/Pro 订阅号混池，非华强北非 kiro，纯官方原生，不存在任何弱智现象。</li>` +
     `<li><span class="api-notice__rate">Gemini</span>按次计费；国产模型应有尽有</li>` +
     `</ul>` +
     `<p class="api-notice__promise">充值 1:1，没有任何黑幕或隐形限制；不会按美元汇率结算请求价格，也 100% 不会暗改价格。若有掺假或内幕，按该请求消耗双倍赔付，让大家用得放心。</p>` +
