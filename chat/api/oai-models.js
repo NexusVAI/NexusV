@@ -34,28 +34,25 @@
   // 只能钉在免费区，禁止再放进这张名单（否则会从免费区「掉」到下面的旗舰区）。
   // 禁止非名单补位（曾冒出 gemini-3.1-flash-lite）。
   var FEATURED_ORDER = [
-    "claude-opus-5.5",
-    "claude-sonnet-5.5",
-    "kimi-k3.1-pro",
+    // 2026-12-20: 运营方要求前三固定为 Fable 5.2 / GPT-6.3 Astra / Gemini 4 Carbon；
+    // 去掉 gpt-6.2-astra、gpt-6.1-sol、deepseek-v4.1-flash，新增 deepseek-v4.1-flash-1214。
+    "claude-fable-5-2",
+    "gpt-6.3-astra",
     // 2026-12-01: gemini-4-argon 下架，Gemini 旗舰位换成 gemini-4-carbon（gemai 按次）。
     "gemini-4-carbon",
-    "gpt-6.1-sol",
+    "claude-opus-5-5",
+    "claude-sonnet-5-5",
+    "kimi-k3.1-pro",
     "gpt-6-astra-pro5x",
     "gpt-6-sol",
     "glm-5.3",
-    "deepseek-v4.1-flash",
+    "deepseek-v4.1-flash-1214",
     "claude-opus-4-6-thinking",
     "claude-opus-5",
-    // 2026-10-08: 按运营方要求，Kiro 分组在旗舰区单独成卡（见 FEATURED_STANDALONE）。
-    "claude-opus-5-5-kiro",
-
-    "claude-fable-5-2",
     "deepseek-v4-pro",
 
   ];
-  // 旗舰区里**不折叠**、按成员自身单独出卡的 id（只影响旗舰区；全量网格照旧折叠）。
-  // 不在这里登记的组成员会被 repId 折算成代表卡，再被 seenTop 去重掉。
-  var FEATURED_STANDALONE = { "claude-opus-5-5-kiro": true };
+  var RETIRED_CLAUDE_55 = /^claude-(?:opus|sonnet|haiku)-(?:5\.5(?:-thinking)?|5-5-.+)$/i;
   var FEATURED_RANK = {};
   FEATURED_ORDER.forEach(function (id, i) { FEATURED_RANK[id.toLowerCase()] = i; });
   // 2026-08-20 分组折叠：名单里钉的是**成员** id（claude-opus-4-8-xhigh / grok-4.5-xhigh），
@@ -73,7 +70,7 @@
   // 顺序 = 运营方给定顺序。名单外禁止补位（同旗舰区：曾冒出 gemini-3.1-flash-lite）。
   var PARETO_ORDER = [
 
-    "claude-haiku-5.5",
+    "claude-haiku-5-5",
     "claude-opus-4-6-thinking",
     "claude-sonnet-4-6-thinking",
     // 2026-10-24: gpt-6-sol 按运营方要求换成 gpt-6.1-sol。
@@ -770,7 +767,7 @@
     for (var i = 0; i < raw.length; i++) {
       var m = raw[i];
       var cid = m.canonicalId || m.id;
-      if (!cid) continue;
+      if (!cid || RETIRED_CLAUDE_55.test(m.id) || RETIRED_CLAUDE_55.test(cid)) continue;
       if (!byCanonical[cid]) {
         var copy = {};
         for (var k in m) if (Object.prototype.hasOwnProperty.call(m, k)) copy[k] = m[k];
@@ -846,12 +843,6 @@
       // 折叠后两者映到同一张卡 → 必须去重，否则旗舰区会出现重复卡。
       var seenTop = {};
       var top = FEATURED_ORDER.map(function (id) {
-        if (FEATURED_STANDALONE[id.toLowerCase()]) {
-          var own = modelById[id];
-          if (!own || seenTop[id.toLowerCase()]) return null;
-          seenTop[id.toLowerCase()] = true;
-          return own;
-        }
         var rid = repId(id).toLowerCase();
         if (seenTop[rid]) return null;
         var hit = byIdFrontier[rid];

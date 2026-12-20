@@ -16,21 +16,20 @@
 
   // Flagship cards: only ids still in the catalog show up; group members fold onto their card and
   // nothing outside the list fills a gap. Free lines never go here (they would drop out of 免费模型).
+  // Operator-fixed head: Fable 5.2, GPT-6.3 Astra, Gemini 4 Carbon must stay the first three.
   var FEATURED_ORDER = [
-    "claude-opus-5.5",
-    "claude-sonnet-5.5",
-    "kimi-k3.1-pro",
+    "claude-fable-5-2",
+    "gpt-6.3-astra",
     "gemini-4-carbon",
-    "gpt-6.1-sol",
-    "gpt-6.2-astra",
+    "claude-opus-5-5",
+    "claude-sonnet-5-5",
+    "kimi-k3.1-pro",
     "gpt-6.2-sol",
     // Pin the current group representative, not a retired member.
     "gpt-6-astra-pro5x",
     "glm-5.3",
-    "deepseek-v4.1-flash",
+    "deepseek-v4.1-flash-1214",
     "claude-opus-5",
-    "claude-opus-5-5-kiro",
-    "claude-fable-5-2",
     "deepseek-v4-pro",
     "glm-5.3-flash",
     "glm-5.3-flashx",
@@ -38,11 +37,11 @@
     "qwen3.8-max-0902",
     "minimax-m3.1-flash",
   ];
-  // Members that get their own flagship card instead of folding onto the group's card.
-  var FEATURED_STANDALONE = { "claude-opus-5-5-kiro": true };
+  // Older catalog snapshots may contain retired ids or request aliases, even as canonicalId.
+  var RETIRED_CLAUDE_55 = /^claude-(?:opus|sonnet|haiku)-(?:5\.5(?:-thinking)?|5-5-.+)$/i;
   // 帕累托前沿: picked for capability per yuan, same folding rules as the flagship list.
   var PARETO_ORDER = [
-    "claude-haiku-5.5",
+    "claude-haiku-5-5",
     "claude-opus-4-6-thinking",
     "claude-sonnet-4-6-thinking",
     "gpt-6.1-sol",
@@ -111,17 +110,8 @@
   var VENDOR_ORDER = ["OpenAI", "Anthropic", "Google", "xAI", "DeepSeek", "Zhipu", "Qwen", "Moonshot", "MiniMax", "小米 MiMo", "Doubao"];
   // Overridden by catalog.multiplier_legend; only used when a model has no ¥ price at all.
   var COST_TIER_MULTIPLIER = { free: 0.5, cheap: 1, normal: 2, expensive: 5, vip: 15 };
-  // model_pricing.cached_input_factor is 0.1 for every row except the ids below (模型运维总纲 §10.1); the
-  // catalog does not send it, so cached-input prices are derived here. Change this together with the DB.
+  // Use the public catalog's cachedInputFactor when supplied.
   var CACHE_READ_FACTOR = 0.1;
-  var CACHE_READ_FACTOR_BY_ID = {
-    "claude-opus-5.5": 0.3,
-    "claude-opus-5.5-thinking": 0.3,
-    "claude-sonnet-5.5": 0.3,
-    "claude-sonnet-5.5-thinking": 0.3,
-    "claude-haiku-5.5": 0.3,
-    "claude-haiku-5.5-thinking": 0.3,
-  };
 
   var svg = function (cls, body, extra) {
     return '<svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"' + (cls ? ' class="' + cls + '"' : "") + (extra || "") + ">" + body + "</svg>";
@@ -371,7 +361,10 @@
     Object.keys(legend).forEach(function (k) {
       if (num(legend[k]) != null) COST_TIER_MULTIPLIER[k] = num(legend[k]);
     });
-    var raw = dedupe(data.models);
+    var visible = data.models.filter(function (m) {
+      return m && !RETIRED_CLAUDE_55.test(m.id) && !RETIRED_CLAUDE_55.test(m.canonicalId);
+    });
+    var raw = dedupe(visible);
     var idx = indexModels(raw);
     var cards = collapse(raw, idx);
     var byId = {};
@@ -379,7 +372,7 @@
       byId[lower(m.id)] = m;
     });
     // Line keys whose canonicalId differs still resolve to the deduped entry.
-    data.models.forEach(function (m) {
+    visible.forEach(function (m) {
       if (m && m.id && m.canonicalId && !byId[lower(m.id)] && byId[lower(m.canonicalId)]) byId[lower(m.id)] = byId[lower(m.canonicalId)];
     });
     var cardById = {};
@@ -395,19 +388,10 @@
       var key = m ? m.id : String(id || "");
       return idx.repOfModel[key] || key;
     }
-    function pick(order, standalone) {
+    function pick(order) {
       var seen = {};
       var out = [];
       order.forEach(function (id) {
-        var key = id.toLowerCase();
-        if (standalone && standalone[key]) {
-          var own = get(id);
-          if (own && !seen[key]) {
-            seen[key] = true;
-            out.push(own);
-          }
-          return;
-        }
         var rid = lower(repId(id));
         var hit = cardById[rid];
         if (!hit || seen[rid]) return;
@@ -434,10 +418,10 @@
         return grp && grp.members.length > 1 ? grp.members : null;
       },
       featured: function () {
-        return pick(FEATURED_ORDER, FEATURED_STANDALONE);
+        return pick(FEATURED_ORDER);
       },
       pareto: function () {
-        return pick(PARETO_ORDER, null);
+        return pick(PARETO_ORDER);
       },
       free: function () {
         var seen = {};
@@ -664,8 +648,7 @@
   function cacheReadFactor(m) {
     var live = num(m && m.cachedInputFactor);
     if (live != null && live >= 0) return live;
-    var f = CACHE_READ_FACTOR_BY_ID[modelId(m)];
-    return typeof f === "number" ? f : CACHE_READ_FACTOR;
+    return CACHE_READ_FACTOR;
   }
   // { kind: free | token | call | display | mult } — free first, then structured ¥ prices, then the
   // catalog's display string, then the legacy billing multiplier.
@@ -893,6 +876,7 @@
   window.NexusModels = {
     BASE_URL: BASE_URL,
     cancriTitle: CANCRI_TITLE,
+    isRetiredClaude55: function (id) { return RETIRED_CLAUDE_55.test(id); },
     load: load,
     loadHealth: loadHealth,
     healthRow: healthRow,
