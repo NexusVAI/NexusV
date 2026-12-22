@@ -29,12 +29,14 @@ function offlineCatalog(rows) {
 test("retired Claude 5.5 lines cannot become cards, search results, or detail aliases", async () => {
   const old = standards.flatMap(({ id }) => [id + "-ccpro", id.replace("5-5", "5.5"), id.replace("5-5", "5.5-thinking"), id + "-kiro"]
     .flatMap(key => [{ id: key }, { id: key, canonicalId: id }, { id, canonicalId: key }]));
-  const window = offlineCatalog([...old, ...standards, { id: "claude-opus-4-6-thinking", cachedInputFactor: 0.25 }]);
+  const next = [{ id: "claude-opus-5-6" }, { id: "claude-sonnet-5-6" }];
+  const window = offlineCatalog([...old, ...standards, ...next, { id: "claude-opus-4-6-thinking", cachedInputFactor: 0.25 }]);
   const cat = await window.NexusModels.load();
   const ids = rows => Array.from(rows, row => row.id);
-  assert.deepEqual(ids(cat.featured()), ["claude-opus-5-5", "claude-sonnet-5-5"]);
+  // 5.5 stays callable and listed; only the flagship section moved to 5.6.
+  assert.deepEqual(ids(cat.featured()), ids(next));
   assert.equal(cat.pareto()[0].id, "claude-haiku-5-5");
-  assert.deepEqual(ids(cat.raw), [...ids(standards), "claude-opus-4-6-thinking"]);
+  assert.deepEqual(ids(cat.raw), [...ids(next), ...ids(standards), "claude-opus-4-6-thinking"]);
   assert.deepEqual(Array.from(window.__apiSearchExtra, item => item.x), ids(cat.raw));
   for (const { id } of old) if (!ids(standards).includes(id)) assert.equal(cat.get(id), null);
   for (const { id } of standards) assert.equal(cat.members(id), null);

@@ -5,7 +5,7 @@ import { ICON } from "./icons.mjs";
 import { SITE, TOP_NAV, TABS } from "../nav.mjs";
 import { renderNotice } from "./notice.mjs";
 
-export const ASSET_VERSION = "20261220-claude55-copy";
+export const ASSET_VERSION = "20261222-claude56-featured";
 const v = (url) => `${url}?v=${ASSET_VERSION}`;
 
 const NAV_CHEVRON =

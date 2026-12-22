@@ -21,8 +21,8 @@
     "claude-fable-5-2",
     "gpt-6.3-astra",
     "gemini-4-carbon",
-    "claude-opus-5-5",
-    "claude-sonnet-5-5",
+    "claude-opus-5-6",
+    "claude-sonnet-5-6",
     "kimi-k3.1-pro",
     "gpt-6.2-sol",
     // Pin the current group representative, not a retired member.

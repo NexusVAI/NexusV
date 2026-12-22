@@ -40,8 +40,8 @@
     "gpt-6.3-astra",
     // 2026-12-01: gemini-4-argon 下架，Gemini 旗舰位换成 gemini-4-carbon（gemai 按次）。
     "gemini-4-carbon",
-    "claude-opus-5-5",
-    "claude-sonnet-5-5",
+    "claude-opus-5-6",
+    "claude-sonnet-5-6",
     "kimi-k3.1-pro",
     "gpt-6-astra-pro5x",
     "gpt-6-sol",
