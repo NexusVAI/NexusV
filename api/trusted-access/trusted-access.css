@@ -1,0 +1,167 @@
+/* 导航、光晕、表单控件沿用 chat/api/oai-home.css 的 cs-*。 */
+html { background: var(--bg-color); }
+html:is(.dark-theme, .warm-theme, .blue-theme) { color-scheme: dark; }
+.ta-cols {
+  --ta-muted: color-mix(in srgb, var(--text-color) 71%, transparent);
+  --ta-highlight: #a2beff;
+  --ta-error: #ff8986;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  padding-top: clamp(36px, 7vh, 76px);
+}
+.light-theme .ta-cols { --ta-highlight: #3451a4; --ta-error: #b62d37; }
+.ta-cols [hidden] { display: none; }
+.ta-panel { align-self: start; grid-row: 2; }
+@media (min-width: 880px) {
+  .ta-cols {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(32px, 5vw, 80px);
+  }
+  .ta-panel { grid-area: 1 / 2 / 3 / 3; }
+}
+
+.ta-title {
+  margin-bottom: clamp(20px, 3vh, 32px);
+  font-size: clamp(2rem, 3.8vw, 3.375rem);
+  font-weight: 600;
+  line-height: 1.16;
+  letter-spacing: -0.03em;
+}
+.ta-intro p {
+  max-width: 28em;
+  margin-bottom: 20px;
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.ta-benefits {
+  display: grid;
+  gap: 14px;
+  list-style: none;
+  margin-bottom: 18px;
+  max-width: 32em;
+  line-height: 1.7;
+  font-size: 0.9375rem;
+  color: var(--ta-muted);
+}
+.ta-benefits li { padding-left: 22px; position: relative; }
+.ta-benefits li::before {
+  content: "";
+  position: absolute;
+  top: .5em;
+  left: 2px;
+  width: 5px;
+  height: 9px;
+  border: solid var(--ta-highlight);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.ta-benefits strong { color: var(--text-color); font-weight: 550; }
+.ta-guide, .ta-refresh {
+  font: inherit;
+  font-size: var(--type-p2-size);
+  color: var(--ta-highlight);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  text-decoration: none;
+  text-underline-offset: 4px;
+}
+.ta-guide:hover, .ta-refresh:hover { text-decoration: underline; }
+.ta-guide span { margin-left: 3px; }
+
+.ta-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding: 0 0 20px;
+  border-bottom: 1px solid var(--border-color);
+}
+.ta-status h2 { font-size: 1.25rem; font-weight: 600; line-height: 1.5; }
+.ta-status p, .ta-note { color: var(--ta-muted); font-size: var(--type-p2-size); line-height: 1.65; }
+.ta-status p { margin-top: 5px; }
+.ta-status .cs-btn { text-decoration: none; }
+.ta-refresh { min-height: 40px; }
+.ta-panel:is([data-state="pending"], .is-active) h2::before {
+  content: "";
+  display: inline-block;
+  width: .45em;
+  height: .45em;
+  border-radius: 50%;
+  margin-right: .55em;
+  vertical-align: .13em;
+  background: var(--ta-highlight);
+  box-shadow: 0 0 12px #6ba8ff70;
+}
+.ta-panel .cs-msg.err { color: var(--ta-error); margin-top: 14px; }
+.ta-form { min-width: 0; border: 0; padding: 0; margin: 22px 0 0; align-content: start; }
+.ta-form .cs-field { min-width: 0; }
+.ta-form .cs-textarea { min-height: 118px; }
+.ta-form :is(input, textarea, select) { border-radius: 6px; scroll-margin-top: 100px; }
+.ta-form :is(input, textarea, select):disabled { cursor: default; opacity: .65; }
+.ta-form .opt, .ta-form input[readonly] { color: var(--ta-muted); }
+.ta-form [aria-invalid="true"] { border-color: var(--ta-error); }
+.ta-note { grid-column: 1 / -1; }
+@media (max-width: 560px) {
+  .ta-cols { padding-top: 34px; }
+  .ta-form { display: flex; flex-direction: column; gap: 16px; }
+  .ta-form .cs-btn { align-self: flex-start; }
+  .ta-form :is(input, textarea, select) { font-size: 1rem; }
+  .ta-status { align-items: start; }
+  .ta-title { font-size: clamp(1.8rem, 8vw, 2.35rem); }
+}
+
+/* 拼贴：一张主图 + 三个贴角小方块，四角带选框手柄 */
+.ta-art {
+  --u: calc(100% / 7);
+  --handle: #6d5bd0;
+  position: relative;
+  width: min(90%, 340px);
+  aspect-ratio: 7 / 5;
+  margin: 0 auto;
+}
+.ta-tile {
+  position: absolute;
+  width: var(--u);
+  aspect-ratio: 1;
+}
+.ta-tile::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  --h: linear-gradient(var(--handle), var(--handle));
+  background:
+    var(--h) 0 0 / 5px 5px, var(--h) 100% 0 / 5px 5px,
+    var(--h) 0 100% / 5px 5px, var(--h) 100% 100% / 5px 5px;
+  background-repeat: no-repeat;
+}
+.ta-tile--main {
+  left: var(--u);
+  top: 20%;
+  width: calc(var(--u) * 5);
+  height: 72%;
+  aspect-ratio: auto;
+  background: #1d1748 url("ridge.jpg") center / cover no-repeat;
+}
+.ta-tile--grid {
+  left: calc(var(--u) * 1.8);
+  top: 0;
+  background:
+    linear-gradient(#5b7cfa33 1px, transparent 1px) 0 0 / 100% 20%,
+    linear-gradient(90deg, #5b7cfa33 1px, transparent 1px) 0 0 / 20% 100%,
+    #c3d3ff;
+}
+.ta-tile--dots {
+  left: 0;
+  top: 50%;
+  background: radial-gradient(circle, #6d5bd0 1px, transparent 1.4px) 0 0 / 6px 6px, #f3efff;
+}
+.ta-tile--rings {
+  left: calc(var(--u) * 6);
+  top: 72%;
+  background: repeating-radial-gradient(circle at 20% 110%, #b98cf0 0 1px, #dcb8ff 1px 6px);
+}

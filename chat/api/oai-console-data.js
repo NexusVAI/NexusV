@@ -801,7 +801,40 @@
         node.textContent = initial;
       }
     });
-    if (email) decorateUserChip(email);
+    decorateUserChip(email);
+    if (user && user.id) watchTrustedBadge(user.id);
+  }
+
+  // 账单页也调用 updateUserChip，只订阅一次。后台、校验失败或资格撤销时不保留徽章。
+  var trustedWatcher;
+  function watchTrustedBadge(owner) {
+    if (trustedWatcher || !window.TrustedAccess) return;
+    trustedWatcher = window.TrustedAccess.watch(function (state) {
+      if (state.phase === "ready" && state.user.id === owner && state.data.active === true && !document.hidden) {
+        addTrustedBadge();
+        return;
+      }
+      var badge = document.querySelector("._8xLvG .cnc-trusted");
+      if (badge) badge.remove();
+      if (state.user && state.user.id !== owner) {
+        // 芯片、账单等整页都绑定初始化时的会话，不能把新账号的徽章挂到旧账号上。
+        closeChipMenu();
+        window.location.reload();
+      }
+    });
+  }
+
+  function addTrustedBadge() {
+    var chip = document.querySelector("._8xLvG ._1xLkN");
+    if (!chip || chip.querySelector(".cnc-trusted")) return;
+    // Codex 图标库 #0113 BadgeCheck（lucide）
+    var badge = el("span", "cnc-trusted",
+      '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/></svg>');
+    badge.title = "可信用户";
+    badge.setAttribute("role", "img");
+    badge.setAttribute("aria-label", "可信用户");
+    chip.appendChild(badge);
   }
 
   /**
@@ -834,6 +867,7 @@
     var items = [
       { label: "复制邮箱", sub: email, act: function () { copyText(email); flashChipHint(anchor, "已复制邮箱"); } },
       { label: "账号设置", sub: "在聊天页打开", act: function () { window.location.href = CHAT_SETTINGS_URL + "&pane=account"; } },
+      { label: "可信用户访问计划", sub: "了解个人权益、申请或查看进度", href: "/api/trusted-access/" },
       // 2026-08-18 晚：邀请奖励从「重置卡」改为「¥1 API 额度」；「重置卡」这一项
       // 整条删除（重置卡系统下线，billing.html#reset 已不存在）。
       // 2026-10-30：邀请改为只记录人数、奖励人工发放，不再自动送额度。
@@ -842,6 +876,7 @@
       { label: "导出账单", sub: "请求、扣费、流水 · Excel", act: function () { startExport(anchor); } },
       { label: "退出登录", sub: "", act: function () { doSignOut(); } },
     ];
+    if (!email) items.shift();
     var m = el("div");
     m.setAttribute("data-cnc-chip-menu", "1");
     m.style.cssText =
@@ -849,9 +884,10 @@
       "background:var(--color-surface,#fff);color:var(--color-text,#0d0d0d);" +
       "border:1px solid var(--color-border,#e5e5e2);box-shadow:0 12px 32px rgba(0,0,0,.18)";
     items.forEach(function (it) {
-      var row = el("div");
+      var row = el(it.href ? "a" : "div");
+      if (it.href) row.href = it.href;
       row.style.cssText =
-        "padding:8px 10px;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;gap:2px";
+        "padding:8px 10px;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;gap:2px;color:inherit;text-decoration:none";
       var t = el("div"); t.textContent = it.label; t.style.cssText = "font-size:13px;font-weight:600";
       row.appendChild(t);
       if (it.sub) {
@@ -866,7 +902,7 @@
         row.style.background = "var(--color-background-primary-soft,rgba(128,128,128,.10))";
       });
       row.addEventListener("mouseleave", function () { row.style.background = "transparent"; });
-      row.addEventListener("click", function (ev) { ev.stopPropagation(); closeChipMenu(); it.act(); });
+      if (it.act) row.addEventListener("click", function (ev) { ev.stopPropagation(); closeChipMenu(); it.act(); });
       m.appendChild(row);
     });
     document.body.appendChild(m);
@@ -2795,6 +2831,10 @@
       "main.sm8f7 aside._1qzLV button.O3ygq.FzNxy{display:none!important}" +
       "body.cnc-mnav-open{overflow:hidden}" +
       "}" +
+      "._1xLkN:has(.cnc-trusted) .CtBQA{min-width:0;flex:1 1 0%}" +
+      ".cnc-trusted{display:inline-flex;flex:none;margin:0 18px 0 8px;color:#2f7df6;filter:drop-shadow(0 0 4px rgba(47,125,246,.45))}" +
+      "[data-theme=dark] .cnc-trusted{color:#6ba8ff;filter:drop-shadow(0 0 5px rgba(107,168,255,.55))}" +
+      "@media (min-width:768px){main.sm8f7[data-sidebar=collapsed] .cnc-trusted{display:none}}" +
       ".cnc-theme-btn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;margin-left:4px;border:0;border-radius:8px;background:transparent;color:var(--color-text-secondary,inherit);cursor:pointer}" +
       ".cnc-theme-btn:hover{background:var(--color-background-primary-soft,rgba(127,127,127,.12));color:var(--color-text,inherit)}" +
       "section._3s6q5.y5pFn .OQedc:empty::before{content:'（更新内容待填写）';display:block;padding:12px 0;color:var(--color-text-secondary,#888);font-size:14px}" +

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark-theme">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://cn.nexusvai.xyz https://chat.nexusvai.xyz; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <script src="/js/clean-url.js"></script>
+  <title>可信用户访问计划 | NexusVAI API</title>
+  <meta name="description" content="了解 NexusVAI 可信用户访问计划的个人权益，登录后提交申请或查看审核进度。" />
+  <link rel="canonical" href="https://www.nexusvai.xyz/api/trusted-access/" />
+  <base href="/" />
+  <script>
+    (() => {
+      // 主站 initTheme 在首屏和组件注入后都会写入默认偏好。本页只在手动切换时保存。
+      const themes = ['light', 'dark', 'warm', 'blue'];
+      const system = matchMedia('(prefers-color-scheme: dark)');
+      let theme = 'dark';
+      let followSystem = false;
+      try {
+        const saved = localStorage.getItem('theme');
+        followSystem = localStorage.getItem('cancri_oai_theme') === 'system';
+        if (localStorage.getItem('theme_user') === '1' && themes.includes(saved)) theme = saved;
+      } catch (_) {}
+      window.initTheme = () => {
+        if (followSystem) theme = system.matches ? 'dark' : 'light';
+        for (const name of themes) {
+          const active = name === theme;
+          document.documentElement.classList.toggle(name + '-theme', active);
+          document.body?.classList.toggle(name + '-theme', active);
+          const icon = document.querySelector('#theme-toggle .' + ({ light: 'sun', dark: 'moon' }[name] || name) + '-icon');
+          if (icon) icon.style.display = active ? 'block' : 'none';
+        }
+      };
+      window.toggleTheme = () => {
+        followSystem = false;
+        theme = themes[(themes.indexOf(theme) + 1) % themes.length];
+        window.initTheme();
+        try {
+          localStorage.setItem('theme_user', '1');
+          localStorage.setItem('theme', theme);
+          localStorage.setItem('cancri_oai_theme', theme === 'light' ? 'light' : 'dark');
+        } catch (_) {}
+      };
+      window.initTheme();
+      system.addEventListener('change', () => { if (followSystem) window.initTheme(); });
+    })();
+  </script>
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <link rel="stylesheet" href="/css/variables.css" />
+  <link rel="stylesheet" href="/css/navbar.css" />
+  <link rel="stylesheet" href="/css/mobile-menu.css" />
+  <link rel="stylesheet" href="/css/footer.css" />
+  <link rel="stylesheet" href="/css/inter-fonts.css" />
+  <link href="/fonts/gf/newsreader-notosanssc.css" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/display-fonts.css" />
+  <link rel="stylesheet" href="/chat/api/oai-home.css?v=20260830-menu-scale" />
+  <link rel="stylesheet" href="/api/trusted-access/trusted-access.css?v=20261222-apply" />
+</head>
+<body class="cs-page" data-login-url="/chat/">
+  <main class="api-home">
+    <div class="cs-wrap">
+      <div class="cs-hero-bg" aria-hidden="true"></div>
+
+      <div class="cs-container ta-cols">
+        <section class="ta-intro">
+          <h1 class="ta-title">申请加入<br>可信用户访问计划</h1>
+          <p>正在用 NexusVAI 构建产品？欢迎告诉我们你的计划。以下权益仅在你的个人账号获得可信资格期间生效，团队不继承。</p>
+          <ul class="ta-benefits">
+            <li><strong>个人模型调用免账户级 RPM 和 TPM 限制。</strong>适用于网页、桌面端、Bot 和三种 API 协议。密钥自设限制、免费额度、计费及余额查询、计数、上游和安全限制不变。</li>
+            <li><strong>内容拦截不会再导致本站停用 Claude 24 小时或自动冻结账号。</strong>单次拦截和已有处罚仍然有效。</li>
+            <li><strong>从多个 IP 使用服务不会因此受到自动处罚。</strong>人工审核和其他安全措施仍然适用。</li>
+          </ul>
+          <a class="ta-guide" href="/api/docs/guides/trusted-access/">阅读可信用户指南 <span aria-hidden="true">↗</span></a>
+        </section>
+        <div class="ta-art" aria-hidden="true">
+          <span class="ta-tile ta-tile--main"></span>
+          <span class="ta-tile ta-tile--grid"></span>
+          <span class="ta-tile ta-tile--dots"></span>
+          <span class="ta-tile ta-tile--rings"></span>
+        </div>
+
+        <section id="ta-panel" class="ta-panel" aria-labelledby="ta-heading">
+          <div class="ta-status">
+            <div role="status" aria-live="polite" aria-atomic="true">
+              <h2 id="ta-heading">申请进度</h2>
+              <p id="ta-detail">登录后可提交申请或查看进度。</p>
+              <p id="ta-dates" hidden></p>
+            </div>
+            <a id="ta-login" class="cs-btn" href="/chat/?next=%2Fapi%2Ftrusted-access%2F">登录并返回</a>
+            <button id="ta-refresh" class="ta-refresh" type="button" hidden>刷新进度</button>
+          </div>
+          <noscript>请启用 JavaScript 后再提交申请。</noscript>
+          <form id="ta-form" method="post" autocomplete="off" novalidate>
+          <fieldset id="ta-fields" class="cs-form ta-form" aria-label="申请资料" disabled>
+          <div class="cs-field cs-field--half">
+            <label class="cs-label" for="ta-email">注册邮箱 <span class="opt">只读</span></label>
+            <input id="ta-email" class="cs-input" type="email" autocomplete="off" placeholder="登录后自动绑定" readonly />
+          </div>
+          <div class="cs-field cs-field--half">
+            <label class="cs-label" for="ta-wechat">你的微信号&nbsp;<span class="req">*</span></label>
+            <input id="ta-wechat" name="wechat" class="cs-input" type="text" autocomplete="off" maxlength="64" required />
+          </div>
+          <div class="cs-field">
+            <label class="cs-label" for="ta-purpose">你申请的目的&nbsp;<span class="req">*</span></label>
+            <input id="ta-purpose" name="purpose" class="cs-input" type="text" autocomplete="off" maxlength="300" required />
+          </div>
+          <div class="cs-field cs-field--half">
+            <label class="cs-label" for="ta-website">你的网站</label>
+            <input id="ta-website" name="website" class="cs-input" type="text" inputmode="url" placeholder="https://" autocomplete="off" maxlength="300" />
+          </div>
+          <div class="cs-field cs-field--half">
+            <label class="cs-label" for="ta-scale">你的产品规模&nbsp;<span class="req">*</span></label>
+            <div class="cs-select-wrap">
+              <select id="ta-scale" name="scale" class="cs-select" required>
+                <option value="" disabled selected>请选择一项</option>
+                <option value="prelaunch">尚未上线</option>
+                <option value="under_1k">少于 1,000 名用户</option>
+                <option value="1k_10k">1,000 至不足 1 万名用户</option>
+                <option value="10k_100k">1 万至不足 10 万名用户</option>
+                <option value="100k_plus">10 万名用户及以上</option>
+              </select>
+              <svg class="cs-select-chevron" xmlns="http://www.w3.org/2000/svg" width="10" fill="none" viewBox="0 0 10 16" aria-hidden="true"><path fill="currentColor" d="M.21 5.352a.714.714 0 0 1 1.01 0L5 9.132l3.78-3.78a.714.714 0 0 1 1.01 1.01l-4.285 4.286a.714.714 0 0 1-1.01 0L.209 6.362a.714.714 0 0 1 0-1.01"></path></svg>
+            </div>
+          </div>
+          <div class="cs-field">
+            <label class="cs-label" for="ta-role">你在团队里的职务</label>
+            <input id="ta-role" name="role" class="cs-input" type="text" autocomplete="off" maxlength="100" />
+          </div>
+          <div class="cs-field">
+            <label class="cs-label" for="ta-goal">你希望和我们一起做到什么？&nbsp;<span class="req">*</span></label>
+            <textarea id="ta-goal" name="goal" class="cs-textarea" maxlength="3000" required></textarea>
+          </div>
+          <p class="ta-note">* 为必填项。请勿填写密码或 API 密钥。提交申请不代表审核通过。</p>
+          <button id="ta-submit" type="submit" class="cs-btn" disabled>提交申请</button>
+          </fieldset>
+          <div id="ta-msg" class="cs-msg" role="alert"></div>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div data-page-footer></div>
+
+  <script src="/js/components.js?v=20261001-discord" defer></script>
+  <script src="/js/i18n.js?v=2026-09-28-api-nav" defer></script>
+  <script src="/js/main.js?v=20261001-discord" defer></script>
+  <script src="/js/menu.js?v=2026-09-28-api-nav" defer></script>
+  <script src="/js/vendor/supabase-js-2.46.1.js" defer></script>
+  <script src="/chat/cancri_config.js?v=20261205-cn-speed" defer></script>
+  <script src="/chat/api/platform-auth.js?v=20261117-loginreturn" defer></script>
+  <script src="/api/trusted-access/client.js?v=20261222-apply" defer></script>
+  <script src="/api/trusted-access/trusted-access.js?v=20261222-apply" defer></script>
+  <script>document.addEventListener('DOMContentLoaded', function () { if (window.injectComponents) injectComponents({}); });
+  window.addEventListener('nexus:components-injected', function () {
+    if (window.initMegaMenu) window.initMegaMenu();
+    if (window.initMobileMenu) window.initMobileMenu();
+    if (window.initActiveNavItem) window.initActiveNavItem();
+  });
+  </script>
+</body>
+</html>

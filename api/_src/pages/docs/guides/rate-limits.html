@@ -9,6 +9,7 @@ description: 速率限制按账户计算，只有 RPM 和 TPM 两项，档位由
 <li><strong>TPM</strong>：每分钟 token 数。只计未命中提示缓存的输入（含缓存写入）和输出，命中缓存的输入（cache read）不计入 TPM。</li>
 </ul>
 <p>不限制同时进行的请求数，也没有按小时或按天计的请求数与 token 上限。免费模型的总用量另受<a href="/api/docs/guides/free-tier/">免费额度</a>限制。</p>
+<callout type="info"><p><strong>可信用户访问计划：</strong>资格生效期间，个人账号的模型调用免账户级 RPM 和 TPM 限制。团队不继承，密钥自设限制、免费额度和计费仍适用。<a href="/api/docs/guides/trusted-access/">查看完整权益和适用范围</a>，或<a href="/api/trusted-access/">申请并查看进度</a>。</p></callout>
 
 <h2 id="tiers">档位</h2>
 <p>档位由累计充值决定。下表自 2026-11-28 起生效：</p>
@@ -43,7 +44,7 @@ description: 速率限制按账户计算，只有 RPM 和 TPM 两项，档位由
 <callout type="info"><p>给 <code>max_tokens</code> 设一个贴近实际需要的值，能减少 TPM 预占，让同一档位承载更多并发请求。实际扣费只按真实用量计算。</p></callout>
 
 <h2 id="key-rpm">密钥级 RPM</h2>
-<p>如果密钥设置了 RPM 上限，它只能比账户限额更严：实际生效的是两者中较小的一个。超出密钥级上限时返回 <code>429 rate_limit_exceeded</code>，<code>error.scope</code> 为 <code>key</code>。</p>
+<p>如果同时存在密钥和账户的 RPM 上限，实际生效的是两者中较小的一个。可信资格生效期间，个人密钥仍按你设置的 RPM 上限独立限速，命中完整响应缓存的请求也计入该上限。超出密钥级上限时返回 <code>429 rate_limit_exceeded</code>，<code>error.scope</code> 为 <code>key</code>。</p>
 
 <h2 id="headers">响应头</h2>
 <p>OpenAI 协议端点（<code>/v1/chat/completions</code>、<code>/v1/responses</code>）返回以下响应头：</p>
@@ -60,7 +61,7 @@ description: 速率限制按账户计算，只有 RPM 和 TPM 两项，档位由
 </table>
 <p>reset 的值是时长，如 <code>1s</code>、<code>6m0s</code>。</p>
 <p>Anthropic 协议端点（<code>/v1/messages</code>）返回 <code>anthropic-ratelimit-requests-limit</code>、<code>anthropic-ratelimit-requests-remaining</code>、<code>anthropic-ratelimit-requests-reset</code>，以及对应的 <code>anthropic-ratelimit-tokens-limit</code>、<code>anthropic-ratelimit-tokens-remaining</code>、<code>anthropic-ratelimit-tokens-reset</code>。reset 的值是 RFC 3339 时间；剩余 token 数向下取整到千位。</p>
-<p>请求数相关的响应头取当前最严的一层（账户或密钥）。</p>
+<p>请求数相关的响应头取当前最严的一层（账户或密钥）。可信用户的个人模型调用没有账户级限额，因此不返回 TPM 相关的响应头；如果也未设置密钥级 RPM 上限，则不返回 RPM 相关的响应头。</p>
 
 <h2 id="handling-429">处理 429 错误</h2>
 <table>

@@ -1,0 +1,29 @@
+---
+title: 可信用户访问计划
+description: 了解个人账号的可信权益、仍然适用的限制，以及如何申请和查看审核结果。
+tab: production
+---
+<p>如果你正在用 NexusVAI 构建产品，可以用本人的个人账号<a href="/api/trusted-access/">申请加入可信用户访问计划</a>。申请不要求产品已经上线。提交不代表通过，只有在可信资格生效期间，当前账号才享有以下权益。</p>
+
+<h2 id="benefits">三项个人权益</h2>
+<ol>
+<li><strong>个人模型调用免账户级 RPM 和 TPM 限制。</strong>适用于网页、桌面端、Bot 和三种 API 协议：<a href="/api/docs/guides/chat-completions/">Chat Completions</a>、<a href="/api/docs/guides/responses/">Responses</a>、<a href="/api/docs/guides/messages/">Messages</a>。普通账号的档位与计算方式见<a href="/api/docs/guides/rate-limits/">速率限制</a>。</li>
+<li><strong>内容拦截不会再导致本站停用 Claude 24 小时或自动冻结账号。</strong>单次请求仍可能被拦截，已有处罚不会因此解除。</li>
+<li><strong>多 IP 使用不再触发自动处罚。</strong>例如，在不同网络之间切换时，平台不会仅因 IP 变化自动处罚账号。人工审核和其他安全措施仍然有效。</li>
+</ol>
+<callout type="info"><p>权益只属于申请通过的个人账号。<a href="/api/docs/guides/teams/">团队</a>不继承成员的可信权益；使用团队密钥时，仍适用团队自己的限额。</p></callout>
+
+<h2 id="limits">哪些限制仍然适用？</h2>
+<ul>
+<li>你给密钥设置的<a href="/api/docs/guides/rate-limits/#key-rpm">速率限制</a>和用量上限仍然有效。例如，某把密钥自设每分钟 20 次请求，超出时依然可能收到 <code>429</code>。</li>
+<li><a href="/api/docs/guides/free-tier/">免费额度</a>和<a href="/api/docs/guides/billing/">计费规则</a>不变。免账户级速率限制不等于免费调用。</li>
+<li><a href="/api/docs/guides/rate-limits/#other-limits">余额查询和 token 计数</a>仍有各自的限制。上游容量限制和本站的其他安全措施也照常生效。</li>
+</ul>
+
+<h2 id="apply">申请与查看进度</h2>
+<ol>
+<li>打开<a href="/api/trusted-access/">申请页</a>。未登录时可以先阅读说明，登录后会返回申请页。核对只读的注册邮箱，确认使用的是你要申请的账号。</li>
+<li>填写微信号、申请目的、产品规模和希望实现的目标。网站和团队职务可选。请勿填写密码、API 密钥或其他敏感凭据。</li>
+<li>提交后回到同一页面查看进度，也可从<a href="/api/console/">控制台</a>左下角的账号菜单打开「可信用户访问计划」。审核中无需重复提交。资格生效后，控制台账号旁会显示蓝色可信用户标识。</li>
+</ol>
+<p>如果上次申请未通过，或资格被撤销，可以回到申请页重新填写资料并提交。资格不再生效后，个人账号恢复适用常规<a href="/api/docs/guides/rate-limits/">速率限制</a>。</p>
