@@ -14,6 +14,8 @@ const NAV_CHEVRON =
 const extAttrs = (href) => (/^https?:\/\//.test(href) ? ' target="_blank" rel="noopener noreferrer"' : "");
 
 // ── <head> ─────────────────────────────────────────────────────────────
+// `properties` must come first: it holds Tailwind's Safari-only `--tw-*: 0` resets. Left out of the order
+// statement it becomes the last (strongest) layer and e.g. pins the closed mobile drawer over the page on iOS.
 export function renderHead(page) {
   const title = page.fullTitle || (page.url === "/api/" ? `${SITE.name}` : `${page.title} | ${SITE.name}`);
   const desc = page.description || "NexusVAI API：一个端点、一把密钥，接入前沿模型，兼容 OpenAI 与 Anthropic 协议。";
@@ -52,7 +54,7 @@ export function renderHead(page) {
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="manifest" href="/site.webmanifest" />
 <script src="${v("/api/assets/theme.js")}"></script>
-${page.layout === "reference" ? "<style>@layer theme, base, api-reference, components, utilities;</style>\n" : "<style>@layer theme, base, components, utilities;</style>\n"}${css.map((href) => `<link rel="stylesheet" href="${v(href)}" />`).join("\n")}
+${page.layout === "reference" ? "<style>@layer properties, theme, base, api-reference, components, utilities;</style>\n" : "<style>@layer properties, theme, base, components, utilities;</style>\n"}${css.map((href) => `<link rel="stylesheet" href="${v(href)}" />`).join("\n")}
 </head>`;
 }
 
