@@ -1,0 +1,127 @@
+/* 节日礼物：右下角礼物卡 + 居中问候信。只在 holiday-gift.js 的 shadow root 里生效，不影响宿主页面。 */
+:host {
+  --snow: #f1f0e8;
+  --snow-dim: #b9b9b0;
+  --focus: #8db9f5;
+  color: var(--snow);
+  font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: normal;
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+}
+*, *::before { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+button { border: 0; font: inherit; color: inherit; cursor: pointer; }
+a { color: inherit; text-decoration: underline; text-decoration-color: rgb(241 240 232 / 45%); text-underline-offset: 4px; }
+a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ── 礼物卡 ── */
+.hc-card {
+  position: fixed;
+  z-index: 45;
+  right: 24px;
+  bottom: 24px;
+  width: 400px;
+  height: 236px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #3e3f3a, #383934);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%), 0 16px 40px rgb(0 0 0 / 32%);
+  transform: translateX(calc(100% + 48px));
+  visibility: hidden;
+  transition: transform 640ms cubic-bezier(0.22, 0.9, 0.3, 1), bottom 220ms ease, visibility 0s 640ms;
+}
+.hc-card[data-open] { transform: none; visibility: visible; transition-delay: 0s; }
+.hc-scene { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.hc-title, .hc-perks { position: absolute; pointer-events: none; }
+.hc-title {
+  top: 15px;
+  left: 18px;
+  font: 400 22px/1.27 "Noto Serif SC", "Source Han Serif SC", "Songti SC", STSong, SimSun, serif;
+}
+.hc-perks { top: 17px; right: 50px; display: flex; gap: 18px; text-align: center; }
+.hc-perks dt { font-size: 11px; line-height: 1.4; color: var(--snow-dim); }
+.hc-perks dd { display: flex; align-items: flex-end; justify-content: center; gap: 4px; margin-top: 6px; }
+.hc-perks svg { display: block; height: 27px; fill: var(--snow); }
+.hc-unit { font-size: 15px; font-weight: 500; line-height: 1; }
+.hc-foot {
+  position: absolute;
+  right: 18px;
+  bottom: 14px;
+  left: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hc-note { font-size: 11.5px; line-height: 1.55; color: var(--snow-dim); }
+.hc-note span { display: block; }
+.hc-claim {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--snow);
+  color: #22231f;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.hc-claim:hover { background: #fff; }
+.hc-claim:disabled { cursor: default; opacity: 0.72; }
+.hc-close {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--snow-dim);
+}
+.hc-close:hover { background: rgb(255 255 255 / 10%); color: var(--snow); }
+.hc-card .hc-close { top: 9px; right: 9px; }
+
+/* ── 问候信 ── */
+.hc-letter {
+  position: fixed;
+  inset: 0;
+  width: min(580px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  overflow: auto;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #2b2c28, #252622);
+  color: var(--snow);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%), 0 30px 90px rgb(0 0 0 / 45%);
+}
+.hc-letter:focus { outline: none; }
+.hc-letter::backdrop { background: rgb(0 0 0 / 52%); }
+.hc-letter[open] { animation: hc-rise 420ms cubic-bezier(0.22, 0.9, 0.3, 1); }
+.hc-letter[open]::backdrop { animation: hc-fade 300ms ease; }
+.hc-letter .hc-close { top: 12px; right: 12px; z-index: 1; background: #3b3c37; }
+.hc-letter .hc-close:hover { background: #4a4b45; }
+.hc-garland { display: block; width: 100%; height: 156px; }
+.hc-text { padding: 26px 40px 34px; font-size: 18px; line-height: 1.75; }
+.hc-text p + p { margin-top: 16px; }
+.hc-text .hc-terms { margin-top: 28px; font-size: 13px; color: var(--snow-dim); }
+@keyframes hc-rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes hc-fade { from { opacity: 0; } }
+
+@media (max-width: 480px) {
+  .hc-card { right: 12px; left: 12px; width: auto; }
+  .hc-title { left: 16px; font-size: 20px; }
+  .hc-perks { right: 46px; gap: 12px; }
+  .hc-text { padding: 20px 24px 28px; font-size: 16.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hc-card, .hc-letter[open], .hc-letter[open]::backdrop { transition: none; animation: none; }
+}

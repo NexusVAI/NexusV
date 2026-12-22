@@ -169,7 +169,12 @@
 .bp-stats{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px 0}
 .bp-stats>div:first-child{padding-right:56px}
 .bp-stat-spent{padding-left:56px;border-left:1px solid var(--color-border-primary-surface,rgba(128,128,128,.25))}
-@media (max-width:640px){.bp-stats>div:first-child{padding-right:0;width:100%}.bp-stat-spent{border-left:0;padding-left:0}}
+.bp-stat-spent:has(+.bp-stat-gift:not([hidden])){padding-right:56px}
+.bp-stat-gift{padding-left:56px;border-left:1px solid var(--color-border-primary-surface,rgba(128,128,128,.25))}
+.bp-gift-row{display:flex;align-items:center;gap:14px}
+#billing-gift-claim[hidden]{display:none}
+#billing-gift-note{margin-top:6px;font-size:13px;color:var(--color-text-secondary)}
+@media (max-width:640px){.bp-stats>div:first-child{padding-right:0;width:100%}.bp-stat-spent,.bp-stat-gift{border-left:0;padding-left:0}.bp-stat-gift{width:100%}}
 #convert-card{border:1px solid var(--color-border,#e5e5e2);border-radius:12px;padding:16px 18px;background:var(--color-background-primary-soft,rgba(128,128,128,.06));color:var(--color-text)}
 #convert-card .convert-title{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
 #convert-card .convert-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--red-a50,#ffd9d9);color:var(--red-600,#ba2623)}
@@ -243,6 +248,12 @@ html.dark .redeem-promo__title,[data-theme="dark"] .redeem-promo__title{color:#f
 <span class="zxtJj inline-flex items-center gap-1"><span class="_8xsgM">总消耗额</span></span>
 <div class="guPvt" id="billing-spent">¥ --</div>
 </div>
+<div class="bp-stat-gift" id="billing-gift" hidden>
+<span class="zxtJj inline-flex items-center gap-1"><span class="_8xsgM">节日赠金</span></span>
+<div class="bp-gift-row"><div class="guPvt" id="billing-gift-amount"></div>
+<button type="button" id="billing-gift-claim" class="lkCln" data-color="primary" data-variant="solid" data-size="sm" hidden><span class="NBPKZ">领取</span></button></div>
+<div id="billing-gift-note" role="status"></div>
+</div>
 </div>
 <div class="flex flex-row gap-2">
 <a href="https://wzyp.cn/shop/2ZSEX6O0" target="_blank" rel="noopener" class="lkCln" data-color="primary" data-variant="solid" data-size="md"><span class="NBPKZ">充值</span></a>
@@ -314,6 +325,7 @@ html.dark .redeem-promo__title,[data-theme="dark"] .redeem-promo__title{color:#f
 <link rel="stylesheet" href="/chat/api/oai-community.css?v=20261030-mount" />
 <div data-community-mount data-asset-base="/chat/assets/community/"></div>
 <script src="/chat/api/oai-community.js?v=20261030-mount" defer></script>
-<script src="/chat/api/oai-billing.js?v=20261205-cn-speed"></script>
+<script src="/api/assets/holiday/holiday-gift.js?v=20261222" defer></script>
+<script src="/chat/api/oai-billing.js?v=20261222-gift"></script>
 
 </body></html>

@@ -304,6 +304,66 @@
     el.textContent = Number.isFinite(micro) ? fmtCny(micro / 1000000) : "¥ --";
   }
 
+  // ── 节日赠金（2026-12-22）──
+  // 金额、资格、去重全在后端，这里只显示和发起领取。接口查不到就整栏不显示。
+  var gift = null;
+  var lastOrders = null;
+
+  function fmtGift(micro) {
+    return "¥" + (Math.floor(Number(micro) / 10000) / 100).toFixed(2);
+  }
+
+  function renderGift(data) {
+    gift = data;
+    var box = $("billing-gift"), btn = $("billing-gift-claim"), note = $("billing-gift-note");
+    if (!box) return;
+    var can = data.open && !data.claimed && data.amount_micro > 0;
+    box.hidden = !data.claimed && !data.open;
+    btn.hidden = !can;
+    btn.disabled = false;
+    $("billing-gift-amount").textContent = fmtGift(data.amount_micro);
+    if (can) note.textContent = "近 3 天消耗返 30%，12 月 25 日截止，只能领一次";
+    else if (!data.claimed) note.textContent = "近 3 天没有可返还的消耗";
+    else if (data.expired_at) note.textContent = data.expired_micro > 0 ? "已过期，清除未用完的 " + fmtGift(data.expired_micro) : "已用完";
+    else note.textContent = data.left_micro > 0 ? "已领取，剩余 " + fmtGift(data.left_micro) + "，1 月 1 日 0 点过期" : "已领取，已用完";
+    if (lastOrders) renderBills(lastOrders);
+  }
+
+  async function loadGift() {
+    try { renderGift(await callGateway("holiday_gift_status", {})); } catch (e) { /* 活动没开或查不到：不显示 */ }
+  }
+
+  async function refreshAfterGift() {
+    await loadGift();
+    try {
+      var orders = await callGateway("list_my_orders", {});
+      renderWallet(orders);
+      renderBills(orders);
+    } catch (e) { /* 余额下次刷新再更新 */ }
+  }
+
+  function bindGift() {
+    var btn = $("billing-gift-claim");
+    if (!btn) return;
+    btn.addEventListener("click", async function () {
+      btn.disabled = true;
+      $("billing-gift-note").textContent = "正在领取…";
+      try {
+        await callGateway("holiday_gift_claim", {});
+      } catch (e) {
+        btn.disabled = false;
+        var known = e && e.body && e.body.message;
+        $("billing-gift-note").textContent = known || "没有领取成功，请重试，不会重复发放";
+        return;
+      }
+      window.dispatchEvent(new CustomEvent("cancri-holiday-gift-claimed", { detail: "billing" }));
+      await refreshAfterGift();
+    });
+    window.addEventListener("cancri-holiday-gift-claimed", function (e) {
+      if (e.detail === "card") refreshAfterGift();
+    });
+  }
+
   // ── 套餐 ──
   function renderPlan(data) {
     var plan = data && data.plan;
@@ -334,6 +394,7 @@
   // 卡密是无记名票据，没有"下单"这一步，所以它**不落 api_orders** —— 在这之前
   // 用户兑完卡回到这一页，看到的是「暂无账单记录」，充进去的钱毫无痕迹。
   function renderBills(data) {
+    lastOrders = data;
     var orders = (data && data.orders) || [];
     var cards = (data && data.card_redemptions) || [];
     var adjustments = (data && data.ledger && data.ledger.admin_adjustments) || [];
@@ -390,6 +451,17 @@
         note: "管理员调整 有疑问请右下角进社群咨询",
       });
     });
+
+    if (gift && gift.claimed) {
+      items.push({
+        at: gift.claimed_at, date: fmtDate(gift.claimed_at), kind: "API 额度", spec: "节日赠金",
+        amountHtml: fmtGift(gift.amount_micro), status: "activated", statusLabel: "已到账", note: "1 月 1 日 0 点过期",
+      });
+      if (gift.expired_micro > 0) items.push({
+        at: gift.expired_at || gift.claimed_at, date: fmtDate(gift.expired_at || gift.claimed_at), kind: "API 额度", spec: "节日赠金过期",
+        amountHtml: "-" + fmtGift(gift.expired_micro), status: "deducted", statusLabel: "已清除", note: "未在有效期内用完",
+      });
+    }
 
     if (!items.length) {
       if (metaEl) metaEl.textContent = "暂无账单记录。";
@@ -545,6 +617,7 @@
   async function init() {
     initTabs();
     bindRedeem();
+    bindGift();
     // 2026-08-18 晚：原先这里还有 bindResetButton()。删函数时留下调用 = 运行时
     // `bindResetButton is not defined` 直接中断整个 init()，整页数据都不加载 ——
     // 而 `node --check` 只验语法、抓不到未定义引用（实测差点漏掉）。
@@ -555,6 +628,7 @@
       if (!session) return;
       updateUserChip(session.user);
       applyPageLocale();
+      loadGift();
       var results = await Promise.allSettled([
         callGateway("plan_v4_status", {}),
         callGateway("list_my_orders", {}),
