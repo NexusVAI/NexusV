@@ -1163,6 +1163,40 @@
 			"costTier": "free"
 		},
 		{
+			"id": "claude-opus-5-6",
+			"name": "Claude Opus 5.6",
+			"brand": "Anthropic",
+			"kind": "chat",
+			"vision": true,
+			"thinking": false,
+			"tools": true,
+			"costTier": "normal",
+			"maxInputTokens": 1e6,
+			"maxOutputTokens": 128e3,
+			"group": {
+				"id": "claude-opus-5-6",
+				"variant": "标准",
+				"rank": 0
+			}
+		},
+		{
+			"id": "claude-sonnet-5-6",
+			"name": "Claude Sonnet 5.6",
+			"brand": "Anthropic",
+			"kind": "chat",
+			"vision": true,
+			"thinking": false,
+			"tools": true,
+			"costTier": "normal",
+			"maxInputTokens": 1e6,
+			"maxOutputTokens": 128e3,
+			"group": {
+				"id": "claude-sonnet-5-6",
+				"variant": "标准",
+				"rank": 0
+			}
+		},
+		{
 			"id": "claude-opus-5-5",
 			"name": "Claude Opus 5.5",
 			"brand": "Anthropic",
