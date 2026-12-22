@@ -212,3 +212,4 @@
 - 2026-10-26：Codex 工作流区三行交错图文改为粘性横向滚动卡片带占位（`[data-cancri-role="hscroll"]`，`css/cancri-hscroll.css` + `js/cancri-hscroll.js`）。交互参考 trae.cn 首页「为你解锁全新可能」：桌面 ≥768px 吸顶、纵向滚动驱动横移，走完解除吸顶；移动端 / reduced-motion 退化为原生横滑 + scroll-snap。自写 sticky + transform，未复制 trae 源码与素材；第 4 张卡复用 `images/code1.png` 作占位。原 `.codex-row` 结构已移除，`cancri-rimlight.js` / `cancri-cornerkit.js` 里针对 `.codex-col-img` 的逻辑因此不再命中（未删，保留待后续决定）。
 - 2026-11-04：下载直链统一改为 `dl.nexusvai.xyz/cancri-code/3.4.2/Cancri-Code_3.4.2_x64-setup.exe`（客户端 `cancri-code` tauri 版本 3.4.2，CDN 实测 200）。
 - 2026-12-22：下载直链统一改为 `dl.nexusvai.xyz/cancri-code/3.7.1/Cancri-Code_3.7.1_x64-setup.exe`（3 处；客户端 `cancri-code` tauri 版本 3.7.1，CDN 回拉 sha256 与本地构建一致）。
+- 2026-12-22：下载直链统一改为 `dl.nexusvai.xyz/cancri-code/3.7.2/Cancri-Code_3.7.2_x64-setup.exe`（3 处；客户端 `cancri-code` tauri 版本 3.7.2，CDN 回拉 sha256 与本地构建一致）。
