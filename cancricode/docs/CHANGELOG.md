@@ -213,3 +213,4 @@
 - 2026-11-04：下载直链统一改为 `dl.nexusvai.xyz/cancri-code/3.4.2/Cancri-Code_3.4.2_x64-setup.exe`（客户端 `cancri-code` tauri 版本 3.4.2，CDN 实测 200）。
 - 2026-12-22：下载直链统一改为 `dl.nexusvai.xyz/cancri-code/3.7.1/Cancri-Code_3.7.1_x64-setup.exe`（3 处；客户端 `cancri-code` tauri 版本 3.7.1，CDN 回拉 sha256 与本地构建一致）。
 - 2026-12-22：下载直链统一改为 `dl.nexusvai.xyz/cancri-code/3.7.2/Cancri-Code_3.7.2_x64-setup.exe`（3 处；客户端 `cancri-code` tauri 版本 3.7.2，CDN 回拉 sha256 与本地构建一致）。
+- 2026-12-23：下载直链统一改为 `dl.nexusvai.xyz/cancri-code/3.7.3/Cancri-Code_3.7.3_x64-setup.exe`（3 处；客户端 `cancri-code` tauri 版本 3.7.3，CDN 回拉 sha256 与本地构建一致）。
