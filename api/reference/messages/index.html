@@ -106,7 +106,7 @@
 <details class="stldocs-expander _disclosure_mjoyi_138">
 <summary class="stldocs-expander-summary _summary_mjoyi_12"><span class="stldocs-expander-summary-icon _icon_mjoyi_143" aria-hidden="true"></span><div class="stldocs-expander-summary-content _summaryContent_mjoyi_12"><div class="stldocs-property-info _info_mjoyi_16" id="body-messages-content">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">content</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string or array</span></span><span class="ref-flag" data-flag="required">必填</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>字符串，或内容块数组。内容块上的 <code>cache_control</code> 不生效。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>字符串，或内容块数组。内容块上的 <code>cache_control</code> 仅 Claude 5.5、5.6 和 Fable 5.2 接受。</p></div>
 </div></div></summary>
 <div class="stldocs-expander-content _disclosureContent_mjoyi_189"><div class="stldocs-property-children _children_mjoyi_192">
 <div class="stldocs-property-annotation _annotation_mjoyi_80">支持以下内容块：</div>
@@ -200,7 +200,7 @@
 </div></div>
 
 </div></div>
-<p class="ref-section-foot">其他字段会被忽略，包括 <code>metadata</code>、<code>top_k</code>、<code>container</code>、<code>mcp_servers</code>。<code>service_tier</code> 只接受 <code>auto</code> 或 <code>default</code>（也可以省略），<code>standard_only</code> 等其他值返回 <code>400 invalid_request_parameter</code>。</p>
+<p class="ref-section-foot">Claude 5.5、5.6 和 Fable 5.2 还接受 <code>cache_control</code> 等 Anthropic 原生字段。其他模型会忽略此处未列出的字段。<code>service_tier</code> 只接受 <code>auto</code> 或 <code>default</code>（也可以省略），<code>standard_only</code> 等其他值返回 <code>400 invalid_request_parameter</code>。</p>
 </div>
 
 <div class="_section_1btwc_47" id="returns">
@@ -276,7 +276,7 @@
 
 <div class="_section_1btwc_47" id="errors">
 <h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>错误</span></h5>
-<p class="ref-section-lead">模型、计费、限流与上游错误使用 Anthropic 格式 <code>{"type": "error", "error": {"type", "message", "code"}}</code>。认证、请求体校验与密钥限制等前置检查返回的错误（如 <code>401 invalid_api_key</code>、<code>413 payload_too_large</code>、<code>403 model_not_in_whitelist</code>）使用 OpenAI 格式 <code>{"error": {"message", "type", "code"}}</code>。</p>
+<p class="ref-section-lead">模型、计费与限流错误使用 Anthropic 格式 <code>{"type": "error", "error": {"type", "message", "code"}}</code>。认证、请求体校验与密钥限制等前置检查返回的错误（如 <code>401 invalid_api_key</code>、<code>413 payload_too_large</code>、<code>403 model_not_in_whitelist</code>）使用 OpenAI 格式 <code>{"error": {"message", "type", "code"}}</code>。</p>
 <div class="stldocs-method-parameters _properties_1btwc_61" data-stldocs-property-group="errors"><div class="stldocs-properties _properties_mjoyi_119">
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-unsupported_anthropic_content">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">unsupported_anthropic_content</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">400</span></span></div>

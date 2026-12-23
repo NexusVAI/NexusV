@@ -64,7 +64,8 @@ def create_with_retry(payload, max_attempts=5):
 <h2 id="timeouts">设置超时</h2>
 <p>网关等待模型开始响应的上限是 180 秒。非流式请求要等整段内容生成完毕才会返回，所以必须在 180 秒内完成，否则返回 <code>504</code>（<code>error.code</code> 为 <code>upstream_error</code>）。</p>
 <ul>
-<li>输出较长、或使用高推理强度时，改用流式输出。</li>
+<li>输出较长、或使用高推理强度时，改用流式输出。中间的代理或 CDN 常在约 2 分钟没有响应时断开连接，非流式请求很容易遇到。</li>
+<li>用 Messages 端点非流式调用 Claude 5.5、5.6 和 Fable 5.2 时，生成可以超过 180 秒。即使客户端先断开，模型也会生成到结束并按实际用量计费，自动重试会再计费一次。</li>
 <li>非流式请求的客户端超时设得比 180 秒略长，避免客户端先断开。</li>
 <li>给 <code>max_tokens</code> 设一个符合业务的上限，既缩短最坏情况下的耗时，也减少 TPM 预占。</li>
 </ul>

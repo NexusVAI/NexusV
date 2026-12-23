@@ -92,7 +92,7 @@ for (const block of message.content) {
 }</pre>
 <p>支持此写法的模型为 <code>claude-opus-5-5</code>、<code>claude-sonnet-5-5</code> 和 <code>claude-haiku-5-5</code>。其他模型仍可使用顶层 <code>system</code>。</p>
 <p>一条或连续多条中途系统消息算一组：前面必须是 <code>user</code>（含工具结果），后面必须是 <code>assistant</code> 或数组结束。<code>[user, system]</code> 可以，<code>[user, system, user]</code> 不可以；不能插在工具调用与结果之间。不支持的模型、位置或语义会返回带字段位置的 <code>400</code>，不会把指令挪到顶部。</p>
-<p>这是文本兼容能力，不包括服务端工具结果、动态增减工具、<code>clear_at</code> 或逐消息 <code>output_config</code>。保持顺序不等于启用原生 <code>cache_control</code>。</p>
+<p>这是文本兼容能力，不包括服务端工具结果、动态增减工具、<code>clear_at</code> 或逐消息 <code>output_config</code>。</p>
 
 <h2 id="streaming">流式输出</h2>
 <p>设置 <code>stream: true</code>，响应以 Anthropic 的 SSE 事件返回。Claude Code 默认使用流式输出。</p>
@@ -131,7 +131,7 @@ for await (const event of stream) {
 <li><code>output_config.effort</code> 优先，可选 <code>low</code>、<code>medium</code>、<code>high</code>、<code>xhigh</code>、<code>max</code>。</li>
 <li>只给 <code>thinking.budget_tokens</code> 时按预算分档：低于 4,096 为 <code>low</code>，低于 16,384 为 <code>medium</code>，低于 32,768 为 <code>high</code>，其余为 <code>max</code>。<code>thinking.type</code> 为 <code>adaptive</code> 时由模型自行决定。</li>
 </ul>
-<callout type="warning"><p>响应中不会出现 <code>thinking</code> 块。模型公开的推理文本以普通 <code>text</code> 块返回，位于回答之前、单独成块；流式时同样是一个单独的 text 内容块。只想展示回答时，请按块区分，不要直接拼接所有文本。</p></callout>
+<callout type="warning"><p>Claude 5.5、5.6 和 Fable 5.2 可能返回带签名的 <code>thinking</code> 块，多轮对话时请原样带回。其他模型的响应中不会出现 <code>thinking</code> 块，公开的推理文本以普通 <code>text</code> 块返回，位于回答之前、单独成块；流式时同样是一个单独的 text 内容块。只想展示回答时，请按块区分，不要直接拼接所有文本。</p></callout>
 
 <h2 id="tool-use">工具调用</h2>
 <p>用 <code>tools</code> 定义工具（<code>name</code>、<code>description</code>、<code>input_schema</code>）。模型要调用工具时，<code>stop_reason</code> 为 <code>tool_use</code>，<code>content</code> 中有 <code>tool_use</code> 块；你执行后把结果作为 <code>tool_result</code> 块放进下一条 <code>user</code> 消息：</p>
@@ -220,13 +220,14 @@ if response.stop_reason == "tool_use":
 <tr><td><code>thinking</code>、<code>output_config.effort</code></td><td>推理强度，见<a href="#thinking">扩展思考</a>。</td></tr>
 </tbody>
 </table>
-<p>其他字段（如 <code>top_k</code>、<code>metadata</code>、<code>cache_control</code>）不会生效。</p>
+<p>Claude 5.5、5.6 和 Fable 5.2 还接受 <code>cache_control</code> 等 Anthropic 原生字段。其他模型会忽略表中未列出的字段。</p>
 
 <h2 id="differences">与 Anthropic 的差异</h2>
 <ul>
-<li><strong>提示缓存。</strong>请求中的 <code>cache_control</code> 不生效；支持缓存的模型会自动缓存前缀，命中部分按实际命中量享受折扣。见<a href="/api/docs/guides/billing/#prompt-caching">提示缓存</a>。</li>
-<li><strong>思考内容。</strong>不返回 <code>thinking</code> 块与签名，推理文本以 <code>text</code> 块返回。</li>
-<li><strong>usage。</strong>只包含 <code>input_tokens</code> 与 <code>output_tokens</code>，不包含缓存读写的 token 数。</li>
+<li><strong>提示缓存。</strong>Claude 5.5、5.6 和 Fable 5.2 接受 <code>cache_control</code>，没有设置时自动缓存；其他模型忽略这个字段。命中部分按实际命中量享受折扣。见<a href="/api/docs/guides/billing/#prompt-caching">提示缓存</a>。</li>
+<li><strong>思考内容。</strong>Claude 5.5、5.6 和 Fable 5.2 可能返回 <code>thinking</code> 块与签名；其他模型的推理文本以 <code>text</code> 块返回。</li>
+<li><strong>usage。</strong>有缓存读写时，另含 <code>cache_read_input_tokens</code> 与 <code>cache_creation_input_tokens</code>。</li>
+<li><strong>非流式断开。</strong>用 Claude 5.5、5.6 或 Fable 5.2 发起非流式请求后断开连接，模型会继续生成到结束，并按完整的实际用量计费。长输出请用流式。</li>
 <li><strong>错误格式。</strong>多数错误使用 Anthropic 格式 <code>{"type": "error", "error": {...}}</code>；但鉴权、请求体大小、参数校验等在路由前完成的检查返回 OpenAI 格式 <code>{"error": {...}}</code>。解析时请两种都兼容，见<a href="/api/docs/guides/error-codes/#error-format">错误格式</a>。</li>
 </ul>
 

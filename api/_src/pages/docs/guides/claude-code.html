@@ -58,7 +58,7 @@ claude</pre>
 <tr><td><code>401 invalid_api_key</code></td><td>Key 无效、已撤销，或没有在启动 Claude Code 的终端里设置。</td><td>检查环境变量，必要时在控制台重新创建 Key。</td></tr>
 <tr><td><code>404</code> <code>not_found_error</code>：<code>The model '…' does not exist.</code></td><td>模型 ID 不在 <code>GET /v1/models</code> 的列表里。</td><td>换成列表中的 id。</td></tr>
 <tr><td>模型选择器里找不到想要的模型</td><td>Claude Code 按自身规则过滤了列表。</td><td>手动填写模型 ID。</td></tr>
-<tr><td>请求里的 <code>cache_control</code> 没有效果</td><td>NexusVAI 不处理 <code>cache_control</code>，前缀缓存按实际命中自动计费。</td><td>见<a href="/api/docs/guides/client-faq/#prompt-caching">提示缓存</a>。</td></tr>
+<tr><td>请求里的 <code>cache_control</code> 没有效果</td><td>只有 Claude 5.5、5.6 和 Fable 5.2 接受 <code>cache_control</code>。前缀有变化时，即使设置了也不会命中。</td><td>见<a href="/api/docs/guides/client-faq/#prompt-caching">提示缓存</a>。</td></tr>
 </tbody>
 </table>
 

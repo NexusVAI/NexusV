@@ -89,10 +89,10 @@ const client = new Anthropic({
 <tr><td><code>service_tier</code></td><td>只接受省略、<code>null</code>、<code>"auto"</code>、<code>"default"</code>，其他值返回 <code>400 invalid_request_parameter</code>。接受的值也不会转发给模型。</td></tr>
 <tr><td>推理强度</td><td>GPT 系列模型（ID 含 <code>gpt-</code>）的 <code>reasoning_effort</code> 与 <code>reasoning.effort</code> 只接受 <code>none</code>、<code>low</code>、<code>medium</code>、<code>high</code>、<code>xhigh</code>、<code>max</code>（<code>reasoning.effort</code> 另接受 <code>minimal</code>）。</td></tr>
 <tr><td>输出上限</td><td>没有设置 <code>max_tokens</code>、<code>max_completion_tokens</code> 或 <code>max_output_tokens</code> 时，网关按模型目录补上 <code>max_tokens</code>，取值与 <code>GET /v1/models</code> 中的 <code>max_output_tokens</code> 相同。</td></tr>
-<tr><td>字段转发</td><td>Chat Completions 原样转发参考页未列出的字段。Responses 与 Messages 会先转换成 Chat Completions，只转发参考页列出的字段，其余字段被忽略。</td></tr>
+<tr><td>字段转发</td><td>Chat Completions 原样转发参考页未列出的字段。Responses 与 Messages 通常只处理参考页列出的字段，其余字段被忽略；Messages 的 Claude 5.5、5.6 和 Fable 5.2 另外接受 Anthropic 原生字段。</td></tr>
 <tr><td>ID</td><td>响应 ID 由 NexusVAI 生成（<code>chatcmpl-</code>、<code>resp_</code>、<code>msg_</code> 前缀）。工具调用 ID 改写为 <code>call_cx</code> 或 <code>toolu_cx</code> 开头，同一个调用在流式与非流式响应中、以及你在下一轮回传时保持一致。</td></tr>
 <tr><td><code>usage</code></td><td>返回 token 数量与缓存命中数：Chat Completions 的 <code>prompt_tokens_details.cached_tokens</code>（另含 <code>completion_tokens_details.reasoning_tokens</code>）、Messages 的 <code>cache_read_input_tokens</code> / <code>cache_creation_input_tokens</code>、Responses 的 <code>input_tokens_details.cached_tokens</code>。缓存折扣已计入扣费，可在 <code>GET /v1/balance</code> 的 <code>cost</code> 中核对。</td></tr>
-<tr><td>超时</td><td>网关等待模型开始响应最多 180 秒，超时返回 <code>504</code>。流式响应开始输出后不再受这个限制。</td></tr>
+<tr><td>超时</td><td>网关等待模型开始响应最多 180 秒，超时返回 <code>504</code>。流式响应开始输出后不再受这个限制；Messages 端点非流式调用 Claude 5.5、5.6 和 Fable 5.2 时，开始生成后也不受限制。</td></tr>
 </tbody>
 </table>
 
@@ -146,7 +146,7 @@ for await (const chunk of stream) {
 <li>Chat Completions 的流式请求总会被设置 <code>stream_options.include_usage: true</code>，所以最后一个数据块一定带 <code>usage</code>。</li>
 <li>模型思考较久时，Chat Completions 流中会出现 <code>: keep-alive</code> 注释行，按 SSE 规范忽略即可。</li>
 <li>流开始后才发生的错误不会改变 HTTP 状态码（已经是 <code>200</code>），而是以协议内的事件返回：Chat Completions 为带 <code>error</code> 字段的数据块，Responses 为 <code>response.failed</code> 或 <code>response.incomplete</code>，Messages 为 <code>event: error</code>。具体取值见各端点页。</li>
-<li>中途断开连接（例如用户按下停止）不会撤销计费，网关仍按已发送的输入和已生成的输出结算。</li>
+<li>中途断开连接（例如用户按下停止）不会撤销计费，网关仍按已发送的输入和已生成的输出结算。Messages 端点非流式调用 Claude 5.5、5.6 和 Fable 5.2 时，断开后模型会生成到结束，按完整用量结算。</li>
 </ul>
 
 <h2 id="rate-limit-headers">速率限制响应头</h2>
@@ -185,7 +185,7 @@ for await (const chunk of stream) {
 </code-tabs>
 <ul>
 <li>Chat Completions、Responses、<code>/v1/models</code>、<code>/v1/balance</code> 与实时语音握手使用 OpenAI 格式。</li>
-<li>Messages 的模型、计费、限流与上游错误使用 Anthropic 格式；认证、请求体校验与密钥限制这些前置检查返回的错误仍是 OpenAI 格式。</li>
+<li>Messages 的模型、计费与限流错误使用 Anthropic 格式；认证、请求体校验与密钥限制这些前置检查返回的错误仍是 OpenAI 格式。</li>
 <li><code>/v1/messages/count_tokens</code> 使用 Anthropic 格式，且不含 <code>code</code> 字段。</li>
 <li>官方 SDK 都能解析这两种格式。自己解析时，先读 <code>error.code</code>，再读 <code>error.type</code>。</li>
 </ul>

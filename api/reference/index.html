@@ -132,10 +132,10 @@
 <tr><td><code>service_tier</code></td><td>只接受省略、<code>null</code>、<code>"auto"</code>、<code>"default"</code>，其他值返回 <code>400 invalid_request_parameter</code>。接受的值也不会转发给模型。</td></tr>
 <tr><td>推理强度</td><td>GPT 系列模型（ID 含 <code>gpt-</code>）的 <code>reasoning_effort</code> 与 <code>reasoning.effort</code> 只接受 <code>none</code>、<code>low</code>、<code>medium</code>、<code>high</code>、<code>xhigh</code>、<code>max</code>（<code>reasoning.effort</code> 另接受 <code>minimal</code>）。</td></tr>
 <tr><td>输出上限</td><td>没有设置 <code>max_tokens</code>、<code>max_completion_tokens</code> 或 <code>max_output_tokens</code> 时，网关按模型目录补上 <code>max_tokens</code>，取值与 <code>GET /v1/models</code> 中的 <code>max_output_tokens</code> 相同。</td></tr>
-<tr><td>字段转发</td><td>Chat Completions 原样转发参考页未列出的字段。Responses 与 Messages 会先转换成 Chat Completions，只转发参考页列出的字段，其余字段被忽略。</td></tr>
+<tr><td>字段转发</td><td>Chat Completions 原样转发参考页未列出的字段。Responses 与 Messages 通常只处理参考页列出的字段，其余字段被忽略；Messages 的 Claude 5.5、5.6 和 Fable 5.2 另外接受 Anthropic 原生字段。</td></tr>
 <tr><td>ID</td><td>响应 ID 由 NexusVAI 生成（<code>chatcmpl-</code>、<code>resp_</code>、<code>msg_</code> 前缀）。工具调用 ID 改写为 <code>call_cx</code> 或 <code>toolu_cx</code> 开头，同一个调用在流式与非流式响应中、以及你在下一轮回传时保持一致。</td></tr>
 <tr><td><code>usage</code></td><td>返回 token 数量与缓存命中数：Chat Completions 的 <code>prompt_tokens_details.cached_tokens</code>（另含 <code>completion_tokens_details.reasoning_tokens</code>）、Messages 的 <code>cache_read_input_tokens</code> / <code>cache_creation_input_tokens</code>、Responses 的 <code>input_tokens_details.cached_tokens</code>。缓存折扣已计入扣费，可在 <code>GET /v1/balance</code> 的 <code>cost</code> 中核对。</td></tr>
-<tr><td>超时</td><td>网关等待模型开始响应最多 180 秒，超时返回 <code>504</code>。流式响应开始输出后不再受这个限制。</td></tr>
+<tr><td>超时</td><td>网关等待模型开始响应最多 180 秒，超时返回 <code>504</code>。流式响应开始输出后不再受这个限制；Messages 端点非流式调用 Claude 5.5、5.6 和 Fable 5.2 时，开始生成后也不受限制。</td></tr>
 </tbody>
 </table></div>
 
@@ -216,7 +216,7 @@
 <li>Chat Completions 的流式请求总会被设置 <code>stream_options.include_usage: true</code>，所以最后一个数据块一定带 <code>usage</code>。</li>
 <li>模型思考较久时，Chat Completions 流中会出现 <code>: keep-alive</code> 注释行，按 SSE 规范忽略即可。</li>
 <li>流开始后才发生的错误不会改变 HTTP 状态码（已经是 <code>200</code>），而是以协议内的事件返回：Chat Completions 为带 <code>error</code> 字段的数据块，Responses 为 <code>response.failed</code> 或 <code>response.incomplete</code>，Messages 为 <code>event: error</code>。具体取值见各端点页。</li>
-<li>中途断开连接（例如用户按下停止）不会撤销计费，网关仍按已发送的输入和已生成的输出结算。</li>
+<li>中途断开连接（例如用户按下停止）不会撤销计费，网关仍按已发送的输入和已生成的输出结算。Messages 端点非流式调用 Claude 5.5、5.6 和 Fable 5.2 时，断开后模型会生成到结束，按完整用量结算。</li>
 </ul>
 
 <h2 id="rate-limit-headers" class="group flex items-center gap-2 mt-7 mb-2 scroll-mt-[110px]"><span class="min-w-0">速率限制响应头</span><button type="button" class="shrink-0 self-center inline-flex items-center justify-center rounded-md p-0.5 opacity-0 transition-colors transition-opacity duration-200 ease-out text-info hover:text-info focus-visible:opacity-100 group-focus-within:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-300 group-hover:opacity-100 dark:focus-visible:outline-gray-600 motion-reduce:transition-none relative -top-0.5" data-anchor-id="rate-limit-headers" aria-label="复制「速率限制响应头」的链接" title="复制链接"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4"><path d="M18.2929 5.7071C16.4743 3.88849 13.5257 3.88849 11.7071 5.7071L10.7071 6.7071C10.3166 7.09763 9.68341 7.09763 9.29289 6.7071C8.90236 6.31658 8.90236 5.68341 9.29289 5.29289L10.2929 4.29289C12.8926 1.69322 17.1074 1.69322 19.7071 4.29289C22.3068 6.89255 22.3068 11.1074 19.7071 13.7071L18.7071 14.7071C18.3166 15.0976 17.6834 15.0976 17.2929 14.7071C16.9024 14.3166 16.9024 13.6834 17.2929 13.2929L18.2929 12.2929C20.1115 10.4743 20.1115 7.52572 18.2929 5.7071ZM15.7071 8.29289C16.0976 8.68341 16.0976 9.31658 15.7071 9.7071L9.7071 15.7071C9.31658 16.0976 8.68341 16.0976 8.29289 15.7071C7.90236 15.3166 7.90236 14.6834 8.29289 14.2929L14.2929 8.29289C14.6834 7.90236 15.3166 7.90236 15.7071 8.29289ZM6.7071 9.29289C7.09763 9.68341 7.09763 10.3166 6.7071 10.7071L5.7071 11.7071C3.88849 13.5257 3.88849 16.4743 5.7071 18.2929C7.52572 20.1115 10.4743 20.1115 12.2929 18.2929L13.2929 17.2929C13.6834 16.9024 14.3166 16.9024 14.7071 17.2929C15.0976 17.6834 15.0976 18.3166 14.7071 18.7071L13.7071 19.7071C11.1074 22.3068 6.89255 22.3068 4.29289 19.7071C1.69322 17.1074 1.69322 12.8926 4.29289 10.2929L5.29289 9.29289C5.68341 8.90236 6.31658 8.90236 6.7071 9.29289Z" fill="currentColor"></path></svg></button></h2>
@@ -265,7 +265,7 @@
 </span><span class="syntax-highlighter-line"><span class="shiki-token" style="--shiki-dark:#E1E4E8;--shiki-light:#24292E">}</span></span></code></pre></div></div></div>
 <ul>
 <li>Chat Completions、Responses、<code>/v1/models</code>、<code>/v1/balance</code> 与实时语音握手使用 OpenAI 格式。</li>
-<li>Messages 的模型、计费、限流与上游错误使用 Anthropic 格式；认证、请求体校验与密钥限制这些前置检查返回的错误仍是 OpenAI 格式。</li>
+<li>Messages 的模型、计费与限流错误使用 Anthropic 格式；认证、请求体校验与密钥限制这些前置检查返回的错误仍是 OpenAI 格式。</li>
 <li><code>/v1/messages/count_tokens</code> 使用 Anthropic 格式，且不含 <code>code</code> 字段。</li>
 <li>官方 SDK 都能解析这两种格式。自己解析时，先读 <code>error.code</code>，再读 <code>error.type</code>。</li>
 </ul>

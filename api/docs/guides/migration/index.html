@@ -129,7 +129,7 @@
 <ul>
 <li><strong>托管工具与文件。</strong>不支持 OpenAI 的托管工具（网页搜索、文件检索、代码解释器、computer use）、文件与向量库；自定义函数工具可以使用，部分模型支持。</li>
 <li><strong>Responses 没有服务端状态。</strong><code>previous_response_id</code>、<code>store</code> 不生效，多轮对话需要每次带上完整历史。见 <a href="/api/docs/guides/responses/">Responses 指南</a>。</li>
-<li><strong>Messages 的思考内容。</strong>模型的推理内容以普通 <code>text</code> 块返回，不会出现带签名的 <code>thinking</code> 块；<code>cache_control</code> 不生效。见 <a href="/api/docs/guides/messages/">Messages 指南</a>。</li>
+<li><strong>Messages 的思考内容与缓存。</strong>Claude 5.5、5.6 和 Fable 5.2 可能返回带签名的 <code>thinking</code> 块，并接受 <code>cache_control</code>。其他模型的推理内容以普通 <code>text</code> 块返回，<code>cache_control</code> 不生效。见 <a href="/api/docs/guides/messages/">Messages 指南</a>。</li>
 <li><strong>usage 只给计数。</strong>响应中的 <code>usage</code> 不包含缓存命中的 token 数；缓存折扣已体现在扣费里。</li>
 <li><strong>图像与视频生成不对 API 开放。</strong>调用 <code>/v1/images/generations</code> 或 <code>/v1/videos/generations</code> 返回 <code>403 endpoint_disabled</code>。</li>
 <li><strong>速率限制按账户计算。</strong>网页、桌面端、Bot 与 API 共用一组 RPM 和 TPM，见<a href="/api/docs/guides/rate-limits/">速率限制</a>。</li>
