@@ -1,0 +1,82 @@
+/* Loaded only while the Christmas appearance is active. No global theme overrides. */
+#cancri-snow-sky {
+  position: fixed; inset: 0; overflow: hidden; contain: strict;
+  z-index: 500; pointer-events: none; user-select: none;
+}
+#cancri-snow-sky i {
+  position: absolute; top: -20px; display: block; pointer-events: none;
+  background: #fff; border-radius: 50%; box-shadow: 0 1px 3px rgb(0 0 0 / 16%);
+  animation: cancri-snow-fall linear infinite;
+}
+@keyframes cancri-snow-fall {
+  from { transform: translate3d(0,0,0); }
+  33% { transform: translate3d(var(--drift),34vh,0); }
+  68% { transform: translate3d(calc(-1 * var(--drift)),69vh,0); }
+  to { transform: translate3d(var(--drift),calc(100vh + 40px),0); }
+}
+
+/* A shallow, uneven snow bank. Pseudo-elements also cover asynchronously rendered cards.
+   The chat dock already uses ::before and the model cover uses ::after. */
+html[data-cancri-snow] :where(.Z5hMp, .rxdQY, .ozXC3, .cu-detail, .cu-spending, .billing-section, .ctp-card,
+  .ctu-card, .api-key-row, .cnc-today-card, #cnc-logs-list, .cnc-keys-empty, .claude-setting-card, .arena-card,
+  .claude-search-card, #homeView:not(.chatting) .composer) { position: relative; }
+html[data-cancri-snow] [data-card] .cancri-thumb::before,
+html[data-cancri-snow] .GWJUU > .flex::after,
+html[data-cancri-snow] #cnc-logs-list::after,
+html[data-cancri-snow] #cnc-keys-list > .cnc-keys-empty::after,
+html[data-cancri-snow] :is(.Z5hMp:where(:not(.GWJUU)), .rxdQY, .ozXC3, .fSPaI, .F9uU-, .cu-stat, .cu-detail, .cu-spending,
+  .billing-section, .ctp-card, .ctu-card, .api-key-row, .cnc-today-card,
+  .claude-onboarding-card, .claude-setting-card, .arena-card, .claude-search-card)::after,
+html[data-cancri-snow] #homeView:not(.chatting) .composer::after,
+html[data-cancri-snow] #homeView.chatting .composer-card::after {
+  content: ''; display: block; position: absolute; inset: 0 0 auto; z-index: 3;
+  height: 8px; pointer-events: none; user-select: none; border-radius: inherit;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 12' preserveAspectRatio='none'%3E%3Cpath fill='%23b4d9ef' d='M0 0H300V7Q284 12 259 7T212 6Q192 7 188 10Q183 13 179 9Q171 5 134 6T80 9Q62 10 51 6Q38 3 22 7Q9 10 0 6Z'/%3E%3Cpath fill='%23f6fcff' d='M0 0H300V5Q284 10 259 5T212 4Q192 5 188 8Q183 11 179 7Q171 3 134 4T80 7Q62 8 51 4Q38 1 22 5Q9 8 0 4Z'/%3E%3C/svg%3E") center top / 100% 100% no-repeat;
+  opacity: .88;
+}
+html[data-cancri-snow] [data-card] .cancri-thumb::before { height: 12px; opacity: .97; }
+html[data-cancri-snow] [data-card]:nth-child(even) .cancri-thumb::before { transform: scaleX(-1); height: 10px; }
+html[data-cancri-snow] :is(.api-key-row,.cu-stat,.fSPaI,.claude-search-card)::after { height: 6px; }
+
+/* Match the console's installed-only Latin face without changing the host page's font stack. */
+@font-face {
+  font-family: 'Cancri Winter Sans';
+  src: local('OpenAI Sans Regular'), local('OpenAISans-Regular');
+  font-weight: 400;
+  font-display: swap;
+}
+#cancri-snow-choice {
+  position: fixed; z-index: 2147483000; inset: 0 0 auto; margin: 0;
+  display: flex; justify-content: center; align-items: center; gap: 36px;
+  padding: calc(6px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left));
+  background: #61B9FE; color: #101010; border: 0; border-radius: 0; box-shadow: none;
+  font: 400 14px/1.5 'OpenAI Sans', 'Cancri Winter Sans', 'Noto Sans SC', 'Noto Sans CJK SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-synthesis: none; letter-spacing: normal; text-align: center;
+  animation: cancri-snow-enter .52s cubic-bezier(.2,.85,.25,1) both;
+}
+/* Start the slide only when the chat login screen is gone. */
+body:has(#authOverlay.visible) #cancri-snow-choice { display: none; }
+body:has(#localPreviewBanner) #cancri-snow-choice { top: 50px; }
+#cancri-snow-choice, #cancri-snow-choice * { box-sizing: border-box; }
+#cancri-snow-choice .snow-actions { display: flex; align-items: center; gap: 14px; }
+#cancri-snow-choice .snow-copy, #cancri-snow-choice .snow-actions { color: inherit; font: inherit; }
+#cancri-snow-choice button {
+  margin: 0; display: inline-flex; justify-content: center; align-items: center; cursor: pointer;
+  appearance: none; font: inherit; letter-spacing: inherit; white-space: nowrap; min-height: 44px; padding: 0 7px;
+  border: 0; border-radius: 0; color: inherit; background: transparent; box-shadow: none;
+  text-decoration: underline 1px; text-underline-offset: 4px; text-decoration-skip-ink: none;
+  transition: text-underline-offset .16s ease;
+}
+#cancri-snow-choice button:hover { text-underline-offset: 6px; }
+#cancri-snow-choice button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+@keyframes cancri-snow-enter { from { transform: translateY(-105%); } to { transform: translateY(0); } }
+@media (max-width: 540px) {
+  #cancri-snow-choice { flex-direction: column; gap: 0; padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: 2px; }
+  #cancri-snow-choice .snow-actions { gap: 16px; }
+}
+@media (max-width: 350px) { #cancri-snow-choice { font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) {
+  #cancri-snow-choice { animation: none; }
+  #cancri-snow-sky { display: none; }
+}
+@media print { #cancri-snow-choice, #cancri-snow-sky { display: none; } }

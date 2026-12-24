@@ -24,7 +24,7 @@
   // 右下角已有的东西：礼物卡挪到它们上方，不盖住发送按钮和社区入口
   var OBSTACLES = ".composer-card, .cancri-community__trigger";
   // 聊天页的登录层、Cookie 提示、模型发布弹窗：开着时礼物先让位
-  var BLOCKERS = "#authOverlay.visible, #cc-main.is-visible, .f5lm-overlay.f5lm-open";
+  var BLOCKERS = "#authOverlay.visible, #cc-main.is-visible, .f5lm-overlay.f5lm-open, html[data-snow-pending], #cancri-snow-choice";
 
   if (window.__cancriHolidayGift || Date.now() >= END_MS) return;
   window.__cancriHolidayGift = true;
