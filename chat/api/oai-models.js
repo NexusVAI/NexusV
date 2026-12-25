@@ -52,7 +52,10 @@
     "deepseek-v4-pro",
 
   ];
-  var RETIRED_CLAUDE_55 = /^claude-(?:opus|sonnet|haiku)-(?:5\.5(?:-thinking)?|5-5-.+)$/i;
+  function isRetiredClaude55(id) {
+    if (id === "claude-opus-5-5-quick" || id === "claude-sonnet-5-5-quick") return false;
+    return /^claude-(?:opus|sonnet|haiku)-(?:5\.5(?:-thinking)?|5-5-.+)$/i.test(id);
+  }
   var FEATURED_RANK = {};
   FEATURED_ORDER.forEach(function (id, i) { FEATURED_RANK[id.toLowerCase()] = i; });
   // 2026-08-20 分组折叠：名单里钉的是**成员** id（claude-opus-4-8-xhigh / grok-4.5-xhigh），
@@ -508,6 +511,7 @@
   function cardDescription(m) {
     var id = String((m && (m.id || m.canonicalId)) || "");
     if (HIDE_CARD_DESC[id]) return "";
+    if (/^claude-(?:opus|sonnet)-5-5$/.test(id) && m.groupInfo) return "切换标准或 quick 分组，查看对应的 Model ID 和价格。";
     return m.publicDescription || DESC_FALLBACK[id] || (m.brand ? m.brand + " 模型" : "");
   }
 
@@ -767,7 +771,7 @@
     for (var i = 0; i < raw.length; i++) {
       var m = raw[i];
       var cid = m.canonicalId || m.id;
-      if (!cid || RETIRED_CLAUDE_55.test(m.id) || RETIRED_CLAUDE_55.test(cid)) continue;
+      if (!cid || isRetiredClaude55(m.id) || isRetiredClaude55(cid)) continue;
       if (!byCanonical[cid]) {
         var copy = {};
         for (var k in m) if (Object.prototype.hasOwnProperty.call(m, k)) copy[k] = m[k];

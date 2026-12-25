@@ -38,7 +38,10 @@
     "minimax-m3.1-flash",
   ];
   // Older catalog snapshots may contain retired ids or request aliases, even as canonicalId.
-  var RETIRED_CLAUDE_55 = /^claude-(?:opus|sonnet|haiku)-(?:5\.5(?:-thinking)?|5-5-.+)$/i;
+  function isRetiredClaude55(id) {
+    if (id === "claude-opus-5-5-quick" || id === "claude-sonnet-5-5-quick") return false;
+    return /^claude-(?:opus|sonnet|haiku)-(?:5\.5(?:-thinking)?|5-5-.+)$/i.test(id);
+  }
   // 帕累托前沿: picked for capability per yuan, same folding rules as the flagship list.
   var PARETO_ORDER = [
     "claude-haiku-5-5",
@@ -362,7 +365,7 @@
       if (num(legend[k]) != null) COST_TIER_MULTIPLIER[k] = num(legend[k]);
     });
     var visible = data.models.filter(function (m) {
-      return m && !RETIRED_CLAUDE_55.test(m.id) && !RETIRED_CLAUDE_55.test(m.canonicalId);
+      return m && !isRetiredClaude55(m.id) && !isRetiredClaude55(m.canonicalId);
     });
     var raw = dedupe(visible);
     var idx = indexModels(raw);
@@ -381,6 +384,7 @@
     });
 
     function get(id) {
+      if (isRetiredClaude55(id)) return null;
       return byId[lower(id)] || null;
     }
     function repId(id) {
@@ -711,6 +715,7 @@
   function description(m) {
     var id = modelId(m);
     if (HIDE_CARD_DESC[id]) return "";
+    if (/^claude-(?:opus|sonnet)-5-5$/.test(id) && m.groupInfo) return "切换标准或 quick 分组，查看对应的 Model ID 和价格。";
     if (/^claude-(?:opus|sonnet|haiku)-5-5$/.test(id)) return "CC Max/Pro混池";
     return (m && m.publicDescription) || (m && m.brand ? m.brand + " 模型" : "");
   }
@@ -877,7 +882,7 @@
   window.NexusModels = {
     BASE_URL: BASE_URL,
     cancriTitle: CANCRI_TITLE,
-    isRetiredClaude55: function (id) { return RETIRED_CLAUDE_55.test(id); },
+    isRetiredClaude55: isRetiredClaude55,
     load: load,
     loadHealth: loadHealth,
     healthRow: healthRow,

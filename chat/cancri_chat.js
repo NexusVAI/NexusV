@@ -1355,7 +1355,10 @@
 	];
 	//#endregion
 	//#region src/data/public-model-group.js
-	var RETIRED_CLAUDE_55 = /^claude-(?:opus|sonnet|haiku)-(?:5\.5(?:-thinking)?|5-5-.+)$/i;
+	var RETIRED_CLAUDE_55 = { test(id) {
+		if (id === "claude-opus-5-5-quick" || id === "claude-sonnet-5-5-quick") return false;
+		return /^claude-(?:opus|sonnet|haiku)-(?:5\.5(?:-thinking)?|5-5-.+)$/i.test(id);
+	} };
 	function publicModelGroup(group) {
 		const text = (value) => typeof value === "string" ? value.trim() : "";
 		const id = text(group?.id);

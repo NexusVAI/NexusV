@@ -1345,9 +1345,12 @@
     }
     var byId = {};
     var order = [];
-    var retiredClaude55 = /^claude-(?:opus|sonnet|haiku)-(?:5\.5(?:-thinking)?|5-5-.+)$/i;
+    function isRetiredClaude55(id) {
+      if (id === "claude-opus-5-5-quick" || id === "claude-sonnet-5-5-quick") return false;
+      return /^claude-(?:opus|sonnet|haiku)-(?:5\.5(?:-thinking)?|5-5-.+)$/i.test(id);
+    }
     list.forEach(function (m) {
-      if (retiredClaude55.test(mid(m)) || retiredClaude55.test(m && m.canonicalId)) return;
+      if (isRetiredClaude55(mid(m)) || isRetiredClaude55(m && m.canonicalId)) return;
       var key = gid(m);
       if (!key) return;
       if (!byId[key]) { byId[key] = []; order.push(key); }
