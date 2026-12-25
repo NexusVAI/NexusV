@@ -193,7 +193,9 @@
         };
         notes.push("缓存写入按 TTL 分档计费：30 分钟档按输入单价的 " + extWriteRate(1.25) + "，12 小时档按 " + extWriteRate(2.5) + "（超长上下文同样按长上下文输入单价 × 对应倍率）。");
       } else if (!m.longContextRates) {
-        notes.push("常规缓存写入按输入单价的 1.25 倍计费。");
+        var regularFactor = Number.isFinite(m.cacheWriteFactor) ? m.cacheWriteFactor : 1.25;
+        var writePrice = p.input == null ? "" : "（" + M.yenFixed(p.input * regularFactor) + " / 百万 token）";
+        notes.push("常规缓存写入按输入单价的 " + regularFactor + " 倍" + writePrice + "计费。");
       }
     } else if (p.kind === "call") {
       boxes = head("按次计费", "每次请求") + '<div class="flex flex-col gap-2 md:flex-row">' + priceBox("每次请求", M.yenFixed(p.call)) + "</div>";
