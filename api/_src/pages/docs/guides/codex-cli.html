@@ -9,19 +9,20 @@ tab: coding
 <ul>
 <li>已安装 Codex CLI。</li>
 <li>一个 NexusVAI API 密钥，可以在<a href="/api/console/keys/">控制台</a>创建。</li>
-<li>一个模型 ID。编码任务推荐 <code>gpt-6-astra</code>，也可以用 <code>GET /v1/models</code> 中的其他模型。</li>
+<li>一个模型 ID。编码任务推荐 <code>gpt-6.3-astra</code>，也可以用 <code>GET /v1/models</code> 中的其他模型。</li>
 </ul>
 
 <h2 id="configure">添加 provider</h2>
 <p>编辑 <code>~/.codex/config.toml</code>（没有就新建），加入以下内容：</p>
-<pre data-lang="toml" data-title="~/.codex/config.toml">model = "gpt-6-astra"
+<pre data-lang="toml" data-title="~/.codex/config.toml">model = "gpt-6.3-astra"
 model_provider = "cancri"
 
 [model_providers.cancri]
 name = "NexusVAI"
 base_url = "https://cn.nexusvai.xyz/v1"
 wire_api = "responses"
-env_key = "CANCRI_API_KEY"</pre>
+env_key = "CANCRI_API_KEY"
+supports_websockets = true</pre>
 <table>
 <thead><tr><th>字段</th><th>说明</th></tr></thead>
 <tbody>
@@ -31,6 +32,7 @@ env_key = "CANCRI_API_KEY"</pre>
 <tr><td><code>base_url</code></td><td><code>https://cn.nexusvai.xyz/v1</code>，以 <code>/v1</code> 结尾。</td></tr>
 <tr><td><code>wire_api</code></td><td><code>"responses"</code>，使用 Responses 协议。</td></tr>
 <tr><td><code>env_key</code></td><td>保存 API 密钥的环境变量名。</td></tr>
+<tr><td><code>supports_websockets</code></td><td>可选。设为 <code>true</code> 开启增量上传，见<a href="#incremental-upload">开启增量上传</a>。</td></tr>
 </tbody>
 </table>
 <callout type="warning"><p>provider id 可以自定义（示例为 <code>cancri</code>），但必须与 <code>model_provider</code> 一致，否则 Codex 仍会把请求发往默认的 provider。不要修改内置的 <code>[model_providers.openai]</code>。</p></callout>
@@ -49,7 +51,70 @@ codex</pre>
 <p>在 Codex 中发送一条简短的指令，例如「列出当前目录的文件」。然后查询这个 Key 最近的调用：</p>
 <pre data-lang="bash" data-title="确认请求已到达 NexusVAI">curl "https://cn.nexusvai.xyz/v1/balance?limit=5" \
   -H "Authorization: Bearer $CANCRI_API_KEY"</pre>
-<p><code>recent_usage.data</code> 的第一条应该是刚才的请求，<code>model</code> 为 <code>gpt-6-astra</code>。字段说明见<a href="/api/docs/guides/coding-tools/#verify">验证请求是否到达 NexusVAI</a>。</p>
+<p><code>recent_usage.data</code> 的第一条应该是刚才的请求，<code>model</code> 为 <code>gpt-6.3-astra</code>。字段说明见<a href="/api/docs/guides/coding-tools/#verify">验证请求是否到达 NexusVAI</a>。</p>
+
+<h2 id="incremental-upload">开启增量上传</h2>
+<p>默认情况下，Codex 每次请求都会重新上传整个会话的历史。对话越长、图片越多，等待越久。开启增量上传后，Codex 与 NexusVAI 保持一条 WebSocket 连接，后续请求只上传新增的内容。</p>
+
+<h3 id="incremental-upload-enable">开启步骤</h3>
+<ol>
+<li>打开 Codex 的配置文件。macOS 和 Linux 是 <code>~/.codex/config.toml</code>，Windows 是 <code>%USERPROFILE%\.codex\config.toml</code>。</li>
+<li>找到 NexusVAI 的 provider，在这一段里加上 <code>supports_websockets = true</code>。不要写到文件开头，也不要写到其他 provider 下面。</li>
+<li>确认 <code>model</code> 是<a href="#incremental-upload-models">支持的模型</a>。</li>
+<li>保存文件，完全退出 Codex 后重新启动。</li>
+</ol>
+<pre data-lang="toml" data-title="在已有的 provider 中添加最后一行">[model_providers.cancri]
+name = "NexusVAI"
+base_url = "https://cn.nexusvai.xyz/v1"
+wire_api = "responses"
+env_key = "CANCRI_API_KEY"
+supports_websockets = true</pre>
+<p>API 密钥和 <code>base_url</code> 都不用改。使用备用地址 <code>https://chat.nexusvai.xyz/functions/v1/api-gateway/v1</code> 时，同样可以开启。</p>
+
+<h3 id="incremental-upload-models">支持的模型</h3>
+<table>
+<thead><tr><th>模型</th><th>开启后的效果</th></tr></thead>
+<tbody>
+<tr><td><code>gpt-6.3-astra</code>、<code>gpt-6.2-astra</code>、<code>gpt-6.2-sol</code>、<code>gpt-6.1-sol</code>、<code>gpt-6.1-terra</code></td><td>后续请求只上传新增内容。</td></tr>
+<tr><td>其他模型，包括 Claude、DeepSeek，以及 ID 以 <code>-key</code> 结尾的模型</td><td>可以照常使用，但每次仍上传完整历史。</td></tr>
+</tbody>
+</table>
+
+<h3 id="incremental-upload-check">检查连接</h3>
+<p>下面的命令只测试能否建立 WebSocket 连接，不会调用模型，也不产生费用：</p>
+<code-tabs title="测试 WebSocket 连接">
+<pre data-lang="bash" data-label="macOS / Linux">curl -i --http1.1 --max-time 5 https://cn.nexusvai.xyz/v1/responses \
+  -H "Authorization: Bearer $CANCRI_API_KEY" \
+  -H "Connection: Upgrade" \
+  -H "Upgrade: websocket" \
+  -H "Sec-WebSocket-Version: 13" \
+  -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ=="</pre>
+<pre data-lang="powershell" data-label="Windows PowerShell">curl.exe -i --http1.1 --max-time 5 https://cn.nexusvai.xyz/v1/responses `
+  -H "Authorization: Bearer $env:CANCRI_API_KEY" `
+  -H "Connection: Upgrade" `
+  -H "Upgrade: websocket" `
+  -H "Sec-WebSocket-Version: 13" `
+  -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ=="</pre>
+</code-tabs>
+<table>
+<thead><tr><th>返回</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td><code>101 Switching Protocols</code></td><td>连接正常。5 秒后 curl 提示超时是预期现象，因为命令没有继续发送数据。</td></tr>
+<tr><td><code>401 invalid_api_key</code></td><td>API 密钥不正确，或当前终端没有设置 <code>CANCRI_API_KEY</code>。</td></tr>
+<tr><td><code>426 websocket_not_available</code></td><td>WebSocket 暂时不可用，或网络中的代理去掉了升级请求。Codex 会在当前会话改用普通 HTTP 请求。</td></tr>
+</tbody>
+</table>
+
+<h3 id="incremental-upload-limits">哪些情况仍会上传完整历史</h3>
+<ul>
+<li>会话的第一次请求。首次发送很多图片时，这一次的等待时间不会缩短。</li>
+<li>连接断开后的第一次请求，例如网络中断、服务更新，或连接空闲超过 30 分钟。Codex 重新连接后会继续使用增量上传。</li>
+<li>中途切换模型、调整推理强度、工具列表变化，或历史被改写之后的第一次请求。</li>
+</ul>
+<callout type="info"><p>增量上传只减少上传的数据和等待时间，不改变计费。模型仍会读取完整的上下文，用量中的输入 token 也按完整上下文统计。</p></callout>
+
+<h3 id="incremental-upload-disable">关闭</h3>
+<p>删除 <code>supports_websockets</code> 这一行，或改成 <code>false</code>，然后重新启动 Codex。</p>
 
 <h2 id="troubleshooting">排查问题</h2>
 <table>
@@ -59,6 +124,8 @@ codex</pre>
 <tr><td><code>404 model_not_found</code></td><td><code>model</code> 不在 <code>GET /v1/models</code> 的列表里。</td><td>改成列表中的 id，注意大小写和连字符。</td></tr>
 <tr><td>请求没有出现在 <code>/v1/balance</code> 的记录里</td><td><code>model_provider</code> 与 provider id 不一致，请求发往了其他服务。</td><td>检查两处 id 是否相同。</td></tr>
 <tr><td><code>421 relay_path_not_supported</code></td><td><code>base_url</code> 少了末尾的 <code>/v1</code>。</td><td>填 <code>https://cn.nexusvai.xyz/v1</code>。</td></tr>
+<tr><td>开启增量上传后，等待时间没有变化</td><td>模型不在支持列表里、这是会话的第一次请求，或时间主要花在模型思考上。</td><td>核对<a href="#incremental-upload-models">支持的模型</a>，再<a href="#incremental-upload-check">检查连接</a>。</td></tr>
+<tr><td>日志出现 <code>failed to connect to Responses WebSocket</code></td><td>WebSocket 连接失败，常见原因是网络代理不支持 WebSocket。</td><td><a href="#incremental-upload-check">检查连接</a>。如果一直失败，把 <code>supports_websockets</code> 改成 <code>false</code>。</td></tr>
 <tr><td><code>404</code>，消息为 <code>Not found: /v1/v1/responses</code></td><td><code>base_url</code> 多写了一个 <code>/v1</code>。</td><td>填 <code>https://cn.nexusvai.xyz/v1</code>。</td></tr>
 </tbody>
 </table>

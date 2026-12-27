@@ -136,6 +136,7 @@ history.append({"role": "user", "content": "它适合完全没有基础的人吗
 second = client.responses.create(model="gpt-6-astra", input=history)
 print(second.output_text)</pre>
 <callout type="warning"><p>只传 <code>previous_response_id</code> 而不带历史时，请求不会报错，但模型看不到之前的对话。</p></callout>
+<callout type="info"><p>以上说明适用于 HTTP 请求。Codex 可以通过 WebSocket 只上传新增内容，配置方法见<a href="/api/docs/guides/codex-cli/#incremental-upload">开启增量上传</a>。</p></callout>
 
 <h2 id="streaming">流式输出</h2>
 <p>设置 <code>stream: true</code>，响应以 Responses 事件流返回。每个事件的数据都带 <code>type</code> 和递增的 <code>sequence_number</code>：</p>
