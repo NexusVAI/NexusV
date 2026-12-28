@@ -413,13 +413,15 @@
   padding: 12px 16px; border-bottom: 1px solid var(--border-color);
 }
 .api-key-page-content ._4d2eR[hidden], #cnc-keys-list[hidden] {display:none!important}
-#cnc-keys-list .api-key-row {display:grid;grid-template-columns:minmax(120px,1fr) minmax(90px,.4fr) minmax(85px,.4fr) auto}
+#cnc-keys-list .api-key-row {display:grid;grid-template-columns:minmax(120px,1fr) repeat(4,minmax(74px,.4fr)) auto}
 .cnc-key-stat {display:grid;gap:3px;font-variant-numeric:tabular-nums}
 .cnc-key-stat span {font-size:13px;color:var(--secondary-text)}
 .cnc-key-stat strong {font-size:16px;font-weight:560;color:var(--text-color)}
+.cnc-key-stat .cnc-key-inflight {justify-self:start;min-width:32px;padding:1px 9px;border-radius:5px;text-align:center;font-size:14px;line-height:22px;background:var(--pill-bg);color:var(--secondary-text)}
+.cnc-key-stat .cnc-key-inflight[data-active="1"] {background:color-mix(in srgb,#16a34a 16%,transparent);color:#16a34a}
 .cs-modal__field #cs-modal-select-label {font-size:14px;font-weight:600;color:var(--text-color)}
 .cs-modal__field .cs-select__value {color:var(--text-color);font-size:14px}
-@media(max-width:760px){#cnc-keys-list .api-key-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px 16px}#cnc-keys-list .cnc-key-main{grid-column:1}#cnc-keys-list .cnc-key-side{grid-row:1;grid-column:2;justify-content:flex-end;flex-wrap:wrap}}
+@media(max-width:1040px){#cnc-keys-list .api-key-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px 16px}#cnc-keys-list .cnc-key-main{grid-column:1}#cnc-keys-list .cnc-key-side{grid-row:1;grid-column:2;justify-content:flex-end;flex-wrap:wrap}}
 .cnc-key-main { min-width: 0; }
 .cnc-key-name { font-size: 14px; font-weight: 600; color: var(--text-color); }
 .cnc-key-prefix { margin-top: 2px; font-family: var(--font-mono); font-size: 13px; color: var(--secondary-text); }
@@ -550,6 +552,7 @@
 }
 .cnc-log-status[data-ok="1"] { background: color-mix(in srgb, #30a46c 16%, transparent); color: #30a46c; }
 .cnc-log-status[data-ok="0"] { background: color-mix(in srgb, #e5484d 16%, transparent); color: #e5484d; }
+.cnc-log-status[data-ok="warn"] { background: color-mix(in srgb, #d97706 16%, transparent); color: #d97706; }
 
 /* ── 导出账单进度提示（左下角账号菜单触发）── */
 .cnc-export-toast {

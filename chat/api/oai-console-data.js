@@ -88,10 +88,10 @@
   })();
 
   var FEATURED_MODELS = [
-    { id: "gpt-6.2-astra", name: "GPT 6.2 Astra" },
-    { id: "claude-opus-5-5", name: "Claude Opus 5.5" },
+    { id: "gpt-6.3-astra", name: "GPT 6.3 Astra" },
+    { id: "claude-opus-5-6", name: "Claude Opus 5.6" },
     { id: "gpt-6.2-sol", name: "GPT 6.2 Sol" },
-    { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5" },
+    { id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6" },
   ];
 
   var I18N = {
@@ -104,7 +104,7 @@
       keyNameLabel: "Key name (optional)",
       keyGroupLabel: "Allowed model group (optional)",
       keyGroupAny: "All models (default, unrestricted)",
-      keySpent: "Lifetime spend", keyLast: "Last call", keyNever: "Never", keyNow: "Just now",
+      keyInFlight: "In flight", keyToday: "Spent today", keySpent: "Lifetime spend", keyLast: "Last call", keyNever: "Never", keyNow: "Just now",
       keyGroupTag: "Group: ",
       keyCreatedTitle: "Secret key created",
       keyCreatedHint: "Copy now — you won't see it again.",
@@ -226,7 +226,7 @@
       keyNameLabel: "密钥名称（可选）",
       keyGroupLabel: "可调用的模型分组（可选）",
       keyGroupAny: "全部模型（默认，不限制）",
-      keySpent: "累计消费", keyLast: "最近调用", keyNever: "从未调用", keyNow: "刚刚",
+      keyInFlight: "当前并发", keyToday: "今日消费", keySpent: "累计消费", keyLast: "最近调用", keyNever: "从未调用", keyNow: "刚刚",
       keyGroupTag: "分组：",
       keyCreatedTitle: "密钥已创建",
       keyCreatedHint: "请立即复制，关闭后将无法再次查看。",
@@ -590,7 +590,7 @@
     if (document.querySelector('link[href*="console.css"]')) return;
     var l = document.createElement("link");
     l.rel = "stylesheet";
-    l.href = "/chat/api/console.css?v=20261130-export";
+    l.href = "/chat/api/console.css?v=20261228-key-live";
     document.head.appendChild(l);
   }
 
@@ -1485,6 +1485,52 @@
 
   function fetchKeys() { return call("api_my_keys", { include_spend: true }); }
 
+  function keyMoney(micro) {
+    if (micro == null) return "—";
+    var n = Number(micro);
+    return "¥" + (n / 1e6).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: n > 0 && n < 10000 ? 6 : 2 });
+  }
+
+  function inFlightText(k) {
+    return k.in_flight == null ? "—" : nf(k.in_flight);
+  }
+
+  // 当前并发每 15 秒刷新，只改数字不重绘列表。不带 include_spend：消费统计每用户每分钟限 6 次。
+  var KEY_LIVE_MS = 15000;
+  var keyLiveTimer = 0;
+  function refreshKeyInFlight() {
+    clearTimeout(keyLiveTimer);
+    if (document.hidden) return;
+    call("api_my_keys", {})
+      .then(function (d) {
+        var byId = {};
+        ((d && d.keys) || []).forEach(function (k) { byId[k.id] = k.in_flight; });
+        keysAll.forEach(function (k) { k.in_flight = byId[k.id]; });
+      })
+      .catch(function () {
+        // 拿不到就显示 —，不留着过期的并发数
+        keysAll.forEach(function (k) { k.in_flight = null; });
+      })
+      .then(function () {
+        keysAll.forEach(function (k) {
+          var cell = document.querySelector('[data-key-inflight="' + k.id + '"]');
+          if (!cell) return;
+          cell.textContent = inFlightText(k);
+          cell.setAttribute("data-active", k.in_flight > 0 ? "1" : "0");
+        });
+        clearTimeout(keyLiveTimer);
+        keyLiveTimer = setTimeout(refreshKeyInFlight, KEY_LIVE_MS);
+      });
+  }
+
+  function startKeyLive() {
+    keyLiveTimer = setTimeout(refreshKeyInFlight, KEY_LIVE_MS);
+    document.addEventListener("visibilitychange", function () {
+      clearTimeout(keyLiveTimer);
+      if (!document.hidden) keyLiveTimer = setTimeout(refreshKeyInFlight, 1000);
+    });
+  }
+
   function keyCallCount(k) {
     return Number(k && k.used_request_count) || 0;
   }
@@ -1581,7 +1627,6 @@
           ? new Date(k.created_at).toLocaleDateString("zh-CN")
           : "—";
         var id = k.id || k.key_id || "";
-        var spent = k.spent_micro == null ? "—" : "¥" + (Number(k.spent_micro) / 1e6).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: Number(k.spent_micro) > 0 && Number(k.spent_micro) < 10000 ? 6 : 2 });
         var meta = [];
         // 2026-08-20：建 Key 时选过分组的，列表里要看得见 —— 否则用户过几天忘了
         // 这把 Key 有限制，只会看到莫名其妙的 403。
@@ -1597,7 +1642,9 @@
           '<div class="cnc-key-prefix">' + esc(prefix) + "</div>" +
           '<div class="cnc-key-meta"><span>' + meta.join("</span><span>") + "</span></div>" +
           "</div>" +
-          '<div class="cnc-key-stat"><span>' + esc(t("keySpent")) + '</span><strong>' + esc(spent) + '</strong></div>' +
+          '<div class="cnc-key-stat"><span>' + esc(t("keyInFlight")) + '</span><strong class="cnc-key-inflight" data-key-inflight="' + esc(id) + '" data-active="' + (k.in_flight > 0 ? "1" : "0") + '">' + esc(inFlightText(k)) + '</strong></div>' +
+          '<div class="cnc-key-stat"><span>' + esc(t("keyToday")) + '</span><strong>' + esc(keyMoney(k.today_spent_micro)) + '</strong></div>' +
+          '<div class="cnc-key-stat"><span>' + esc(t("keySpent")) + '</span><strong>' + esc(keyMoney(k.spent_micro)) + '</strong></div>' +
           '<div class="cnc-key-stat"><span>' + esc(t("keyLast")) + '</span><strong title="' + esc(k.last_used_at ? new Date(k.last_used_at).toLocaleString() : '') + '">' + esc(lastCall(k.last_used_at)) + '</strong></div>' +
           '<div class="cnc-key-side">' +
           '<span class="cnc-key-date" title="创建日期">' + esc(created) + "</span>" +
@@ -3156,6 +3203,7 @@
         if (PAGE === "keys") {
           renderKeysList(keysRes);
           wireKeyFilters();
+          startKeyLive();
         }
       }
       if (PAGE === "logs") {
