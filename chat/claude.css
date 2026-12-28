@@ -1072,20 +1072,40 @@ body.is-chatting #homeView.chatting .chat-messages.active {
        实测对齐以 4 为准；mask 渐隐层保留不变） */
     padding-top: 4px !important;
     overscroll-behavior-y: contain;
-    -webkit-mask-image: linear-gradient(
+}
+
+/* 对话态顶部渐隐（2026-12-28）：只淡化助手正文，用户气泡保持完整。
+   原来是「消息区 mask + 顶栏 ::after」两层，都作用于整个消息区，气泡经过时会
+   变得若隐若现。消息区自成层叠上下文（contain: paint），顶栏里的渐变无法夹在
+   正文和气泡之间，所以对话态把渐变移进消息区：正文 < 渐变(3) < 用户气泡(4)，
+   两者都低于输入区 dock(5)。不要再给 .chat-messages 加 mask，会连气泡一起淡掉。 */
+body.is-chatting .main-header::after {
+    display: none;
+}
+body.is-chatting #homeView.chatting .chat-messages.active::before {
+    --top-fade-h: 72px;
+    content: "";
+    position: sticky;
+    /* sticky 的吸附边界含容器 padding-top(4px)，取负值才能真正贴顶 */
+    top: -4px;
+    z-index: 3;
+    flex: 0 0 var(--top-fade-h);
+    align-self: stretch;
+    /* 上移抵消容器 padding-top，下边距归还自身高度：不占布局空间 */
+    margin: -4px 0 calc(4px - var(--top-fade-h));
+    pointer-events: none;
+    background: linear-gradient(
         to bottom,
-        transparent 0,
-        rgba(0, 0, 0, 0.35) 12px,
-        #000 32px,
-        #000 100%
+        var(--c-bg) 0%,
+        color-mix(in srgb, var(--c-bg) 88%, transparent) 22%,
+        color-mix(in srgb, var(--c-bg) 52%, transparent) 52%,
+        color-mix(in srgb, var(--c-bg) 18%, transparent) 78%,
+        transparent 100%
     );
-    mask-image: linear-gradient(
-        to bottom,
-        transparent 0,
-        rgba(0, 0, 0, 0.35) 12px,
-        #000 32px,
-        #000 100%
-    );
+}
+body.is-chatting #homeView.chatting .chat-messages.active > .message.user {
+    position: relative;
+    z-index: 4;
 }
 
 .main-header .header-left {
@@ -5753,21 +5773,8 @@ html[data-chat-font="mono"] .message.assistant .answer-body {
     .main-header::after {
         height: 56px;
     }
-    body.is-chatting #homeView.chatting .chat-messages.active {
-        -webkit-mask-image: linear-gradient(
-            to bottom,
-            transparent 0,
-            rgba(0, 0, 0, 0.3) 16px,
-            #000 44px,
-            #000 100%
-        );
-        mask-image: linear-gradient(
-            to bottom,
-            transparent 0,
-            rgba(0, 0, 0, 0.3) 16px,
-            #000 44px,
-            #000 100%
-        );
+    body.is-chatting #homeView.chatting .chat-messages.active::before {
+        --top-fade-h: 56px;
     }
     .toast {
         -webkit-backdrop-filter: none !important;
@@ -9947,14 +9954,22 @@ html[data-theme="dark"] .ask-user-card {
 }
 
 .message.assistant .assistant-timeline .tool-call-block {
+    /* 圆角与左右内距同值：图标/结果首字正好落在圆角结束处。左缘与思考卡片对齐。 */
+    --tool-row-radius: 8px;
+    margin-left: var(--c-response-gutter, 4px);
     border: 0 !important;
     border-radius: 0 !important;
     background: transparent !important;
     box-shadow: none !important;
 }
 
+.message.assistant .assistant-timeline .tool-call-result {
+    padding-inline: var(--tool-row-radius);
+}
+
 .message.assistant .assistant-timeline .tool-call-header {
-    padding: 4px 0 !important;
+    padding: 4px var(--tool-row-radius) !important;
+    border-radius: var(--tool-row-radius);
     font-size: 13px !important;
     color: hsl(var(--text-500)) !important;
 }
@@ -10260,8 +10275,20 @@ html[data-theme="dark"] .ask-user-card {
    2) 收起态原本把 padding 一路收到 0，横向 12→0 会让内容盒变宽 24px，
       于是收起/展开的每一帧文字都在重新折行（用户报的「文字自动换行，
       收起展开不顺畅」）。横向内距改为常驻，只收纵向；滚动条槽位也钉死，
-      免得 overflow auto→hidden 让出 4px 再引发一次重排。 */
+      免得 overflow auto→hidden 让出 4px 再引发一次重排。
+   3) 2026-12-28：圆角和字体排版原本只写在展开态，加上 .is-collapsed 的那一帧
+      立即失效，边框圆角变直角、行高跳 1px。收起过程中不变的外观都放在这里，
+      展开/收起两态只写会变化的属性。 */
 .message.assistant .think-body {
+    border-radius: 12px !important;
+    font-family: var(--c-font) !important;
+    font-size: 14px !important;
+    font-weight: 400 !important;
+    line-height: 20px !important;
+    color: var(--c-text-dim) !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
     transition:
         max-height 0.28s cubic-bezier(0.4, 0, 0.2, 1),
         opacity 0.22s ease,
@@ -10278,16 +10305,7 @@ html[data-theme="dark"] .ask-user-card {
 .message.assistant .think-block:not(.is-collapsed) .think-body {
     margin: 8px 0 6px !important;
     padding: 8px 12px !important;
-    border-radius: 12px !important;
     box-shadow: inset 0 0 0 1px var(--c-line), 0 0 0 0.5px var(--c-line) !important;
-    font-family: var(--c-font) !important;
-    font-size: 14px !important;
-    font-weight: 400 !important;
-    line-height: 20px !important;
-    color: var(--c-text-dim) !important;
-    white-space: normal !important;
-    word-break: break-word !important;
-    overflow-wrap: anywhere !important;
     max-height: 260px;
     overflow-y: auto !important;
 }
@@ -11967,8 +11985,7 @@ html[data-theme="light"] #homeView.chatting .composer-card:focus-within {
    1) ask-user 提问卡：wrap 改 wrap-flex 后 align-self:stretch 失效，
       需独占整行 = 与输入卡同宽（原设计的「和输入框一样长」）。
    2) 键盘提示行 .ask-user-hint 移除（挤压 chin 行，用户要求删）。
-   3) 顶部 mask 渐隐 32px→20px：pt-4 后首条用户气泡顶 ≈28px，
-      原渐隐区会盖住气泡顶部；移动端 44px→24px 同理。
+   3) （2026-12-28 已移除）顶部 mask 渐隐，见 §4 的对话态顶部渐隐。
    4) home-center 底部 padding 14→8：保存页 chin 底距视口 ≈8px。
    5) voice 钮移入 .composer-send-slot（与 send 同槽 32×32，
       空态显 mic、输入后 send 弹入 —— 原有互换特性）。 */
@@ -11985,41 +12002,6 @@ html[data-theme="light"] #homeView.chatting .composer-card:focus-within {
 }
 #homeView.chatting .ask-user-hint {
     display: none !important;
-}
-
-body.is-chatting #homeView.chatting .chat-messages.active {
-    -webkit-mask-image: linear-gradient(
-        to bottom,
-        transparent 0,
-        rgba(0, 0, 0, 0.35) 8px,
-        #000 20px,
-        #000 100%
-    ) !important;
-    mask-image: linear-gradient(
-        to bottom,
-        transparent 0,
-        rgba(0, 0, 0, 0.35) 8px,
-        #000 20px,
-        #000 100%
-    ) !important;
-}
-@media (max-width: 768px) {
-    body.is-chatting #homeView.chatting .chat-messages.active {
-        -webkit-mask-image: linear-gradient(
-            to bottom,
-            transparent 0,
-            rgba(0, 0, 0, 0.3) 10px,
-            #000 24px,
-            #000 100%
-        ) !important;
-        mask-image: linear-gradient(
-            to bottom,
-            transparent 0,
-            rgba(0, 0, 0, 0.3) 10px,
-            #000 24px,
-            #000 100%
-        ) !important;
-    }
 }
 
 #homeView.chatting .home-center {
@@ -12434,14 +12416,12 @@ html, body {
 }
 
 /* §45.1 长对话滑不到底（2026-10-04）
-   消息区是 10000px+ 的滚动容器，却同时挂着 mask-image 和 contain:paint ——
+   消息区是 10000px+ 的滚动容器，当时同时挂着 mask-image 和 contain:paint ——
    iOS WebKit 会把整个滚动层当成一张被遮罩的合成层，长内容下滚动会卡死在半途。
-   顶部渐隐已由 .main-header::after（72px/移动端 56px 渐变）提供，遮罩纯属重复，
-   移动端撤掉；contain 同理（overflow 本身已经裁剪）。 */
+   mask 已于 2026-12-28 全端移除（渐隐见 §4）；contain 移动端撤掉
+   （overflow 本身已经裁剪）。 */
 @media (max-width: 768px) {
     body.is-chatting #homeView.chatting .chat-messages.active {
-        -webkit-mask-image: none !important;
-        mask-image: none !important;
         contain: none !important;
     }
 }
