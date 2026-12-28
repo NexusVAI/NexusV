@@ -25,7 +25,7 @@ lead: false
 </table>
 
 <h2 id="audio-input">用音频片段提问</h2>
-<p>开放平台的 <code>POST /v1/responses</code> 仅在标准版 <code>gpt-6.3-astra</code> 上支持内联音频。<code>input_audio</code> 只能放在 <code>role: "user"</code> 的消息中。将下面的 <code>...</code> 替换为 WAV 文件的 Base64 编码，或直接运行 <a href="/api/docs/guides/responses/#audio-input">Python 示例</a>。</p>
+<p>开放平台的 <code>POST /v1/responses</code> 在 <code>gpt-6.3-astra</code> 和 <code>gpt-6.3-astra-team</code> 上支持内联音频。<code>input_audio</code> 放在 <code>role: "user"</code> 的消息中，<code>gpt-6.3-astra-team</code> 还接受工具结果里的音频。要连同画面一起提问，见<a href="/api/docs/guides/responses/#video-input">视频输入</a>。将下面的 <code>...</code> 替换为 WAV 文件的 Base64 编码，或直接运行 <a href="/api/docs/guides/responses/#audio-input">Python 示例</a>。</p>
 <pre data-lang="json" data-title="POST /v1/responses">{
   "model": "gpt-6.3-astra",
   "store": false,
@@ -40,7 +40,7 @@ lead: false
 <p>支持 WAV PCM（<code>audio/wav</code>）、MP3（<code>audio/mpeg</code>）和纯音频 WebM Opus（<code>audio/webm</code>，仅限单音轨）。<code>audio_url</code> 只接受使用 Base64 编码的内联 data URL，不支持外网链接、<code>file_id</code> 或 Chat Completions 的嵌套格式。</p>
 <ul>
 <li>每段音频的完整 data URL（含前缀和 Base64 编码内容）不超过 50 MiB。请按编码后的长度计算，而不是原始文件大小。</li>
-<li>每次请求最多 16 段音频，累计时长不超过 20 分钟。</li>
+<li>每次请求最多 16 段音频（<code>gpt-6.3-astra-team</code> 为 128 段），累计时长不超过 20 分钟。</li>
 <li>整个 JSON 请求体（含所有音频和其他字段）按 UTF-8 编码后不超过 64 MiB（67108864 字节）。</li>
 </ul>
 <p>设置 <code>stream: true</code> 可通过 SSE 接收增量文字，不会建立实时语音会话。用量以最终响应的 <code>usage</code> 为准，不要重复累加音频用量。</p>

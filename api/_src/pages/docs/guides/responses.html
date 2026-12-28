@@ -86,14 +86,14 @@ console.log(response.output_text);</pre>
   ]
 }</pre>
 <ul>
-<li>消息项的 <code>content</code> 可以是字符串，也可以是内容块数组。支持 <code>input_text</code>、<code>output_text</code> 和 <code>input_image</code>（<code>image_url</code> 传图片 URL 或 base64 data URL）。标准版 <code>gpt-6.3-astra</code> 还支持 <a href="#audio-input"><code>input_audio</code></a>。</li>
+<li>消息项的 <code>content</code> 可以是字符串，也可以是内容块数组。支持 <code>input_text</code>、<code>output_text</code> 和 <code>input_image</code>（<code>image_url</code> 传图片 URL 或 base64 data URL）。<code>gpt-6.3-astra</code> 和 <code>gpt-6.3-astra-team</code> 还支持 <a href="#audio-input"><code>input_audio</code></a>，其中 <code>gpt-6.3-astra-team</code> 另支持 <a href="#video-input"><code>input_video</code></a>。</li>
 <li><code>instructions</code> 是本次请求的初始指令。若要在对话中途追加指令，可在 <code>input</code> 中按顺序放入 <code>developer</code> 或 <code>system</code> 消息项，不要将同一条指令再写入顶层。</li>
 <li>工具调用往返使用 <code>function_call</code> 与 <code>function_call_output</code> 项，见<a href="#tools">工具</a>。</li>
 <li>输入里的 <code>reasoning</code> 项会被忽略。</li>
 </ul>
 
 <h2 id="audio-input">音频输入</h2>
-<p>在 <code>POST /v1/responses</code> 中，仅标准版 <code>gpt-6.3-astra</code> 支持内联音频。把音频和问题放在同一条 <code>user</code> 消息的 <code>content</code> 数组里。下例读取当前目录下的 <code>clip.wav</code> 并打印文字回复。</p>
+<p>在 <code>POST /v1/responses</code> 中，<code>gpt-6.3-astra</code> 和 <code>gpt-6.3-astra-team</code> 支持内联音频。把音频和问题放在同一条 <code>user</code> 消息的 <code>content</code> 数组里。下例读取当前目录下的 <code>clip.wav</code> 并打印文字回复。</p>
 <pre data-lang="python" data-title="用 Python 发送音频片段">import base64
 import os
 from openai import OpenAI
@@ -120,11 +120,50 @@ response = client.responses.create(
 print(response.output_text)</pre>
 <ul>
 <li>支持 WAV PCM（<code>audio/wav</code>）、MP3（<code>audio/mpeg</code>）和纯音频 WebM Opus（<code>audio/webm</code>，仅限单音轨）。换用 MP3 或 WebM Opus 时，请同时修改文件名和 data URL 中的媒体类型。</li>
-<li><code>input_audio</code> 只能放在 <code>role: "user"</code> 的消息中。<code>audio_url</code> 只接受使用 Base64 编码的内联 data URL，不支持外网链接、<code>file_id</code> 或 Chat Completions 的嵌套格式。</li>
-<li>每段音频的完整 data URL（含前缀和 Base64 编码内容）不超过 50 MiB。每次请求最多 16 段音频，累计时长不超过 20 分钟。</li>
+<li><code>input_audio</code> 放在 <code>role: "user"</code> 的消息中；<code>gpt-6.3-astra-team</code> 还接受工具结果（如 <code>function_call_output</code>）里的音频。<code>audio_url</code> 只接受使用 Base64 编码的内联 data URL，不支持外网链接、<code>file_id</code> 或 Chat Completions 的嵌套格式。</li>
+<li>每段音频的完整 data URL（含前缀和 Base64 编码内容）不超过 50 MiB。每次请求最多 16 段音频（<code>gpt-6.3-astra-team</code> 为 128 段），累计时长不超过 20 分钟。</li>
 <li>整个 JSON 请求体（含所有音频和其他字段）按 UTF-8 编码后不超过 64 MiB（67108864 字节）。</li>
 </ul>
 <p>要通过 SSE 逐步接收文字回复，设置 <code>stream=True</code> 并按<a href="#streaming">流式输出</a>示例读取事件。用量以最终响应的 <code>usage</code> 为准，不要重复累加音频用量。</p>
+
+<h2 id="video-input">视频输入</h2>
+<p>仅 <code>gpt-6.3-astra-team</code> 支持。把 <code>input_video</code> 和问题放在同一条 <code>user</code> 消息里，网关会取出带时间戳的画面和音轨交给模型。这是 NexusVAI 的扩展字段，不是 OpenAI 的 <code>video_read</code> 工具。</p>
+<pre data-lang="python" data-title="用 Python 发送视频">import base64
+import os
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://cn.nexusvai.xyz/v1",
+    api_key=os.environ["CANCRI_API_KEY"],
+)
+
+with open("clip.mp4", "rb") as f:
+    video = base64.b64encode(f.read()).decode("ascii")
+
+stream = client.responses.create(
+    model="gpt-6.3-astra-team",
+    store=False,
+    stream=True,
+    input=[{
+        "role": "user",
+        "content": [
+            {"type": "input_video", "video_url": f"data:video/mp4;base64,{video}"},
+            {"type": "input_text", "text": "按时间顺序说明画面里发生了什么，听到了什么。"},
+        ],
+    }],
+)
+for event in stream:
+    if event.type == "response.output_text.delta":
+        print(event.delta, end="", flush=True)</pre>
+<ul>
+<li>支持 MP4（<code>video/mp4</code>）和 WebM（<code>video/webm</code>）。<code>video_url</code> 只接受使用 Base64 编码的内联 data URL，不支持外网链接或 <code>file_id</code>。</li>
+<li>每段视频不超过 180 秒，完整 data URL 不超过 50 MiB。每次请求最多 2 段，历史消息里的视频也计入。整个请求体不超过 64 MiB。</li>
+<li>32 秒以内按每秒 1 帧取画面，更长的视频在全片均匀取约 32 帧，短边 360 像素。快速动作和小字可能看不清，请截取关键片段，或另附高清截图。</li>
+<li>首次处理需要上传和取帧，28 秒的示例从发送到回答结束约需 45 秒。请把客户端超时设为 180 秒以上。</li>
+<li>画面和音轨都按输入 token 计费，没有额外的处理费，用量以最终响应的 <code>usage</code> 为准。处理失败不扣费。</li>
+<li>视频会上传给模型服务商处理，请勿发送不希望交给第三方的内容。</li>
+</ul>
+<p>无法解码或超过时长时返回 <code>400 invalid_video_input</code>，超过大小或段数时返回 <code>413 video_too_large</code>，处理服务繁忙时返回 <code>503 video_processing_unavailable</code>，可稍后重试。</p>
 
 <h2 id="multi-turn">多轮对话</h2>
 <p>NexusVAI 不在服务端保存对话状态。<code>previous_response_id</code>、<code>store</code> 等字段不生效，要进行多轮对话，每次都把完整历史放进 <code>input</code>：</p>

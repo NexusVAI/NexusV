@@ -37,7 +37,8 @@ description: 接入前需要知道的几条约定：限额按账户计算、模�
 <tr><td>对话生成、流式输出、usage 统计</td><td>支持，三种协议都可用</td></tr>
 <tr><td>自定义函数工具与工具调用往返</td><td>支持，部分模型可用</td></tr>
 <tr><td>图片输入</td><td>支持视觉的模型可用；只接受文本的模型返回 <code>400 image_input_unsupported</code></td></tr>
-<tr><td>内联音频输入</td><td>仅限 Responses 的标准版 <code>gpt-6.3-astra</code>，见<a href="/api/docs/guides/responses/#audio-input">音频格式与限制</a></td></tr>
+<tr><td>内联音频输入</td><td>仅限 Responses 的 <code>gpt-6.3-astra</code> 和 <code>gpt-6.3-astra-team</code>，见<a href="/api/docs/guides/responses/#audio-input">音频格式与限制</a></td></tr>
+<tr><td>内联视频输入</td><td>仅限 Responses 的 <code>gpt-6.3-astra-team</code>，见<a href="/api/docs/guides/responses/#video-input">视频格式与限制</a></td></tr>
 <tr><td>推理强度参数</td><td>部分模型生效，见各协议指南</td></tr>
 <tr><td>实时语音</td><td>使用单独的 WebSocket 端点，见<a href="/api/docs/guides/realtime/">实时语音</a></td></tr>
 <tr><td>图像生成、视频生成</td><td>不对 API 开放，返回 <code>403 endpoint_disabled</code>，仅网页版可用</td></tr>
