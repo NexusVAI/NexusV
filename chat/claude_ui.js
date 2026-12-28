@@ -671,6 +671,10 @@
     var TIER_DEGRADED_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
     var TIER_FETCH_MAX_ATTEMPTS = 3;
     var tierRetryBlockedUntil = 0;
+    // 回到页面 / 登录就绪时，档位缓存超过这个时长才回源（各标签共用 localStorage 缓存）。
+    var TIER_REVALIDATE_MS = 60 * 1000;
+    var tierInflight = null;
+    var tierInflightOwner = '';
 
     function bindPlanPill() {
         const pill = document.getElementById('claudePlanPill');
@@ -710,12 +714,10 @@
         // 2026-08-27：缓存命中时不再无条件回源。readTierCache 本身已按
         // TIER_CACHE_TTL_MS（5 分钟）判过新鲜度、过期直接返回 null，这里再打一次
         // get_my_subscription 纯属重复 —— 每个登录用户每次开页都白费一个 Worker 请求。
-        // 档位变更不会被压住：登录事件（cancri:auth-changed）、打开账号面板、
-        // 登出（clearTierCache）三条路径仍然强制回源。
+        // 档位变更不会被压住：登录就绪、回到页面时缓存超过 TIER_REVALIDATE_MS 就回源，
+        // 登出会清缓存；其它标签的新结果经 storage 事件同步过来。
         if (!cached) {
-            applyTierUI().catch(function () {
-                // fail-soft 已在 applyTierUI 内部处理；这里仅吞错避免冒泡
-            });
+            refreshTier();
         }
     }
 
@@ -734,14 +736,14 @@
         } catch { return ''; }
     }
 
-    function readTierCache(allowDegraded) {
+    function readTierCache(allowDegraded, maxAgeMs) {
         try {
             var raw = localStorage.getItem(TIER_CACHE_KEY);
             if (!raw) return null;
             var parsed = JSON.parse(raw);
             if (!parsed?.uid || parsed.uid !== tierCacheOwner()) return null;
             if (typeof parsed.cachedAt !== 'number') return null;
-            var maxAge = allowDegraded ? TIER_DEGRADED_CACHE_TTL_MS : TIER_CACHE_TTL_MS;
+            var maxAge = maxAgeMs || (allowDegraded ? TIER_DEGRADED_CACHE_TTL_MS : TIER_CACHE_TTL_MS);
             if (Date.now() - parsed.cachedAt > maxAge) return null;
             if (!parsed.subscription) return null;
             return parsed.subscription;
@@ -801,6 +803,23 @@
         // 无缓存：维持 is-tier-loading，billing copy 保持"加载中"。
     }
 
+    // 档位刷新的统一入口：缓存够新就直接用，否则回源；同一账号的并发刷新合并成一次。
+    function refreshTier() {
+        var owner = tierCacheOwner();
+        var cached = owner ? readTierCache(false, TIER_REVALIDATE_MS) : null;
+        if (cached) {
+            applyTierState(cached, true);
+            return Promise.resolve();
+        }
+        if (tierInflight && tierInflightOwner === owner) return tierInflight;
+        tierInflightOwner = owner;
+        var run = applyTierUI().catch(function () { /* fail-soft 已在内部处理 */ }).then(function () {
+            if (tierInflight === run) tierInflight = null;
+        });
+        tierInflight = run;
+        return run;
+    }
+
     async function applyTierUI() {
         if (tierRetryBlockedUntil > Date.now()) {
             applyTierFallback(true);
@@ -817,7 +836,7 @@
                 tierAuthWaitTimer = setTimeout(function () {
                     tierAuthWaitTimer = 0;
                     if (getCancriAccessToken()) {
-                        applyTierUI().catch(function () {});
+                        refreshTier();
                     } else {
                         clearTierCache();
                         applyTierState({ tier: 'free', days_remaining: 0, expires_at: null }, false);
@@ -855,6 +874,8 @@
                 if (owner !== tierCacheOwner()) return;
                 if (!resp || !resp.ok) {
                     lastErr = new Error('HTTP ' + (resp && resp.status));
+                    // 分钟级限流，立刻重试只会继续占用额度。
+                    if (resp && resp.status === 429) break;
                     var code = data && data.code;
                     if (code === 'dependency_quota_exhausted' || code === 'ban_check_unavailable') {
                         var retryAfter = Number(resp.headers.get('Retry-After') || 0);
@@ -1021,9 +1042,8 @@
                 clearTimeout(accountPlanRefreshTimer);
                 accountPlanRefreshTimer = setTimeout(function () {
                     updateAccountPlanText(latestTierSubscription || readTierCache() || null);
-                    if (getCancriAccessToken()) {
-                        applyTierUI().catch(function () {});
-                    }
+                    // main.js 每次请求都会重写账户名并触发这里，档位已知时不能再回源。
+                    if (!latestTierSubscription && getCancriAccessToken()) refreshTier();
                 }, 80);
             }).observe(strip, { childList: true, subtree: true, characterData: true });
         }
@@ -1088,21 +1108,23 @@
                     document.body.classList.add('is-account-tier-loading');
                 }
                 if (tierAuthWaitTimer) { clearTimeout(tierAuthWaitTimer); tierAuthWaitTimer = 0; }
-                applyTierUI().catch(function () {});
+                refreshTier();
             } else {
                 clearTierCache();
                 latestTierSubscription = null;
                 applyTierState({ tier: 'free', days_remaining: 0, expires_at: null }, false);
             }
         });
-        function retryIfLoading() {
-            if (document.body.classList.contains('is-tier-loading') && getCancriAccessToken()) {
-                applyTierUI().catch(function () {});
-            }
+        function refreshOnReturn() {
+            if (!document.hidden && getCancriAccessToken()) refreshTier();
         }
-        window.addEventListener('focus', retryIfLoading);
-        document.addEventListener('visibilitychange', function () {
-            if (!document.hidden) retryIfLoading();
+        window.addEventListener('focus', refreshOnReturn);
+        document.addEventListener('visibilitychange', refreshOnReturn);
+        // 其它标签拉到新档位后直接复用，不再各自请求。
+        window.addEventListener('storage', function (e) {
+            if (e.key !== TIER_CACHE_KEY || !e.newValue) return;
+            var shared = readTierCache();
+            if (shared) applyTierState(shared, true);
         });
     }
 

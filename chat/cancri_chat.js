@@ -6967,9 +6967,14 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 	var authInitialized = false;
 	var authSessionEpoch = 0;
 	var authUserId = "";
+	var authReadyUserId = "";
+	var USER_MEMORY_REFRESH_MS = 300 * 1e3;
+	var userMemoriesLoadedAt = 0;
 	function clearAccountSessionState() {
 		authSessionEpoch += 1;
 		authUserId = "";
+		authReadyUserId = "";
+		userMemoriesLoadedAt = 0;
 		resetAccountModel();
 		authSessionPromise = null;
 		authSessionInflight = null;
@@ -7422,14 +7427,17 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 				updateAccountInfo(session.user);
 				hideAuthOverlay();
 				authInitialized = true;
+				if (authReadyUserId === String(session.user.id || "")) {
+					if (event === "SIGNED_IN" && !document.hidden && Date.now() - userMemoriesLoadedAt >= USER_MEMORY_REFRESH_MS) fetchUserMemories();
+					return;
+				}
+				authReadyUserId = String(session.user.id || "");
 				try {
 					window.dispatchEvent(new CustomEvent("cancri:auth-changed", { detail: { signedIn: true } }));
 				} catch (_) {}
-				if (event === "SIGNED_IN") {
-					maybeShowExpirySoonBanner();
-					fetchUserMemories();
-					if (!hasSharedConversationHash()) renderChatHistoryList();
-				}
+				maybeShowExpirySoonBanner();
+				fetchUserMemories();
+				if (!hasSharedConversationHash()) renderChatHistoryList();
 			} else if (event === "SIGNED_OUT") {
 				clearAccountSessionState();
 				postCrossTabMessage("signed-out");
@@ -8936,6 +8944,7 @@ ${[...ACCS, ...ACTION_STATES].map((a) => `.cc.a-${a} .acc-${a}{display:inline}`)
 			}
 			const json = await response.json();
 			if (epoch !== authSessionEpoch) return;
+			userMemoriesLoadedAt = Date.now();
 			applyMemorySettingsPayload(json);
 			if (Array.isArray(json.memories)) state.userMemories = json.memories.filter((m) => m && typeof m.content === "string" && m.content.trim()).map((m) => ({
 				id: typeof m.id === "string" ? m.id : "",

@@ -5672,10 +5672,17 @@ function lastUserMessageText(messages) {
   let authInitialized = false;
   let authSessionEpoch = 0;
   let authUserId = "";
+  // 已经为哪个账号做过「登录就绪」的整套拉取；登出 / 换号时清空。
+  let authReadyUserId = "";
+  // 记忆最近一次成功加载的时刻；失败不更新，下次回到页面会重试。
+  const USER_MEMORY_REFRESH_MS = 5 * 60 * 1000;
+  let userMemoriesLoadedAt = 0;
 
   function clearAccountSessionState() {
     authSessionEpoch += 1;
     authUserId = "";
+    authReadyUserId = "";
+    userMemoriesLoadedAt = 0;
     resetAccountModel();
     authSessionPromise = null;
     authSessionInflight = null;
@@ -6294,18 +6301,31 @@ function lastUserMessageText(messages) {
         updateAccountInfo(session.user);
         hideAuthOverlay();
         authInitialized = true;
+        // 2026-12-28：Supabase SDK 每次切回标签页都会重发 SIGNED_IN，并广播给所有同源标签；
+        // TOKEN_REFRESHED 同样会广播。每次都整套重拉会让 N 个标签同时发请求，
+        // 打满账号每分钟 60 次的网关预检限额。同一账号只在首次就绪时拉一次；
+        // 之后历史由 syncRemoteOnReturn、档位由 claude_ui.js 在回到页面时按新鲜度更新。
+        if (authReadyUserId === String(session.user.id || "")) {
+          if (
+            event === "SIGNED_IN" &&
+            !document.hidden &&
+            Date.now() - userMemoriesLoadedAt >= USER_MEMORY_REFRESH_MS
+          ) {
+            void fetchUserMemories();
+          }
+          return;
+        }
+        authReadyUserId = String(session.user.id || "");
         // 通知 claude_ui.js：登录就绪，去拉真实订阅档位（修首屏 token 未就绪时误判免费计划）。
         try { window.dispatchEvent(new CustomEvent("cancri:auth-changed", { detail: { signedIn: true } })); } catch (_) {}
-        if (event === "SIGNED_IN") {
-          void maybeShowExpirySoonBanner();
-          void fetchUserMemories();
-          // 首屏 renderChatHistoryList() 若跑在 session 就绪之前，ensureAuthSession()
-          // 会抛「请先登录后再使用。」，该错误被 loadChatHistoryList 静默吞掉（不弹 toast），
-          // 侧栏就永久停在「暂无聊天记录」——之前只有记忆在这里补拉，历史列表没有，
-          // 于是必须刷新页面才出得来。这里补齐对称的重拉。
-          // 分享链接场景沿用首屏同一判断，避免冲掉「登录后即可同步历史记录」提示。
-          if (!hasSharedConversationHash()) renderChatHistoryList();
-        }
+        void maybeShowExpirySoonBanner();
+        void fetchUserMemories();
+        // 首屏 renderChatHistoryList() 若跑在 session 就绪之前，ensureAuthSession()
+        // 会抛「请先登录后再使用。」，该错误被 loadChatHistoryList 静默吞掉（不弹 toast），
+        // 侧栏就永久停在「暂无聊天记录」——之前只有记忆在这里补拉，历史列表没有，
+        // 于是必须刷新页面才出得来。这里补齐对称的重拉。
+        // 分享链接场景沿用首屏同一判断，避免冲掉「登录后即可同步历史记录」提示。
+        if (!hasSharedConversationHash()) renderChatHistoryList();
       } else if (event === "SIGNED_OUT") {
         clearAccountSessionState();
         // 其它窗口别再拿着已作废的会话继续发请求 —— 立刻让它们也弹登录。
@@ -8288,6 +8308,7 @@ function lastUserMessageText(messages) {
       }
       const json = await response.json();
       if (epoch !== authSessionEpoch) return;
+      userMemoriesLoadedAt = Date.now();
       applyMemorySettingsPayload(json);
       if (Array.isArray(json.memories)) {
         state.userMemories = json.memories
