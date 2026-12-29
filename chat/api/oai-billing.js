@@ -319,6 +319,7 @@
     if (!box) return;
     var can = data.open && !data.claimed && data.amount_micro > 0;
     box.hidden = !data.claimed && !data.open;
+    hideSpentGift();
     btn.hidden = !can;
     btn.disabled = false;
     $("billing-gift-amount").textContent = fmtGift(data.amount_micro);
@@ -340,6 +341,56 @@
       renderWallet(orders);
       renderBills(orders);
     } catch (e) { /* 余额下次刷新再更新 */ }
+  }
+
+  // ── GPT team 分组赠金（2026-12-29）──
+  // 赠金单独记账，不在余额里；amount / left / 过期时间都以后端为准。
+  var teamGift = null;
+
+  // 节日赠金已用完或已过期时，把位置让给 team 赠金
+  function hideSpentGift() {
+    if (teamGift && !$("team-gift").hidden && gift && gift.claimed && !(gift.left_micro > 0)) $("billing-gift").hidden = true;
+  }
+
+  function fmtMinute(s) {
+    var d = new Date(s);
+    return (d.getMonth() + 1) + " 月 " + d.getDate() + " 日 " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+
+  function renderTeamGift(data) {
+    teamGift = data;
+    var box = $("team-gift"), btn = $("team-gift-claim"), note = $("team-gift-note");
+    if (!box) return;
+    var can = data.open && !data.claimed && data.amount_micro > 0;
+    box.hidden = !data.claimed && !data.open;
+    btn.hidden = !can;
+    btn.disabled = false;
+    $("team-gift-amount").textContent = fmtGift(data.claimed && !data.expired ? data.left_micro : data.amount_micro);
+    if (can) note.textContent = "近 3 天 team 分组消耗返 30%，" + fmtMinute(data.ends_at) + " 截止，只能领一次";
+    else if (!data.claimed) note.textContent = "近 3 天没有可返还的 team 分组消耗";
+    else if (data.expired) note.textContent = data.left_micro > 0 ? "已过期，未用完 " + fmtGift(data.left_micro) : "已用完";
+    else note.textContent = data.left_micro > 0 ? "剩余可用，共领取 " + fmtGift(data.amount_micro) + "，" + fmtMinute(data.expires_at) + " 过期" : "已领取 " + fmtGift(data.amount_micro) + "，已用完";
+    hideSpentGift();
+    if (lastOrders) renderBills(lastOrders);
+  }
+
+  async function loadTeamGift() {
+    try { renderTeamGift(await callGateway("gift_team_status", {})); } catch (e) { /* 活动没开或查不到：不显示 */ }
+  }
+
+  function bindTeamGift() {
+    var btn = $("team-gift-claim");
+    if (!btn) return;
+    btn.addEventListener("click", async function () {
+      btn.disabled = true;
+      $("team-gift-note").textContent = "正在领取…";
+      try {
+        renderTeamGift(await callGateway("gift_team_claim", {}));
+      } catch (e) {
+        btn.disabled = false;
+        $("team-gift-note").textContent = (e && e.body && e.body.message) || "没有领取成功，请重试，不会重复发放";
+      }
+    });
   }
 
   function bindGift() {
@@ -462,6 +513,12 @@
         amountHtml: "-" + fmtGift(gift.expired_micro), status: "deducted", statusLabel: "已清除", note: "未在有效期内用完",
       });
     }
+
+    if (teamGift && teamGift.claimed) items.push({
+      at: teamGift.claimed_at, date: fmtDate(teamGift.claimed_at), kind: "赠金", spec: "team 分组赠金",
+      amountHtml: fmtGift(teamGift.amount_micro), status: "activated", statusLabel: "已到账",
+      note: "仅用于 team 分组，" + fmtMinute(teamGift.expires_at) + " 过期",
+    });
 
     if (!items.length) {
       if (metaEl) metaEl.textContent = "暂无账单记录。";
@@ -618,6 +675,7 @@
     initTabs();
     bindRedeem();
     bindGift();
+    bindTeamGift();
     // 2026-08-18 晚：原先这里还有 bindResetButton()。删函数时留下调用 = 运行时
     // `bindResetButton is not defined` 直接中断整个 init()，整页数据都不加载 ——
     // 而 `node --check` 只验语法、抓不到未定义引用（实测差点漏掉）。
@@ -629,6 +687,7 @@
       updateUserChip(session.user);
       applyPageLocale();
       loadGift();
+      loadTeamGift();
       var results = await Promise.allSettled([
         callGateway("plan_v4_status", {}),
         callGateway("list_my_orders", {}),

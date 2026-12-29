@@ -172,9 +172,16 @@
 .bp-stat-spent:has(+.bp-stat-gift:not([hidden])){padding-right:56px}
 .bp-stat-gift{padding-left:56px;border-left:1px solid var(--color-border-primary-surface,rgba(128,128,128,.25))}
 .bp-gift-row{display:flex;align-items:center;gap:14px}
-#billing-gift-claim[hidden]{display:none}
-#billing-gift-note{margin-top:6px;font-size:13px;color:var(--color-text-secondary)}
-@media (max-width:640px){.bp-stats>div:first-child{padding-right:0;width:100%}.bp-stat-spent,.bp-stat-gift{border-left:0;padding-left:0}.bp-stat-gift{width:100%}}
+#billing-gift-claim[hidden],#team-gift-claim[hidden]{display:none}
+#billing-gift-note,#team-gift-note{margin-top:6px;font-size:13px;color:var(--color-text-secondary)}
+.bp-stat-gift:not([hidden])+.bp-stat-gift{flex-basis:100%;padding-left:0;border-left:0}
+#team-gift{flex:1 1 0;min-width:300px}
+.bp-tip{position:relative;display:inline-flex}
+.bp-tip button{width:16px;height:16px;padding:0;border:1px solid currentColor;border-radius:50%;background:none;color:var(--color-text-secondary);font-size:11px;line-height:14px;text-align:center;cursor:help}
+.bp-tip [role=tooltip]{position:absolute;z-index:20;top:calc(100% + 8px);left:-12px;width:max-content;max-width:min(300px,80vw);padding:10px 12px;border:1px solid rgba(255,255,255,.18);border-radius:8px;background:#303030;color:#fff;font-size:13px;font-weight:400;line-height:1.7;box-shadow:0 4px 16px rgba(0,0,0,.2);visibility:hidden;opacity:0;transition:opacity .15s}
+.bp-tip [role=tooltip]::before{content:"";position:absolute;left:0;right:0;top:-8px;height:8px}
+.bp-tip:hover [role=tooltip],.bp-tip:focus-within [role=tooltip]{visibility:visible;opacity:1}
+@media (max-width:640px){.bp-stats>div:first-child{padding-right:0;width:100%}.bp-stat-spent,.bp-stat-gift{border-left:0;padding-left:0}.bp-stat-gift{width:100%}#team-gift{flex:0 0 100%;min-width:0}.bp-tip [role=tooltip]{left:-60px}}
 #convert-card{border:1px solid var(--color-border,#e5e5e2);border-radius:12px;padding:16px 18px;background:var(--color-background-primary-soft,rgba(128,128,128,.06));color:var(--color-text)}
 #convert-card .convert-title{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
 #convert-card .convert-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--red-a50,#ffd9d9);color:var(--red-600,#ba2623)}
@@ -247,6 +254,12 @@ html.dark .redeem-promo__title,[data-theme="dark"] .redeem-promo__title{color:#f
 <div class="bp-stat-spent">
 <span class="zxtJj inline-flex items-center gap-1"><span class="_8xsgM">总消耗额</span></span>
 <div class="guPvt" id="billing-spent">¥ --</div>
+</div>
+<div class="bp-stat-gift" id="team-gift" hidden>
+<span class="zxtJj inline-flex items-center gap-1"><span class="_8xsgM">赠金</span><span class="bp-tip"><button type="button" aria-label="赠金说明" aria-describedby="team-gift-tip">?</button><span role="tooltip" id="team-gift-tip">赠金是API额度的一部分 但仅可用于 team 分组<br>下一次team分组请求 优先使用赠金<br>赠金将于7天后过期</span></span></span>
+<div class="bp-gift-row"><div class="guPvt" id="team-gift-amount"></div>
+<button type="button" id="team-gift-claim" class="lkCln" data-color="primary" data-variant="solid" data-size="md" hidden><span class="NBPKZ">领取</span></button></div>
+<div id="team-gift-note" role="status"></div>
 </div>
 <div class="bp-stat-gift" id="billing-gift" hidden>
 <span class="zxtJj inline-flex items-center gap-1"><span class="_8xsgM">节日赠金</span></span>
@@ -327,6 +340,6 @@ html.dark .redeem-promo__title,[data-theme="dark"] .redeem-promo__title{color:#f
 <script src="/chat/api/oai-community.js?v=20261030-mount" defer></script>
 <script src="/api/assets/holiday/christmas-snow.js?v=20261224" defer></script>
 <script src="/api/assets/holiday/holiday-gift.js?v=20261224" defer></script>
-<script src="/chat/api/oai-billing.js?v=20261222-gift"></script>
+<script src="/chat/api/oai-billing.js?v=20261229-team-gift"></script>
 
 </body></html>
