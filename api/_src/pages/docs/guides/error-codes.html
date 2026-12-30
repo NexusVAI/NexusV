@@ -26,7 +26,7 @@ description: 错误响应使用标准 HTTP 状态码，error.code 给出具体�
 
 <h2 id="error-codes">错误码列表</h2>
 
-<h3 id="request-errors">请求错误（400、404、413）</h3>
+<h3 id="request-errors">请求错误（400、404、413、422、451）</h3>
 <table>
 <thead><tr><th>HTTP</th><th><code>error.code</code></th><th>说明</th></tr></thead>
 <tbody>
@@ -40,6 +40,9 @@ description: 错误响应使用标准 HTTP 状态码，error.code 给出具体�
 <tr><td>404</td><td><code>model_not_found</code></td><td><code>model</code> 不在可用列表中。用 <code>GET /v1/models</code> 核对模型 ID，大小写与连字符必须完全一致。</td></tr>
 <tr><td>404</td><td>无（<code>null</code>）</td><td>端点不存在，例如 <code>/v1/embeddings</code>。</td></tr>
 <tr><td>413</td><td><code>payload_too_large</code></td><td>完整 JSON 请求体按 UTF-8 编码后超过 64 MiB（67108864 字节）。请缩短历史、精简工具输出或移除不必要的内联图片和音频后再发。</td></tr>
+<tr><td>422</td><td><code>content_review_blocked</code></td><td>Claude 新对话的首条消息未通过 NexusVAI 预审，请求未转发，不扣费。不要原样重试。是否计次取决于模型和账号资格，见<a href="/api/docs/guides/content-safety/#account-actions">累计拦截的处理</a>。</td></tr>
+<tr><td>422</td><td><code>content_review_text_required</code></td><td>Claude 新对话的首条消息只有图片或文件、没有文字。补充一句文字说明后重新发送，不计次。</td></tr>
+<tr><td>451</td><td><code>content_filter</code></td><td>请求内容触发了模型的安全审查。不要原样重试，重复触发会导致账号受限。见<a href="/api/docs/guides/content-safety/">内容安全与审核机制</a>。</td></tr>
 </tbody>
 </table>
 
@@ -49,6 +52,7 @@ description: 错误响应使用标准 HTTP 状态码，error.code 给出具体�
 <tbody>
 <tr><td>401</td><td><code>invalid_api_key</code></td><td>缺少密钥、格式错误、密钥不存在或已撤销。见<a href="/api/docs/guides/authentication/">认证与 API 密钥</a>。</td></tr>
 <tr><td>403</td><td><code>account_suspended</code></td><td>账户已被限制使用。如有疑问请<a href="/api/contact/">联系我们</a>。</td></tr>
+<tr><td>403</td><td><code>claude_access_suspended</code></td><td>符合计次条件的安全拦截（含预审拦截）累计达到 3 次，Claude 模型停用 24 小时，其他模型不受影响。见<a href="/api/docs/guides/content-safety/#account-actions">累计拦截的处理</a>。</td></tr>
 <tr><td>403</td><td><code>endpoint_disabled</code></td><td>该端点不对 API 开放（如 <code>/v1/images/generations</code>、<code>/v1/videos/generations</code>），仅网页版可用。</td></tr>
 <tr><td>403</td><td><code>model_ide_only</code></td><td>该模型只在 Cancri Code 桌面端可用，不对 API 开放。</td></tr>
 <tr><td>403</td><td><code>model_not_in_whitelist</code></td><td>这把密钥设置了模型白名单，所选模型不在其中。</td></tr>
@@ -90,6 +94,7 @@ description: 错误响应使用标准 HTTP 状态码，error.code 给出具体�
 <tr><td>503</td><td><code>service_unavailable</code></td><td>认证或余额服务暂时不可用，与你的密钥无关。稍后重试。</td></tr>
 <tr><td>503</td><td><code>quota_check_failed</code></td><td>计费服务暂时不可用，本次未扣费。稍后重试。</td></tr>
 <tr><td>503</td><td><code>model_group_unavailable</code></td><td>密钥限定了模型分组，但暂时无法读取分组信息。稍后重试。</td></tr>
+<tr><td>503</td><td><code>content_review_unavailable</code></td><td>Claude 首条消息预审服务暂时不可用或超时，请求未转发，不扣费、不计次。稍后重试。</td></tr>
 <tr><td>503</td><td><code>hyperdrive_quota_exhausted</code></td><td>服务暂时降级。按 <code>Retry-After</code> 等待后重试。</td></tr>
 <tr><td>504</td><td><code>upstream_error</code></td><td>模型在 180 秒内没有开始响应。非流式请求需要在这段时间内生成完毕，输出较长时改用流式输出，或调低 <code>max_tokens</code> 后重试。</td></tr>
 </tbody>
@@ -129,8 +134,8 @@ data: [DONE]</pre>
 <h2 id="retries">重试</h2>
 <ul>
 <li>响应带 <code>Retry-After</code> 时，按其取值（秒）等待后重试。</li>
-<li>没有 <code>Retry-After</code> 的 429 与 5xx，使用指数退避，并加入随机抖动。</li>
-<li>不要重试不可重试的错误：<code>402 insufficient_balance</code>、<code>429 request_too_large</code>、<code>429 free_plan_exhausted</code>、<code>429 key_token_quota_exhausted</code>、<code>429 key_request_quota_exhausted</code>。它们的响应都带 <code>x-should-retry: false</code>，官方 OpenAI 与 Anthropic SDK 读到这个响应头就不会自动重试。</li>
+<li>对允许重试且没有 <code>Retry-After</code> 的 429 与 5xx，使用指数退避，并加入随机抖动。<code>503 content_review_unavailable</code> 会明确要求 SDK 不自动重试；由应用稍后再试。</li>
+<li>不要重试不可重试的错误：<code>402 insufficient_balance</code>、<code>429 request_too_large</code>、<code>429 free_plan_exhausted</code>、<code>429 key_token_quota_exhausted</code>、<code>429 key_request_quota_exhausted</code>、<code>422 content_review_blocked</code>、<code>422 content_review_text_required</code>。它们的响应都带 <code>x-should-retry: false</code>，官方 OpenAI 与 Anthropic SDK 读到这个响应头就不会自动重试。</li>
 <li>其他 4xx 说明请求本身有问题，修正后再发。</li>
 </ul>
 

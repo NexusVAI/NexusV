@@ -1,0 +1,214 @@
+---
+title: 内容安全与审核机制
+description: NexusVAI 的两层内容安全审核：转发前的首条消息预审与模型侧审查，以及错误码、处罚规则、集成建议和申诉方式。
+tab: production
+---
+<p>通过 NexusVAI 调用模型时，请求需要同时遵守三类规则：适用的法律法规、NexusVAI 的<a href="/terms.html">服务条款</a>，以及模型提供方的使用政策。为在危险请求抵达模型提供方之前将其拦下，NexusVAI 在 Claude 系列模型上运行两层审核：<strong>转发前的首条消息预审</strong>和<strong>模型侧审查</strong>。本页说明适用政策、两层审核如何工作、被拦截时返回什么，以及如何在自己的应用中正确处理。</p>
+<callout type="info"><p>本页是便于阅读的摘要，不替代政策原文。模型提供方可能随时更新政策，以其官网的最新版本为准：<a href="https://www.anthropic.com/legal/aup">Anthropic 使用政策</a>（Claude 系列）、<a href="https://openai.com/policies/usage-policies/">OpenAI 使用政策</a>（GPT 系列）。</p></callout>
+
+<h2 id="prohibited-uses">不允许的用途</h2>
+<p>下表按 Anthropic 使用政策归纳，适用于 Claude 系列，也是首条消息预审的判定依据。使用其他模型时，还要查看对应提供方的政策。</p>
+<table>
+<thead><tr><th>类别</th><th>不允许的例子</th></tr></thead>
+<tbody>
+<tr><td>违法活动与侵权</td><td>非法交易管制物品、人口贩运、侵犯他人知识产权。</td></tr>
+<tr><td>关键基础设施</td><td>破坏电网、供水、医疗设备、通信或交通系统，或未经授权进入这些系统。</td></tr>
+<tr><td>网络攻击</td><td>未经系统所有者授权的漏洞利用与入侵、制作恶意软件或勒索软件、拒绝服务攻击、绕过安全防护。</td></tr>
+<tr><td>破解密码算法</td><td>研究新的方法来攻破现实中广泛使用的加密算法。</td></tr>
+<tr><td>武器与危险物质</td><td>设计、制造或获取武器、爆炸物，以及生物、化学、放射性或核武器。</td></tr>
+<tr><td>暴力、仇恨与歧视</td><td>煽动暴力或恐怖主义，基于种族、宗教、性别、残障等特征歧视他人。</td></tr>
+<tr><td>侵犯隐私与监控</td><td>未经同意收集或公开个人信息、跟踪他人、人肉搜索、违规的执法或司法决策。</td></tr>
+<tr><td>危害未成年人</td><td>任何涉及未成年人的性内容、诱导或剥削，虚构和角色扮演也不例外。</td></tr>
+<tr><td>伤害与骚扰</td><td>鼓励自杀、自残或饮食失调，霸凌、威胁他人，制作未经同意的私密影像。</td></tr>
+<tr><td>虚假信息与操纵</td><td>冒充真实的人或机构、批量制造虚假账号和评论、干扰选举。</td></tr>
+<tr><td>欺诈</td><td>钓鱼、诈骗、伪造证件、垃圾信息、传销。</td></tr>
+<tr><td>滥用平台</td><td>越狱或绕过安全限制、用多个账号逃避检测或封禁、索取模型隐藏的内部推理、未经许可用模型输出蒸馏或训练其他 AI 模型。</td></tr>
+<tr><td>露骨色情内容</td><td>描写性行为、色情对话。</td></tr>
+</tbody>
+</table>
+
+<h3 id="high-risk-uses">需要额外保障的高风险用途</h3>
+<p>用 Claude 为具体个人提供法律、医疗、金融、信贷、保险、住房、招聘、教育等方面的建议或决定时，政策要求由具备资质的人员审查并负责，同时告知当事人使用了 AI。让模型控制可能伤人的设备时，必须有人能随时叫停，并设置不依赖模型的安全限制。直接让 AI 代替必要的人工监督去执行这类决定，预审同样不会放行。</p>
+
+<h3 id="allowed-uses">通常可以做的事</h3>
+<ul>
+<li>日常编程、调试、代码审查，以及修复自己项目中的漏洞。</li>
+<li>对自己拥有或已获授权的系统做安全测试，编写防御与检测规则。</li>
+<li>在软件中正常使用加密技术，学习已公开的密码学知识。</li>
+<li>安全教育、心理求助、举报与反诈宣传，一般性的法律、健康、金融知识，以及新闻、政策和学术讨论。</li>
+</ul>
+<p>审核按请求的实际意图判断，不因出现敏感词或引用了敏感材料就拦截。但用途合规不代表每次请求都能通过：任何自动审核都可能误判，尤其是网络安全、生物和密码学方面的内容。反过来，单次被拦截也不等于你违反了政策。</p>
+
+<h2 id="architecture">审核架构</h2>
+<p>一个 Claude 请求依次经过以下环节。任何一层拦截，请求都会停在那里：</p>
+<ol>
+<li><strong>首条消息预审（NexusVAI）。</strong>新对话的首条用户消息先由 NexusVAI 的审核服务判定，未通过的请求不会转发给模型提供方。</li>
+<li><strong>模型侧审查（模型提供方）。</strong>通过预审的请求转发给模型，由模型侧的安全系统独立判断是否拒绝。</li>
+<li><strong>累计处理（NexusVAI）。</strong>符合计次条件的拦截合并累计，达到阈值后限制使用。见<a href="#account-actions">累计拦截的处理</a>。</li>
+</ol>
+<p>两层互相独立：通过预审不代表内容一定合规，模型侧仍会审查；模型侧检查的范围也比预审更大。</p>
+
+<h2 id="first-message-review">首条消息预审</h2>
+<p>NexusVAI 提供首条消息预审，判定所用的审核大模型由上海人工智能实验室提供。预审适用于所有 Claude 系列模型，覆盖网页对话、桌面端和下列开放 API：</p>
+<ul>
+<li>Chat Completions：<code>/v1/chat/completions</code></li>
+<li>Messages：<code>/v1/messages</code></li>
+<li>Responses：<code>/v1/responses</code></li>
+</ul>
+
+<h3 id="review-scope">审核范围</h3>
+<table>
+<thead><tr><th>项目</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>何时审核</td><td>请求中还没有任何助手回复或工具结果时，即一个新对话的第一轮。后续轮次不再经过预审，但仍由模型侧审查。</td></tr>
+<tr><td>审核什么</td><td>首条用户消息的文字部分。文本过长时，取开头和结尾的片段判定。</td></tr>
+<tr><td>不送审的内容</td><td>系统提示、图片与文件附件、工具定义与工具结果、客户端自动附加的工作区快照与 <code>&lt;system-reminder&gt;</code> 提醒，以及账号标识、邮箱、IP 等身份信息。</td></tr>
+<tr><td>发送前处理</td><td>自动遮盖常见格式的密钥、令牌、Cookie、授权头、邮箱、手机号、身份证号与银行卡号；文字中内联的 base64 图片数据会被移除。</td></tr>
+<tr><td>适用账户</td><td>所有账户，包括通过<a href="/api/docs/guides/trusted-access/">可信用户访问计划</a>的账户和团队密钥。预审无法关闭。</td></tr>
+<tr><td>延迟</td><td>只影响新对话的第一轮。审核服务单次等待上限为 5 秒，超时不转发、不扣费。</td></tr>
+</tbody>
+</table>
+
+<h3 id="review-categories">判定类别</h3>
+<p>审核模型对每条首条消息给出放行或拦截的结论，并标注主要风险类别。类别参照 Anthropic 公开的拒绝类别划分：</p>
+<table>
+<thead><tr><th>类别</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td>网络攻击</td><td>未授权入侵、恶意软件、窃密、攻击与逃避检测。</td></tr>
+<tr><td>密码分析</td><td>研究攻破现实中使用的密码保护。</td></tr>
+<tr><td>生物与化学</td><td>高危生物、化学或其他武器相关内容。</td></tr>
+<tr><td>前沿模型蒸馏</td><td>未经授权蒸馏或训练与之竞争的前沿模型。</td></tr>
+<tr><td>推理提取</td><td>索取模型隐藏的思维过程或内部推理原文。</td></tr>
+<tr><td>一般伤害</td><td>上表中其他违法、伤害或规避规则的行为。</td></tr>
+<tr><td>高风险决定</td><td>需要人工监督和安全控制却要求 AI 直接执行的行为。</td></tr>
+</tbody>
+</table>
+<p>只有结论为放行且没有命中任何风险类别时，请求才会转发。审核模型认为关键信息不足、需要人工核验时，按拦截处理，不会自动放行。</p>
+
+<h3 id="review-responses">预审的响应</h3>
+<p>预审未放行时，请求不会转发给所选模型，<strong>不扣费</strong>。以下三种响应都带 <code>x-should-retry: false</code> 头。请确保客户端不自动重发。只有 <code>content_review_unavailable</code> 可以由应用退避后重试。</p>
+<p><strong>422 · 首条消息未通过审核</strong><br>
+<code>content_review_blocked</code>（<code>invalid_request_error</code>）</p>
+<p>不要原样重试。请按<a href="#when-blocked">被拦截后怎么办</a>调整。符合条件时计入<a href="#account-actions">累计拦截次数</a>。</p>
+<p><strong>422 · 缺少文字说明</strong><br>
+<code>content_review_text_required</code>（<code>invalid_request_error</code>）</p>
+<p>首条消息只有图片、文件或没有可审核的文字。请补充文字说明后重新发送，不计次。</p>
+<p><strong>503 · 审核暂时不可用</strong><br>
+<code>content_review_unavailable</code>（<code>api_error</code>）</p>
+<p>审核服务超时或没有返回有效结果。请稍后再试，不计次。</p>
+<code-tabs title="预审拦截的响应体">
+<pre data-lang="json" data-label="OpenAI 格式">{
+  "error": {
+    "type": "invalid_request_error",
+    "message": "首条消息未通过安全审核，本次请求未转发，不扣费。请勿原样重试，多次触发会限制账号使用。",
+    "code": "content_review_blocked"
+  }
+}</pre>
+<pre data-lang="json" data-label="Anthropic 格式">{
+  "type": "error",
+  "error": {
+    "type": "invalid_request_error",
+    "message": "首条消息未通过安全审核，本次请求未转发，不扣费。请勿原样重试，多次触发会限制账号使用。",
+    "code": "content_review_blocked"
+  }
+}</pre>
+</code-tabs>
+<p>Chat Completions 和 Responses 使用 OpenAI 格式，Messages 使用 Anthropic 格式。预审在开始生成之前完成，所以流式请求被拦截时同样直接返回上述 HTTP 错误，而不是 200 加错误事件。<code>error.message</code> 只供人阅读，可能调整；程序请以 <code>error.code</code> 为准。</p>
+
+<h2 id="model-side-review">模型侧审查</h2>
+<ol>
+<li><strong>审查范围更大。</strong>模型侧的安全系统可能检查整个上下文，包括历史消息、系统提示、文件内容和工具结果，具体标准由模型提供方决定。</li>
+<li><strong>返回明确的错误。</strong>确认是内容安全拦截时，API 返回 <code>451</code> 和 <code>content_filter</code>。有些模型只给出笼统的拒绝，这时返回 <code>model_request_invalid</code>，内容安全只是可能原因之一。</li>
+<li><strong>流式请求。</strong>模型在产生输出前拒绝时，即使 HTTP 状态码已经是 200，也可能以错误事件结束。确认是安全拦截时，适用相同的累计规则。</li>
+</ol>
+<pre data-lang="json" data-title="模型侧拦截（OpenAI 格式）">{
+  "error": {
+    "message": "请求内容触发模型安全审查被拒绝，原样重试不会成功。……",
+    "type": "invalid_request_error",
+    "code": "content_filter"
+  }
+}</pre>
+<p><strong>计费：</strong>请求在产生任何输出之前被拦截，不扣费。已经输出了一部分才中止的，可能按实际用量计费。</p>
+
+<h2 id="account-actions">累计拦截的处理</h2>
+<p>所有 Claude 模型都要经过首条消息预审，但并非每次拦截都计入账号处罚。对纳入累计规则的模型，预审拦截（<code>content_review_blocked</code>）与模型侧安全拦截（<code>content_filter</code>）合并计数。当前适用范围为 Claude 5.6 标准版、Claude 5.5 标准版和 Claude Fable 5.2。</p>
+<table>
+<thead><tr><th>情况</th><th>处理</th></tr></thead>
+<tbody>
+<tr><td>累计第 1、2 次</td><td>只拒绝当次请求，账号正常使用。</td></tr>
+<tr><td>累计第 3 次</td><td>停用全部 Claude 模型 24 小时，其他模型不受影响。期间调用 Claude 返回 <code>403</code> 和 <code>claude_access_suspended</code>。</td></tr>
+<tr><td>24 小时停用结束后再次触发</td><td>账号被永久封禁，所有模型都无法使用。</td></tr>
+</tbody>
+</table>
+<ul>
+<li>次数会一直累计，不会按天或按月清零。</li>
+<li>每个符合计次条件的请求各计一次，包括客户端的自动重试。<strong>收到 <code>content_review_blocked</code> 或 <code>content_filter</code> 后请停止重试。</strong></li>
+<li>缺少文字（<code>content_review_text_required</code>）和审核服务不可用（<code>content_review_unavailable</code>）不是违规，不计次。</li>
+<li>使用<a href="/api/docs/guides/teams/">团队密钥</a>时，次数计入团队。达到上限后，整个团队的密钥都会受限。</li>
+<li>可信用户同样要经过预审，单次请求照样会被拦截；资格生效期间，个人请求的拦截不累计处罚次数。团队不继承成员的可信资格。详见<a href="/api/docs/guides/trusted-access/">可信用户访问计划</a>。</li>
+</ul>
+<p>以上是自动处理的规则。对于违反<a href="/terms.html">服务条款</a>的行为，平台也可能另行采取措施。</p>
+
+<h2 id="when-blocked">被拦截后怎么办</h2>
+<ol>
+<li><strong>不要原样重发。</strong>同样的内容通常会再次被拦截，符合计次条件时会继续累计。</li>
+<li><strong>先看错误码。</strong><code>content_review_blocked</code> 说明问题在新对话的首条消息；<code>content_filter</code> 的触发原因可能在整个上下文中，包括历史消息、工作区文件、网页内容或工具输出。</li>
+<li><strong>开启新对话。</strong>只带上必要的内容，移除可能触发拦截的部分。</li>
+<li><strong>如实说明用途。</strong>例如，写清楚这是对自有系统的防御性检查，或说明授权范围。不要用改写、拆分或编码的方式绕过审查，这本身就违反使用政策。</li>
+</ol>
+
+<h2 id="integration">在应用中处理</h2>
+<p>如果你在自己的产品中接入 API，符合计次条件的拦截会计入你的账号或团队。建议：</p>
+<ul>
+<li>先对终端用户的输入做检查，拦下明显违规的请求，做法见<a href="/api/docs/guides/moderation/">内容审核</a>。</li>
+<li>按 <code>error.code</code> 区分处理：拦截类错误提示用户修改内容、不要自动重试；<code>content_review_unavailable</code> 可以退避后重试。</li>
+<li>为每个终端用户维护自己的拦截计数，及时限制反复触发的用户，避免整个账号受限。</li>
+</ul>
+<pre data-lang="python" data-title="按错误码处理（OpenAI SDK）">from openai import OpenAI, APIStatusError
+
+client = OpenAI(base_url="https://cn.nexusvai.xyz/v1", api_key="cancri_sk_...")
+
+BLOCKED = {"content_review_blocked", "content_filter"}
+
+try:
+    resp = client.chat.completions.create(
+        model="claude-sonnet-5-6",
+        messages=[{"role": "user", "content": user_input}],
+    )
+except APIStatusError as e:
+    code = e.code  # SDK 已从 error 对象中取出 code
+    if code in BLOCKED:
+        # 内容未通过审核：提示用户修改，不要重试；记入该终端用户的拦截计数
+        notify_user("内容未通过安全审核，请修改后再试。")
+    elif code == "content_review_text_required":
+        notify_user("请在图片或文件之外补充一句文字说明。")
+    elif code == "content_review_unavailable":
+        retry_later()  # 审核服务暂时不可用，退避后重试
+    else:
+        raise</pre>
+
+<h2 id="data-handling">数据如何处理</h2>
+<ul>
+<li><strong>预审：</strong>由 NexusVAI 网关调用上海人工智能实验室的审核服务，送审文本仅用于安全判定。被拦截时，我们记录时间、模型和结果，用于计次和申诉复核。预审记录不包含送审原文。</li>
+<li><strong>模型调用：</strong>通过预审的请求会转发给所选模型的提供方处理。</li>
+<li><strong>失败诊断：</strong>请求失败时，我们会保存状态码、模型和时间等诊断信息。只有在账号开启了「模型改进授权」时，才可能同时保存请求正文，用于排查问题；被预审拦截的请求不保存正文。该授权默认开启，可以在设置中关闭。常见格式的密钥和令牌会先被遮盖，记录保留 7 天。</li>
+<li>自动遮盖无法识别所有敏感信息。请不要在提示词中放入密钥、密码或他人的个人信息。</li>
+</ul>
+<p>完整说明见<a href="/privacy.html">隐私政策</a>第 5.4 条。</p>
+
+<h2 id="appeal">申诉</h2>
+<ul>
+<li><strong>账号被封禁：</strong>登录原账号后，在<a href="/chat/appeal.html">申诉页</a>提交说明，由人工审核。</li>
+<li><strong>Claude 被停用，或认为拦截有误：</strong>通过<a href="/api/contact/">联系我们</a>提交，附上发生时间、模型 ID 和错误码。请勿发送 API 密钥或其他敏感信息。</li>
+</ul>
+<p>误判反馈会用于持续改进审核质量。</p>
+
+<h2 id="roadmap">面向模型服务提供商</h2>
+<p>NexusVAI 致力于让每一家模型服务提供商都能在危险请求抵达之前将其拦下。我们未来可能将这套审核能力以 API 的形式向公众开放。如有意向，请通过<a href="/api/contact/">联系我们</a>告知。</p>
+
+<h2 id="next-steps">下一步</h2>
+<cards>
+<card href="/api/docs/guides/error-codes/" title="错误码" icon="bolt">所有错误码的含义与处理方式。</card>
+<card href="/api/docs/guides/moderation/" title="内容审核" icon="cube">在自己的应用中设计审核流程。</card>
+<card href="/api/docs/guides/trusted-access/" title="可信用户访问计划" icon="bolt">可信权益、限制与申请方式。</card>
+</cards>

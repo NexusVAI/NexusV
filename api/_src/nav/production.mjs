@@ -17,6 +17,10 @@ export default [
     ],
   },
   {
+    group: "安全与合规",
+    items: [{ title: "内容安全与审核机制", href: "/api/docs/guides/content-safety/" }],
+  },
+  {
     group: "组织",
     items: [{ title: "团队", href: "/api/docs/guides/teams/" }],
   },
