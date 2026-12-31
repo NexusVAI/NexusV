@@ -20,6 +20,11 @@ const standards = cases.slice(1).map(([id, input, output]) => ({
   ...(id === "claude-haiku-5-5" && { longContextRates: { minInputTokens: 100001, input: 0.375, output: 1.875 } }),
 }));
 
+const quick = standards.slice(0, 2).map(({ id }, i) => ({
+  id: id + "-quick", canonicalId: id + "-quick", group: { id, variant: "quick", rank: 10 },
+  inputPricePerM: i ? 0.2 : 0.4, outputPricePerM: i ? 1 : 2, cachedInputFactor: 0.1, cacheWriteFactor: 1.65,
+}));
+
 function offlineCatalog(rows) {
   const window = { sessionStorage: { getItem: () => JSON.stringify({ t: Date.now(), data: { models: rows } }) } };
   models.runInNewContext({ window, document: { addEventListener() {} } });
@@ -40,6 +45,34 @@ test("retired Claude 5.5 lines cannot become cards, search results, or detail al
   assert.deepEqual(Array.from(window.__apiSearchExtra, item => item.x), ids(cat.raw));
   for (const { id } of old) if (!ids(standards).includes(id)) assert.equal(cat.get(id), null);
   for (const { id } of standards) assert.equal(cat.members(id), null);
+});
+
+test("a cached quick row stays searchable under its callable ID and folds onto the standard card", async () => {
+  const retired = ["claude-haiku-5-5-quick", ...quick.flatMap(({ id }) => [id + "-extra", id.toUpperCase()])];
+  const invalid = retired.flatMap(id => [{ id }, { id, canonicalId: quick[0].id }, { id: quick[1].id, canonicalId: id }]);
+  const window = offlineCatalog([...invalid, { ...quick[0], id: "public-alias" }, quick[1], ...standards]);
+  const cat = await window.NexusModels.load();
+  assert.equal(cat.cards.length, 3);
+  assert.equal(cat.raw.length, 5);
+  assert.equal(cat.get("public-alias").id, quick[0].id);
+  for (const id of retired) assert.equal(cat.get(id), null);
+  for (const { id, group } of quick) {
+    assert.equal(cat.card(id).id, group.id);
+    assert.deepEqual(Array.from(cat.members(id), m => [m.id, m.group.variant, m.group.rank]),
+      [[group.id, "标准", 0], [id, "quick", 10]]);
+    assert.equal(window.NexusModels.cheapestMember(cat.card(id)).id, id);
+    assert.equal(window.__apiSearchExtra.find(item => item.x === id).u, `/api/docs/models/detail/?model=${id}`);
+  }
+  assert.deepEqual(Array.from(window.__apiSearchExtra, item => item.x), Array.from(cat.raw, m => m.id));
+});
+
+test("descriptions default to the vendor; only text saved for the plaza replaces it", async () => {
+  const { NexusModels: M } = offlineCatalog([]);
+  const base = { id: "kimi-k3", brand: "Moonshot", maxInputTokens: 1000000, multimodal: true };
+  assert.equal(M.description({ id: "x", brand: "Anthropic" }), "Anthropic 模型");
+  assert.equal(M.description({ ...base, publicDescription: "渠道备注" }), "Moonshot 模型");
+  assert.equal(M.description({ ...base, publicDescription: "自定义", plazaDescription: true }), "自定义");
+  assert.equal(M.description({ id: "x" }), "");
 });
 
 async function renderDetail(model) {
@@ -88,6 +121,17 @@ for (const [id, input, output, readPrice, regularWrite, hourWrite] of cases) {
   });
 }
 
+test("quick shows its own price and 0.1× cache read, not the standard 1h tier", async () => {
+  for (const [i, model] of quick.entries()) {
+    const text = await renderDetail(model);
+    const prices = /输入\s+¥([\d.]+)\s+缓存命中\s+¥([\d.]+)\s+输出\s+¥([\d.]+)/.exec(text);
+    assert.deepEqual(prices?.slice(1), i ? ["0.20", "0.02", "1.00"] : ["0.40", "0.04", "2.00"]);
+    assert.match(text, /缓存读取[^。]*?0\.1 倍/);
+    assert.ok(text.includes(`1.65 倍（¥${i ? '0.33' : '0.66'} / 百万 token）`));
+    assert.doesNotMatch(text, /1 小时档|1\.25 倍|2 倍|Effort/i);
+  }
+});
+
 test("a missing input price does not fabricate a zero write price", async () => {
   const text = await renderDetail({ ...standards[0], inputPricePerM: null });
   checkTwoTiers(text);
@@ -105,13 +149,16 @@ test("sibling and ungrouped models do not inherit the 1h tier or change their re
   }
 });
 
-test("pricing and billing distinguish Claude 5.5 tiers and link the three standard models", () => {
+test("pricing and billing distinguish Claude 5.5 standards from quick", () => {
   const billing = read("../pages/docs/guides/billing.html");
   for (const text of [billing, read("../pages/docs/pricing.html")]) {
-    assert.doesNotMatch(text, /claude-(opus|sonnet|haiku)-(5\.5|5-5-)/);
+    const withoutQuick = quick.reduce((s, m) => s.replaceAll(`?model=${m.id}"`, '"'), text);
+    assert.doesNotMatch(withoutQuick, /claude-(opus|sonnet|haiku)-(5\.5|5-5-)/);
+    assert.match(text, /5\.5 quick[^\n]*¥0\.4 \/ ¥2[^\n]*¥0\.2 \/ ¥1[^\n]*0\.1 倍[^\n]*不承诺 1 小时档写入/);
+    assert.match(text, /5\.5 quick[^\n]*1\.65 倍[^\n]*¥0\.66[^\n]*¥0\.33/);
     assert.match(text, /超过 100,000 token 时，整笔.*¥0\.375.*¥1\.875/);
     assert.match(text, /缓存读取[^。；]*?0\.1 倍/);
     checkTwoTiers(text);
   }
-  for (const { id } of standards) assert.ok(billing.includes(`href="/api/docs/models/detail/?model=${id}"`), id);
+  for (const { id } of [...standards, ...quick]) assert.ok(billing.includes(`href="/api/docs/models/detail/?model=${id}"`), id);
 });

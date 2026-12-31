@@ -89,8 +89,6 @@
   ];
   // Paid snapshots that must never render in the free section.
   var FREE_BLOCKLIST = { "deepseek-v4-pro-0813": true, "deepseek-v4-flash-0731": true };
-  // Cards that show no description at all (operator request).
-  var HIDE_CARD_DESC = { "kimi-k3": true, "deepseek-v4-pro-0813": true };
   var HIDE_IDS = {
     "z-image-turbo": 1, "grok-imagine-image-lite": 1, "gpt-image-2-all": 1,
     "tongyi-xiaomi-analysis-pro": 1, "gui-plus": 1, "mistral-medium-3-5": 1,
@@ -357,7 +355,10 @@
         return;
       }
       if (ex.available === false && m.available !== false) assign(ex, m, { id: cid });
-      if (!ex.publicDescription && m.publicDescription) ex.publicDescription = m.publicDescription;
+      if (!ex.plazaDescription && m.plazaDescription) {
+        ex.publicDescription = m.publicDescription;
+        ex.plazaDescription = true;
+      }
       if (!ex.publicDescriptionEn && m.publicDescriptionEn) ex.publicDescriptionEn = m.publicDescriptionEn;
     });
     var rank = {};
@@ -749,24 +750,19 @@
   function englishText(value) {
     return typeof value === "string" && !HAN.test(value) ? value.trim() : "";
   }
+  // Text saved in the ops panel wins; everything else gets "<vendor> 模型". publicDescription without the
+  // plazaDescription flag is an old channel note and is never shown here.
   function description(m) {
+    if (!m) return "";
     var id = modelId(m);
-    if (!m || HIDE_CARD_DESC[id]) return "";
+    var custom = m.plazaDescription === true && typeof m.publicDescription === "string" ? m.publicDescription.trim() : "";
+    if (!en && custom) return custom;
     if (en) {
-      var text = englishText(m.publicDescriptionEn) || englishText(m.public_description_en) || englishText(m.descriptionEn) || englishText(m.description_en) || englishText(m.publicDescription && m.publicDescription.en);
+      var text = englishText(m.publicDescriptionEn) || englishText(m.public_description_en) || englishText(m.descriptionEn) || englishText(m.description_en) || englishText(custom);
       if (text) return text;
     }
     if (id === CANCRI_TITLE.id) return tr("根据第一条用户消息生成对话标题。", "Generates a conversation title from the first user message.");
-    var context = compactTokens(m.maxInputTokens);
-    // The catalog's free-text notes often name a service rather than describe a model.
-    // Use the selected group's specifications, which can differ from the default group's.
-    if (!en && !context) {
-      if (/^claude-(?:opus|sonnet)-5-5$/.test(id) && m.groupInfo) return "选择标准或 quick 分组，查看模型 ID 和价格。";
-      if (/^claude-(?:opus|sonnet|haiku)-5-5$/.test(id)) return "CC Max/Pro混池";
-      if (m.publicDescription) return m.publicDescription;
-    }
-    var input = m.multimodal ? tr("文本和图像输入", "Text + image input") : tr("文本输入", "Text input");
-    return [m.brand && brandLabel(m.brand), context && context + tr(" 上下文", " context"), input].filter(Boolean).join(" · ");
+    return m.brand ? brandLabel(m.brand) + tr(" 模型", " model") : "";
   }
 
   // ── tokens ─────────────────────────────────────────────────────────────

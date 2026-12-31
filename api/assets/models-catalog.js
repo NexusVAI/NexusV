@@ -224,7 +224,7 @@
   }
   function metricsHtml(card) {
     var r = performanceRow(card) || {};
-    return metric(tr("首个 token", "First token"), r.ttft_ms, "ms") + metric(tr("缓存率", "Cache rate"), r.cache_read_pct, "%", 100) + metric(tr("输出速度", "Speed"), r.output_tokens_per_s, "token/s");
+    return metric(tr("首个 token", "First token"), r.ttft_ms, "ms") + metric(tr("最佳缓存率", "Best cache"), r.cache_read_pct, "%", 100) + metric(tr("输出速度", "Speed"), r.output_tokens_per_s, "token/s");
   }
   function statusHtml(card) {
     return M.uptimeHtml(healthReady ? M.bestHourly(cardState(card).healthIds) : null);
