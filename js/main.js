@@ -87,6 +87,7 @@ function bindGlobalToggles() {
     if (langToggle && langToggle.dataset.bound !== '1') {
         langToggle.dataset.bound = '1';
         langToggle.addEventListener('click', () => {
+            if (window.NexusLang) { window.NexusLang.toggle(); return; }
             const current = localStorage.getItem('lang') || 'zh';
             try { localStorage.setItem('lang_user', '1'); } catch (e) {}
             if (window.setLanguage) window.setLanguage(current === 'zh' ? 'en' : 'zh');

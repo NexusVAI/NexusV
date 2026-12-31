@@ -1,0 +1,56 @@
+---
+title: Images and vision
+description: Send a photo, screenshot, or chart with a question and get a text answer.
+tab: models
+lead: false
+---
+<p>Vision models can read labels, describe objects, and interpret charts. Choose a model marked <strong>Image input</strong> in the <a href="/api/docs/models/">model catalog</a>.</p>
+
+<h2 id="overview">Choose a request format</h2>
+<table>
+<thead><tr><th>Endpoint</th><th>Image block</th><th>Where the URL goes</th></tr></thead>
+<tbody>
+<tr><td><code>POST /v1/responses</code></td><td><code>input_image</code></td><td><code>image_url</code> as a string</td></tr>
+<tr><td><code>POST /v1/chat/completions</code></td><td><code>image_url</code></td><td><code>image_url.url</code> inside an object</td></tr>
+</tbody>
+</table>
+
+<h2 id="generate-or-edit-images">Generate or edit an image</h2>
+<p>To create or change an image, use <a href="/api/docs/guides/image-generation/">image generation in NexusV Chat</a>; the public API accepts images as input only.</p>
+
+<h2 id="analyze-images">Analyze an image</h2>
+<h3 id="giving-a-model-images-as-input">Send a chart and a question</h3>
+<p>Replace the example URL with a chart you can share. Put the image and question in the same <code>user</code> message.</p>
+<code-tabs title="Read a chart">
+<pre data-lang="json" data-label="Responses">{
+  "model": "gpt-6.3-astra",
+  "input": [{"role": "user", "content": [
+    {"type": "input_image", "image_url": "https://example.com/chart.png"},
+    {"type": "input_text", "text": "Which month had the highest sales? Read the value and unit, or say which label is unclear."}
+  ]}]
+}</pre>
+<pre data-lang="json" data-label="Chat Completions">{
+  "model": "gpt-6.3-astra",
+  "messages": [{"role": "user", "content": [
+    {"type": "image_url", "image_url": {"url": "https://example.com/chart.png"}},
+    {"type": "text", "text": "Which month had the highest sales? Read the value and unit, or say which label is unclear."}
+  ]}]
+}</pre>
+</code-tabs>
+<p>With the SDK, read <code>response.output_text</code> for Responses or <code>choices[0].message.content</code> for Chat Completions.</p>
+<h3 id="image-input-requirements">Prepare the image</h3>
+<ul>
+<li>Use a public HTTPS URL or a Base64 data URL with a MIME type, such as <code>data:image/png;base64,...</code>. Hosted <code>file_id</code> references aren’t supported.</li>
+<li>Get permission before sharing sensitive images. Keep credentials out of URLs.</li>
+<li>Check the model’s format, size, detail, and context limits. For small text, crop the relevant area and keep the axis labels and legend visible.</li>
+</ul>
+
+<h2 id="calculating-costs">Estimate cost</h2>
+<p>Images count toward input tokens. Enter the combined image and text token count in the <a href="/api/docs/guides/image-cost-calculator/">token cost calculator</a>. The calculator can’t estimate tokens from image dimensions. Check the charge in your <a href="/api/docs/guides/usage/">usage records</a>.</p>
+
+<h2 id="limitations">Check the answer</h2>
+<p>Models can misread blurry text, miscount objects, or confuse positions. Compare important values and units with the original image.</p>
+<cards>
+<card href="/api/reference/responses/#body-input" title="Responses input">Look up the input fields.</card>
+<card href="/api/docs/guides/chat-completions/#images" title="Chat Completions" icon="cube">Send an image in a message.</card>
+</cards>

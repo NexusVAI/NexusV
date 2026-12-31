@@ -1,0 +1,86 @@
+---
+title: FAQ
+description: Find answers about API access, billing, rate limits, and failed requests.
+---
+<p>For help setting up a client, start with <a href="#which-endpoint">which endpoint to use</a>. If a request fails, look up the HTTP status and <code>error.code</code> in <a href="/api/docs/guides/error-codes/">Errors</a>.</p>
+
+<h2 id="getting-started">Getting started</h2>
+
+<h3 id="which-endpoint">Which endpoint should I use?</h3>
+<table>
+<thead><tr><th>Client</th><th>Endpoint</th></tr></thead>
+<tbody>
+<tr><td>Chat apps using OpenAI messages</td><td><a href="/api/docs/guides/chat-completions/"><code>/v1/chat/completions</code></a></td></tr>
+<tr><td>Codex CLI and other Responses clients</td><td><a href="/api/docs/guides/responses/"><code>/v1/responses</code></a></td></tr>
+<tr><td>Claude Code, the Anthropic SDK, or OpenClaw in Messages mode</td><td><a href="/api/docs/guides/messages/"><code>/v1/messages</code></a></td></tr>
+</tbody>
+</table>
+<p>All three use the same key, models, and prices. Claude Code also calls <code>/v1/messages/count_tokens</code> automatically to estimate input tokens for free.</p>
+
+<h3 id="images-and-video">Can I generate images or videos?</h3>
+<p>Use NexusV Chat on the web. It <a href="/api/docs/pricing/">charges per call</a> for image generation. The API returns <code>403 endpoint_disabled</code> for <code>/v1/images/generations</code> and <code>/v1/videos/generations</code>.</p>
+
+<h3 id="cli-missing-model">Why is a model missing from my CLI?</h3>
+<p>Some clients load <code>GET /v1/models</code> at startup. Claude Code also filters its model picker. If your client accepts a custom ID, paste the ID from the <a href="/api/docs/models/">model catalog</a>.</p>
+
+<h3 id="tool-calling">Can a model call tools?</h3>
+<p>Yes, on supported models. Your app runs the function and sends the result back. For web search and other hosted tools, check <a href="/api/docs/guides/conventions/#supported-features">model and endpoint support</a>.</p>
+
+<h3 id="browser-calls">Can I call the API from a browser?</h3>
+<p>Call the API from your server. Browser code exposes your key to visitors, and browsers block cross-origin requests from third-party sites.</p>
+
+<h3 id="region-limits">Are there location or IP restrictions?</h3>
+<p>NexusVAI doesn't restrict access by country or region. Suspicious traffic can trigger temporary IP restrictions. Repeated attempts with unknown keys can return <a href="/api/docs/guides/authentication/#auth-errors"><code>429 auth_rate_limited</code></a>.</p>
+
+<h3 id="lost-key">What if I lose my key?</h3>
+<p>The console shows the full key only once. Revoke the lost key in <a href="/api/console/keys/">API keys</a>, create a replacement, and update your app.</p>
+
+<h2 id="billing">Billing and limits</h2>
+
+<h3 id="how-billing-works">How much does a request cost?</h3>
+<p>Most models charge for input and output tokens. Some charge per call. NexusVAI reserves the estimated cost, then adjusts the charge to match actual <code>usage</code> at the <a href="/api/docs/pricing/">model's price</a>.</p>
+<p>Cache reads cost 10% of the input price by default, 15% for Grok 4.5, and 25% for Grok 4.6 and 4.7. See <a href="/api/docs/guides/billing/#prompt-caching">prompt caching</a> for write prices.</p>
+
+<h3 id="no-cache-shown">How can I tell whether a request used the cache?</h3>
+<p>Check the cache read count in <code>usage</code>. A positive value tells you how many input tokens the model reused.</p>
+<table>
+<thead><tr><th>API</th><th>Field in <code>usage</code></th></tr></thead>
+<tbody>
+<tr><td>Chat Completions</td><td><code>prompt_tokens_details.cached_tokens</code></td></tr>
+<tr><td>Responses</td><td><code>input_tokens_details.cached_tokens</code></td></tr>
+<tr><td>Messages</td><td><code>cache_read_input_tokens</code></td></tr>
+</tbody>
+</table>
+<p>If the count stays at zero, keep the start of the prompt identical across requests. The shared prefix must meet the model's minimum length, and the cache entry must still be active.</p>
+
+<h3 id="free-vs-paid">What are the limits on a free account?</h3>
+<p>With less than ¥10 in total top-ups and no active plan, your account starts at Tier 0. You get 150 requests per minute (RPM) and 5,000,000 tokens per minute (TPM).</p>
+<p>The <a href="/api/docs/guides/free-tier/">free model quota</a> is 100,000,000 tokens per 24 hours. It no longer applies once your total top-ups reach ¥10 or while you have an active plan.</p>
+
+<h3 id="raise-tier">How do I raise my rate limits?</h3>
+<p>Reach a <a href="/api/docs/guides/rate-limits/#tiers">top-up threshold</a> or activate a plan with higher limits. To add funds, buy and redeem a top-up card in <a href="/api/console/billing/">Billing</a>. Your balance updates immediately, and the new tier applies automatically to existing keys.</p>
+
+<h3 id="track-usage">Where can I see my usage?</h3>
+<p>Open <a href="/api/console/usage/">Usage</a> for requests and spending over the last 30 days. Call <a href="/api/docs/guides/usage/"><code>GET /v1/balance</code></a> for your balance, key limits, and recent calls.</p>
+
+<h2 id="troubleshooting">Troubleshooting</h2>
+
+<h3 id="api-paused">What should I do about 503 api_paused?</h3>
+<p>Wait for the interval in <code>Retry-After</code> before sending another request. You can still list models with <code>GET /v1/models</code> during the pause.</p>
+
+<h3 id="model-not-found">How do I fix 404 model_not_found?</h3>
+<p>Compare the <code>model</code> your client sends with the <code>id</code> in <code>GET /v1/models</code>. If the client rewrites model names, enter the exact ID manually, such as <code>gpt-6.3-astra</code> or <code>claude-sonnet-5-6</code>.</p>
+
+<h3 id="model-busy">How do I handle upstream_rate_limit and upstream_error?</h3>
+<p><code>upstream_rate_limit</code> means the model is busy. Wait for the interval in <code>Retry-After</code> if present, or choose another model.</p>
+<p>For <code>upstream_error</code>, check the request if you get a 4xx response. <a href="/api/docs/guides/production-best-practices/">Increase the delay between retries</a> for temporary 5xx errors.</p>
+
+<h3 id="sla">Does NexusVAI offer a service level agreement (SLA)?</h3>
+<p>No. In production, configure retries and choose a fallback model for outages.</p>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/quickstart/" title="Quickstart" icon="bolt">Test your key with a short request.</card>
+<card href="/api/docs/guides/error-codes/" title="Errors" icon="cube">Find a fix for a specific error code.</card>
+<card href="/api/contact/" title="Contact us" icon="bolt">Open a support ticket or request an invoice.</card>
+</cards>

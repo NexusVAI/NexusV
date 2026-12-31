@@ -1,0 +1,244 @@
+---
+title: List models
+fullTitle: List models (GET /v1/models) | NexusVAI Developers
+description: Find model IDs and output limits for text generation.
+layout: wide
+tab: reference
+transform: true
+css: /api/assets/oai/primitives.css, /api/assets/reference.css
+js: /api/assets/reference.js
+---
+<div class="ref-root">
+<div class="ref-renderer">
+
+<div class="stl-page-nav-container">
+<nav aria-label="Breadcrumb" class="_breadcrumbs_8beoj_1"><div class="_item_8beoj_9"><a class="_link_8beoj_15" href="/api/reference/">API reference</a></div><svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="_separator_8beoj_28"><path fill-rule="evenodd" d="M8.293 4.293a1 1 0 0 1 1.414 0l7 7a1 1 0 0 1 0 1.414l-7 7a1 1 0 0 1-1.414-1.414L14.586 12 8.293 5.707a1 1 0 0 1 0-1.414Z" clip-rule="evenodd"></path></svg><div class="_item_8beoj_9"><span class="_label_8beoj_16">Account and models</span></div></nav>
+<button type="button" class="page-copy-action" data-page-copy-action="" data-astro-cid-zl22b5wc=""><span class="page-copy-action__icon page-copy-action__icon--copy" aria-hidden="true" data-astro-cid-zl22b5wc=""><svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M8 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2V4Zm2 2h4a2 2 0 0 1 2 2v6h2V4h-8v2ZM6 8v12h8V8H6Z" clip-rule="evenodd"></path></svg></span><span class="page-copy-action__icon page-copy-action__icon--check" aria-hidden="true" data-astro-cid-zl22b5wc=""><svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M18.063 5.674a1 1 0 0 1 .263 1.39l-7.5 11a1 1 0 0 1-1.533.143l-4.5-4.5a1 1 0 1 1 1.414-1.414l3.647 3.647 6.82-10.003a1 1 0 0 1 1.39-.263Z" clip-rule="evenodd"></path></svg></span><span data-page-copy-label="" data-astro-cid-zl22b5wc="">Copy page</span></button>
+</div>
+
+<div class="stldocs-method _method_1btwc_3 stldocs-method-double-pane">
+<div class="stldocs-method-header _header_1yhgz_1 _pageHeader_1yhgz_20">
+<h1 class="stldocs-method-title text-emphasis heading-2xl">List models</h1>
+<div class="stldocs-method-route _route_1yhgz_28"><div class="_Badge_10t5o_1 not-content font-mono shrink-0" data-color="success" data-size="sm" data-variant="soft"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor" class="rotate-180" aria-hidden="true"><path fill-rule="evenodd" d="M16.243 6.757a1 1 0 0 1 1 1v7.072a1 1 0 0 1-2 0v-4.657L8.464 16.95a1 1 0 0 1-1.414-1.414l6.778-6.779H9.172a1 1 0 0 1 0-2h7.07Z" clip-rule="evenodd"></path></svg><span>GET</span></div><span class="stldocs-method-route-endpoint _endpoint_1yhgz_35">/v1/models</span></div>
+</div>
+
+<div class="stldocs-method-body _body_1btwc_10" id="mainContent">
+<div class="stldocs-method-content-column _contentColumn_1btwc_16">
+
+<div class="stldocs-method-description _description_1btwc_20"><div class="ref-prose">
+<p>List the public models for Chat Completions, Responses, and Messages. Pass an <code>id</code> from the list as <code>model</code> in your request. This endpoint is free and requires no API key.</p>
+</div></div>
+
+<div class="stldocs-method-info _info_1btwc_39">
+
+<div class="_section_1btwc_47" id="headers">
+<h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>Headers</span></h5>
+<div class="stldocs-method-parameters _properties_1btwc_61" data-stldocs-property-group="headers"><div class="stldocs-properties _properties_mjoyi_119">
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="header-authorization">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">Authorization</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span><span class="ref-flag" data-flag="optional">Optional</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Your API key as a bearer token. This endpoint ignores it.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="header-anthropic-version">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">anthropic-version</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span><span class="ref-flag" data-flag="optional">Optional</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>The API version, for example <code>2023-06-01</code>. A nonempty value or a <code>User-Agent</code> containing <code>anthropic</code> or <code>claude</code> selects the <a href="#returns-anthropic">Anthropic format</a>.</p></div>
+</div></div>
+</div></div>
+</div>
+
+<div class="_section_1btwc_47" id="returns">
+<h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>Returns (OpenAI format)</span><button type="button" class="_Button_6dmow_1 ml-auto appearance-none border-0 bg-transparent" data-color="secondary" data-variant="ghost" data-size="sm" aria-expanded="false" data-reference-property-toggle="returns"><span class="_ButtonInner_6dmow_4"><span data-reference-expand-label="true"><span class="inline-flex items-center gap-1"><span>Expand</span><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 7a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 1 1-2 0V8h-3a1 1 0 0 1-1-1Zm-5 5a1 1 0 0 1 1 1v3h3a1 1 0 1 1 0 2H7a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1Z" clip-rule="evenodd"></path></svg></span></span><span data-reference-collapse-label="true" hidden=""><span class="inline-flex items-center gap-1"><span>Collapse</span><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 14a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 1 1-2 0v-3H6a1 1 0 0 1-1-1Zm9-9a1 1 0 0 1 1 1v3h3a1 1 0 1 1 0 2h-4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"></path></svg></span></span></span></button></h5>
+<div class="stldocs-method-returns _properties_1btwc_61" data-stldocs-property-group="returns"><div class="stldocs-properties _properties_mjoyi_119">
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-object">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">object</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-string">"list"</span></span></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4">
+<details class="stldocs-expander _disclosure_mjoyi_138">
+<summary class="stldocs-expander-summary _summary_mjoyi_12"><span class="stldocs-expander-summary-icon _icon_mjoyi_143" aria-hidden="true"></span><div class="stldocs-expander-summary-content _summaryContent_mjoyi_12"><div class="stldocs-property-info _info_mjoyi_16" id="returns-data">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">data</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-array">array of </span><span class="stldocs-type-plain">object</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>All available models in a single response. Some entries include a <code>display_name</code> for use in menus.</p></div>
+</div></div></summary>
+<div class="stldocs-expander-content _disclosureContent_mjoyi_189"><div class="stldocs-property-children _children_mjoyi_192"><div class="stldocs-properties _properties_mjoyi_119">
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-data-id">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">id</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>The model ID. Keep the capitalization and hyphens as shown.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-data-object">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">object</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-string">"model"</span></span></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-data-created">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">created</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">integer</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>A placeholder Unix timestamp in seconds. Use it only for API compatibility.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-data-owned_by">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">owned_by</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>The catalog owner label, usually <code>cancri</code>.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-data-max_output_tokens">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">max_output_tokens</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">integer</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>The model’s output token limit, if available. Chat Completions and Messages use this value as the default <code>max_tokens</code>.</p></div>
+</div></div>
+</div></div></div>
+</details>
+</div>
+</div></div>
+</div>
+
+<div class="_section_1btwc_47" id="returns-anthropic">
+<h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>Returns (Anthropic format)</span></h5>
+<div class="stldocs-method-returns _properties_1btwc_61" data-stldocs-property-group="returns-anthropic"><div class="stldocs-properties _properties_mjoyi_119">
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="anthropic-data">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">data</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-array">array of </span><span class="stldocs-type-plain">object</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Each model has <code>type: "model"</code>, <code>id</code>, <code>display_name</code> (defaults to <code>id</code>), and <code>created_at</code> (a placeholder ISO 8601 timestamp). Use the OpenAI format for <code>max_output_tokens</code>.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="anthropic-has_more">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">has_more</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">boolean</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Always <code>false</code>. The API ignores <code>limit</code>, <code>before_id</code>, and <code>after_id</code>.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="anthropic-first_id">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">first_id</span></span><span class="stldocs-text-punctuation"> / </span><span class="stldocs-text-identifier">last_id</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string or null</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>The first and last model IDs, or <code>null</code> for an empty list.</p></div>
+</div></div>
+</div></div>
+<p class="ref-section-foot">Catalog changes can take a few minutes to appear. To find a single model, filter <code>data</code> by ID. <code>GET /v1/models/{id}</code> returns <code>404</code>.</p>
+<p class="ref-section-foot">The list remains available during <code>503 api_paused</code>. To check your key, call <a href="/api/reference/balance/">GET /v1/balance</a>. For prices, context windows, and capabilities, see <a href="/api/docs/models/">Models</a>.</p>
+</div>
+
+</div>
+</div>
+
+<div class="stldocs-method-example _example_1btwc_28 not-content">
+<div class="stldocs-snippet-multi" data-ref-examples>
+<div class="_root_1v3qb_1"><div role="radiogroup" class="_SegmentedControl_16x8u_1 _options_1v3qb_8" data-size="xl" aria-label="Request examples"><div class="_SegmentedControlThumb_16x8u_226" data-ref-thumb></div><button type="button" role="radio" aria-checked="true" data-state="on" class="_SegmentedControlOption_16x8u_142" data-ref-example="0"><span class="relative">OpenAI</span></button><button type="button" role="radio" aria-checked="false" data-state="off" tabindex="-1" class="_SegmentedControlOption_16x8u_142" data-ref-example="1"><span class="relative">Anthropic</span></button></div></div>
+<div class="stldocs-snippet-multi-content">
+
+<div class="stldocs-snippet-multi-pane" data-ref-pane="0">
+<div class="ref-snippet-head" data-method="GET">
+<code-tabs title="List models">
+<pre data-lang="bash" data-label="cURL">curl https://cn.nexusvai.xyz/v1/models</pre>
+<pre data-lang="python" data-label="Python">import os
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://cn.nexusvai.xyz/v1",
+    api_key=os.environ["CANCRI_API_KEY"],
+)
+
+for model in client.models.list():
+    print(model.id)</pre>
+<pre data-lang="javascript" data-label="Node.js">import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: "https://cn.nexusvai.xyz/v1",
+  apiKey: process.env.CANCRI_API_KEY,
+});
+
+for await (const model of client.models.list()) {
+  console.log(model.id);
+}</pre>
+</code-tabs>
+</div>
+<div class="ref-response">
+<pre data-lang="json" data-title="Example response">{
+  "object": "list",
+  "data": [
+    {
+      "id": "deepseek-v4.1-flash",
+      "object": "model",
+      "created": 1740000000,
+      "owned_by": "cancri",
+      "max_output_tokens": 32768
+    },
+    {
+      "id": "gpt-6.3-astra",
+      "object": "model",
+      "created": 1740000000,
+      "owned_by": "cancri",
+      "max_output_tokens": 128000
+    }
+  ]
+}</pre>
+</div>
+</div>
+
+<div class="stldocs-snippet-multi-pane" data-ref-pane="1" hidden>
+<div class="ref-snippet-head" data-method="GET">
+<code-tabs title="List models (Anthropic)">
+<pre data-lang="bash" data-label="cURL">curl https://cn.nexusvai.xyz/v1/models \
+  -H "anthropic-version: 2023-06-01"</pre>
+<pre data-lang="python" data-label="Python">import os
+from anthropic import Anthropic
+
+client = Anthropic(
+    base_url="https://cn.nexusvai.xyz",
+    api_key=os.environ["CANCRI_API_KEY"],
+)
+
+for model in client.models.list():
+    print(model.id)</pre>
+<pre data-lang="javascript" data-label="Node.js">import Anthropic from "@anthropic-ai/sdk";
+
+const client = new Anthropic({
+  baseURL: "https://cn.nexusvai.xyz",
+  apiKey: process.env.CANCRI_API_KEY,
+});
+
+for await (const model of client.models.list()) {
+  console.log(model.id);
+}</pre>
+</code-tabs>
+</div>
+<div class="ref-response">
+<pre data-lang="json" data-title="Example response">{
+  "data": [
+    {
+      "type": "model",
+      "id": "deepseek-v4.1-flash",
+      "display_name": "deepseek-v4.1-flash",
+      "created_at": "2025-02-19T21:20:00.000Z"
+    },
+    {
+      "type": "model",
+      "id": "claude-sonnet-5-6",
+      "display_name": "claude-sonnet-5-6",
+      "created_at": "2025-02-19T21:20:00.000Z"
+    }
+  ],
+  "has_more": false,
+  "first_id": "deepseek-v4.1-flash",
+  "last_id": "claude-sonnet-5-6"
+}</pre>
+</div>
+</div>
+
+</div>
+</div>
+</div>
+
+<div class="stldocs-method-response-column _responses_1btwc_72">
+<h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>Example response</span></h5>
+<pre data-lang="json" data-title="Example response">{
+  "object": "list",
+  "data": [
+    {
+      "id": "deepseek-v4.1-flash",
+      "object": "model",
+      "created": 1740000000,
+      "owned_by": "cancri",
+      "max_output_tokens": 32768
+    },
+    {
+      "id": "gpt-6.3-astra",
+      "object": "model",
+      "created": 1740000000,
+      "owned_by": "cancri",
+      "max_output_tokens": 128000
+    }
+  ]
+}</pre>
+</div>
+
+</div>
+</div>
+
+</div>
+</div>

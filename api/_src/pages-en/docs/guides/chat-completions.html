@@ -1,0 +1,220 @@
+---
+title: Chat Completions
+description: Send a conversation to a model, stream the reply, and call functions in your application.
+---
+<p>Send a list of messages to <code>POST /v1/chat/completions</code>. The model returns the next <code>assistant</code> message. With the <a href="/api/docs/libraries/#openai-sdk">OpenAI SDK</a>, set the Base URL to <code>https://cn.nexusvai.xyz/v1</code>.</p>
+
+<h2 id="basic-request">Generate a reply</h2>
+<p>Set <a href="/api/docs/quickstart/#create-key"><code>CANCRI_API_KEY</code></a> and choose a <a href="/api/docs/models/">model ID</a>. Put your question in a <code>user</code> message.</p>
+<code-tabs title="Ask a question">
+<pre data-lang="python" data-label="Python">import os
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://cn.nexusvai.xyz/v1",
+    api_key=os.environ["CANCRI_API_KEY"],
+)
+messages = [
+    {"role": "system", "content": "Answer in one sentence."},
+    {"role": "user", "content": "Why does a metal spoon feel colder than a wooden one?"},
+]
+response = client.chat.completions.create(model="deepseek-v4.1-flash", messages=messages)
+print(response.choices[0].message.content)</pre>
+<pre data-lang="javascript" data-label="Node.js">import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: "https://cn.nexusvai.xyz/v1",
+  apiKey: process.env.CANCRI_API_KEY,
+});
+const messages = [
+  { role: "system", content: "Answer in one sentence." },
+  { role: "user", content: "Why does a metal spoon feel colder than a wooden one?" },
+];
+const response = await client.chat.completions.create({ model: "deepseek-v4.1-flash", messages });
+console.log(response.choices[0].message.content);</pre>
+<pre data-lang="bash" data-label="cURL">curl https://cn.nexusvai.xyz/v1/chat/completions \
+  -H "Authorization: Bearer $CANCRI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "deepseek-v4.1-flash",
+    "messages": [
+      {"role": "system", "content": "Answer in one sentence."},
+      {"role": "user", "content": "Why does a metal spoon feel colder than a wooden one?"}
+    ]
+  }'</pre>
+</code-tabs>
+<p>Read the text from <code>choices[0].message.content</code>. Check <code>finish_reason</code> before using it.</p>
+<pre data-lang="json" data-title="Example response">{
+  "id": "chatcmpl-...",
+  "object": "chat.completion",
+  "created": 1762480000,
+  "model": "deepseek-v4.1-flash",
+  "choices": [{
+    "index": 0,
+    "message": {
+      "role": "assistant",
+      "content": "At room temperature, metal draws heat from your hand faster than wood does."
+    },
+    "finish_reason": "stop"
+  }],
+  "usage": {
+    "prompt_tokens": 28, "completion_tokens": 19, "total_tokens": 47,
+    "prompt_tokens_details": {"cached_tokens": 0}
+  }
+}</pre>
+<p><code>stop</code> marks a complete reply. If you get <code>length</code>, the output reached its limit. Increase <code>max_tokens</code> and retry if you need the rest.</p>
+
+<h2 id="multi-turn">Continue a conversation</h2>
+<p>Each request includes its own history. Append the assistant’s reply to <code>messages</code>, then add the next question.</p>
+<pre data-lang="python" data-title="Ask a follow-up question">messages.append(response.choices[0].message)
+messages.append({"role": "user", "content": "What if I heat both spoons?"})
+reply = client.chat.completions.create(model="deepseek-v4.1-flash", messages=messages)
+print(reply.choices[0].message.content)</pre>
+<p>Use <code>system</code> or <code>developer</code> for application instructions, depending on the model. Put each instruction where it takes effect. Use <code>tool</code> for <a href="#tool-calling">function results</a>.</p>
+<p>History counts toward input costs and your tokens per minute (TPM) limit. Trim or summarize older turns in long conversations.</p>
+
+<h2 id="streaming">Stream a reply</h2>
+<p>Set <code>stream: true</code> to receive server-sent events (SSE). Append each <code>choices[0].delta.content</code> fragment as it arrives.</p>
+<code-tabs title="Print text as it arrives">
+<pre data-lang="python" data-label="Python">stream = client.chat.completions.create(
+    model="deepseek-v4.1-flash", messages=messages, stream=True,
+)
+for chunk in stream:
+    if chunk.choices and chunk.choices[0].delta.content:
+        print(chunk.choices[0].delta.content, end="", flush=True)
+    if chunk.usage:
+        print("\n", chunk.usage)</pre>
+<pre data-lang="javascript" data-label="Node.js">const stream = await client.chat.completions.create({
+  model: "deepseek-v4.1-flash", messages, stream: true,
+});
+for await (const chunk of stream) {
+  process.stdout.write(chunk.choices[0]?.delta?.content ?? "");
+  if (chunk.usage) console.log("\n", chunk.usage);
+}</pre>
+<pre data-lang="bash" data-label="cURL">curl -N https://cn.nexusvai.xyz/v1/chat/completions \
+  -H "Authorization: Bearer $CANCRI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "deepseek-v4.1-flash",
+    "messages": [{"role": "user", "content": "Why does a metal spoon feel colder than a wooden one?"}],
+    "stream": true
+  }'</pre>
+</code-tabs>
+<p>NexusVAI enables <code>stream_options.include_usage</code> automatically. A usage chunk can have an empty <code>choices</code> array. Check its length before reading the first choice.</p>
+<pre data-lang="text" data-title="End of a stream (excerpt)">data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
+
+data: {"choices":[],"usage":{"prompt_tokens":28,"completion_tokens":19,"total_tokens":47,"prompt_tokens_details":{"cached_tokens":0}}}
+
+data: [DONE]</pre>
+<p>If you parse SSE directly, ignore <code>: keep-alive</code> comments. A stream can end with an <code>error</code> chunk followed by <code>data: [DONE]</code>. Check for <a href="/api/docs/guides/error-codes/#stream-errors">stream errors</a> before saving a reply.</p>
+
+<h2 id="reasoning">Set reasoning effort</h2>
+<p>Set <code>reasoning_effort</code> on a <a href="/api/docs/guides/reasoning/">reasoning model</a>. Higher effort can increase latency and output token usage.</p>
+<pre data-lang="python" data-title="Use high effort">result = client.chat.completions.create(
+    model="gpt-6.3-astra",
+    reasoning_effort="high",
+    messages=[{"role": "user", "content": "Prove that the square root of 2 is irrational."}],
+)
+print(result.choices[0].message.content)
+print(result.usage.completion_tokens_details)</pre>
+<p>For GPT models, NexusVAI accepts <code>none</code>, <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>, and <code>max</code>. Other values return <code>400 invalid_request_parameter</code>. Available levels vary by model.</p>
+<p>Reasoning tokens count as output. Models that report the count include it in <code>usage.completion_tokens_details.reasoning_tokens</code>. Public reasoning text appears in <code>message.reasoning_content</code> or <code>message.reasoning</code>, or in the corresponding <code>delta</code> fields when streaming.</p>
+
+<h2 id="tool-calling">Call a function</h2>
+<p>Define a function in <code>tools</code>. When the model returns <code>tool_calls</code>, keep the assistant message and validate each call. Run the function and send a <code>tool</code> message with the matching <code>tool_call_id</code>.</p>
+<code-tabs title="Look up stock in a local inventory">
+<pre data-lang="python" data-label="Python">import json
+
+stock = {"A17": 18}
+tools = [{"type": "function", "function": {
+    "name": "get_stock",
+    "description": "Look up the number of units in stock.",
+    "parameters": {
+        "type": "object", "properties": {"sku": {"type": "string"}},
+        "required": ["sku"], "additionalProperties": False,
+    },
+}}]
+history = [{"role": "user", "content": "How many units of A17 are left?"}]
+result = client.chat.completions.create(model="gpt-6.3-astra", messages=history, tools=tools)
+message = result.choices[0].message
+if message.tool_calls:
+    history.append(message)
+    for call in message.tool_calls:
+        args = json.loads(call.function.arguments)
+        if call.function.name != "get_stock" or args != {"sku": "A17"}:
+            raise ValueError("Unexpected tool call")
+        history.append({"role": "tool", "tool_call_id": call.id,
+                        "content": json.dumps({"units": stock[args["sku"]]})})
+    result = client.chat.completions.create(model="gpt-6.3-astra", messages=history, tools=tools)
+print(result.choices[0].message.content)</pre>
+<pre data-lang="javascript" data-label="Node.js">const stock = { A17: 18 };
+const tools = [{ type: "function", function: {
+  name: "get_stock",
+  description: "Look up the number of units in stock.",
+  parameters: {
+    type: "object", properties: { sku: { type: "string" } },
+    required: ["sku"], additionalProperties: false,
+  },
+} }];
+const history = [{ role: "user", content: "How many units of A17 are left?" }];
+const request = { model: "gpt-6.3-astra", messages: history, tools };
+let result = await client.chat.completions.create(request);
+const message = result.choices[0].message;
+if (message.tool_calls?.length) {
+  history.push(message);
+  for (const call of message.tool_calls) {
+    const args = JSON.parse(call.function.arguments);
+    if (call.function.name !== "get_stock" || args?.sku !== "A17" || Object.keys(args).length !== 1) {
+      throw new Error("Unexpected tool call");
+    }
+    history.push({ role: "tool", tool_call_id: call.id,
+      content: JSON.stringify({ units: stock[args.sku] }) });
+  }
+  result = await client.chat.completions.create(request);
+}
+console.log(result.choices[0].message.content);</pre>
+</code-tabs>
+<p>Your application runs functions declared with <code>type: "function"</code>. Chat Completions doesn’t host web search, file search, or a code interpreter. For models with built-in web search, use <a href="/api/docs/guides/responses/#tools">Responses</a>.</p>
+
+<h2 id="images">Send an image</h2>
+<p>Choose a <a href="/api/docs/guides/images-vision/">vision model</a> and pass an array of content blocks. Replace the example URL with a public image URL or a Base64 data URL.</p>
+<pre data-lang="json" data-title="Image and question">{
+  "model": "gpt-6.3-astra",
+  "messages": [{
+    "role": "user",
+    "content": [
+      {"type": "text", "text": "What materials can you identify in this photo?"},
+      {"type": "image_url", "image_url": {"url": "https://example.com/photo.jpg"}}
+    ]
+  }]
+}</pre>
+<p>Text-only models return <code>400 image_input_unsupported</code> for image input.</p>
+
+<h2 id="parameters">Request parameters</h2>
+<table>
+<thead><tr><th>Parameter</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td><code>model</code>, <code>messages</code></td><td>Required. Model ID and ordered messages with <code>role</code> and <code>content</code>.</td></tr>
+<tr><td><code>stream</code></td><td>Defaults to <code>false</code>. Set to <code>true</code> for SSE.</td></tr>
+<tr><td><code>max_tokens</code>, <code>max_completion_tokens</code></td><td>Set one output limit. If you omit both, NexusVAI uses the model’s published maximum when available. The limit affects the <a href="/api/docs/guides/rate-limits/#metering">TPM reservation</a>.</td></tr>
+<tr><td><code>temperature</code>, <code>top_p</code></td><td>Use nonnegative numbers. Ranges and defaults vary by model.</td></tr>
+<tr><td><code>tools</code>, <code>tool_choice</code>, <code>parallel_tool_calls</code></td><td>Define functions, choose a tool, or allow multiple calls.</td></tr>
+<tr><td><code>reasoning_effort</code></td><td>Set the <a href="#reasoning">effort level</a>.</td></tr>
+<tr><td><code>stop</code>, <code>seed</code>, <code>response_format</code></td><td>Set stop sequences, a sampling seed, or an <a href="/api/docs/guides/structured-outputs/?api-mode=chat">output format</a> on supported models.</td></tr>
+<tr><td><code>service_tier</code></td><td>Omit it or send <code>null</code>, <code>"auto"</code>, or <code>"default"</code>. NexusVAI ignores these values and returns <code>400 invalid_request_parameter</code> for others.</td></tr>
+</tbody>
+</table>
+
+<h2 id="differences">Response fields</h2>
+<ul>
+<li>NexusVAI generates <code>id</code> and returns the canonical model ID in <code>model</code>. Responses omit <code>system_fingerprint</code>.</li>
+<li><code>usage</code> reports <code>prompt_tokens</code>, <code>completion_tokens</code>, and <code>total_tokens</code>. Look under <code>prompt_tokens_details</code> for <code>cached_tokens</code> and, on cache writes, <code>cached_creation_tokens</code>.</li>
+<li>Errors use the OpenAI format. Read <code>error.code</code> for the <a href="/api/docs/guides/error-codes/">NexusVAI error code</a>.</li>
+</ul>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/reference/chat-completions/" title="Chat Completions API reference" icon="cube">Look up request and response fields.</card>
+<card href="/api/docs/guides/responses/" title="Responses" icon="bolt">Work with typed output items.</card>
+<card href="/api/docs/guides/rate-limits/" title="Rate limits" icon="bolt">See how output limits affect TPM.</card>
+</cards>

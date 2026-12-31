@@ -1,0 +1,37 @@
+---
+title: Embeddings
+description: Use a vector index to find passages that help a model answer a question.
+tab: models
+lead: false
+---
+<p>The NexusVAI public API doesn’t offer <code>/v1/embeddings</code>; use your own index to retrieve passages and send their text to the <a href="/api/docs/guides/responses/">Responses API</a>.</p>
+
+<h2 id="what-are-embeddings">What is an embedding?</h2>
+<p>An embedding represents an input as a vector of numbers. You can compare vectors to find related text even when the words differ. For example, a search for “money back” might find a passage titled “Refund policy.”</p>
+
+<h2 id="how-to-get-embeddings">Build a search index</h2>
+<ol>
+<li>Split documents into passages. Keep a source ID with each passage.</li>
+<li>Use an embedding model to convert each passage to a vector. Store the vector, text, and ID together.</li>
+<li>Embed each query with the same model and dimensions. Rank passages by similarity to the query.</li>
+<li>Send the best matches and the question to the model. Ask it to cite the source IDs.</li>
+</ol>
+
+<h2 id="embedding-models">Choose an embedding model</h2>
+<p>Test queries that match your readers’ languages and topics. Measure how often the expected passage appears among the top results. Compare latency and storage cost. Check that you have permission to process the data.</p>
+<details class="guide-disclosure"><summary>Reduce the vector size</summary><p>If your model supports fewer dimensions, compare retrieval quality and index size before switching. Rebuild the index whenever you change models or dimensions.</p></details>
+
+<h2 id="use-cases">Other uses</h2>
+<ul>
+<li><strong>Clustering:</strong> Group support tickets about the same issue.</li>
+<li><strong>Recommendations:</strong> Find articles similar to the one a reader opened.</li>
+<li><strong>Anomaly detection:</strong> Flag items far from their nearest neighbors for review.</li>
+</ul>
+
+<h2 id="faq">Frequently asked questions</h2>
+<h3 id="which-distance-function-should-i-use">Which distance function should I use?</h3>
+<p>Use the metric your embedding model recommends. Cosine similarity is a common choice. For vectors normalized to unit length, it equals their dot product.</p>
+<cards>
+<card href="/api/docs/guides/responses/#tools" title="Function tools">Let a model query your index.</card>
+<card href="/api/docs/guides/citation-formatting/" title="Citation formatting" icon="cube">Link the answer to retrieved passages.</card>
+</cards>

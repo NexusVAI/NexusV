@@ -10,6 +10,8 @@
   if (!M || !root) return;
 
   var esc = M.esc;
+  var tr = M.tr;
+  var label = M.catalogLabel;
   var loading = root.querySelector("[data-detail-loading]");
   var state = root.querySelector("[data-detail-state]");
   var main = root.querySelector("[data-detail-main]");
@@ -64,23 +66,25 @@
 
   // ── header ───────────────────────────────────────────────────────────
   function header(m) {
-    var name = m.displayName || m.id;
+    var name = M.displayName(m);
     var desc = M.description(m);
-    var badges = (M.isFree(m) ? M.badge("免费", "success") : "") + (m.available === false ? M.badge("暂不可用", "warning") : "");
+    var unavailable = tr(m.unavailableMessage, M.englishText(m.unavailableMessageEn || m.unavailable_message_en));
+    var badges = (M.isFree(m) ? M.badge(label("免费"), "success") : "") + (m.available === false ? M.badge(label("暂不可用"), "warning") : "");
+    var example = m.id === M.cancriTitle.id ? tr("查看指南", "View guide") : m.apiOnly ? tr("API 示例", "API example") : tr("在对话中试用", "Try in chat");
     return (
       '<div class="flex flex-col justify-between gap-4 lg:flex-row">' +
       '<div class="flex flex-col items-start gap-4 sm:flex-row sm:items-center">' +
       '<div class="flex flex-row items-center gap-2" data-model-id="' + esc(m.id) + '"><div class="cancri-thumb flex shrink-0 overflow-hidden rounded-lg w-16 h-16" style="' + M.coverStyle(m.id) + '"></div></div>' +
       '<div class="flex flex-1 flex-col"><div class="flex flex-row flex-wrap items-center gap-2">' +
-      M.brandLogo(m, "link") + '<h1 class="text-2xl font-semibold whitespace-nowrap">' + esc(name) + "</h1>" +
-      '<div class="flex flex-row items-center"><code class="text-xs">' + esc(m.id) + "</code>" + M.copyButton(m.id, "复制 Model ID") + "</div>" + badges + "</div>" +
+      M.brandLogo(m, "link") + '<h1 class="text-2xl font-semibold whitespace-nowrap" style="white-space:normal;overflow-wrap:anywhere">' + esc(name) + "</h1>" +
+      '<div class="flex flex-row items-center"><code class="text-xs">' + esc(m.id) + "</code>" + M.copyButton(m.id, tr("复制模型 ID", "Copy model ID")) + "</div>" + badges + "</div>" +
       (desc ? '<div class="hidden text-secondary sm:flex">' + esc(desc) + "</div>" : "") +
       "</div></div>" +
       (desc ? '<div class="flex text-secondary sm:hidden">' + esc(desc) + "</div>" : "") +
-      (m.available === false && m.unavailableMessage ? '<div class="flex text-sm text-secondary lg:hidden">' + esc(m.unavailableMessage) + "</div>" : "") +
-      '<div class="flex flex-row items-center gap-2">' +
-      '<a href="/api/docs/pricing/#price-' + encodeURIComponent(m.id) + '" class="_Button_6dmow_1 flex-1" data-color="primary" data-variant="outline" data-pill="" data-size="xl"><span class="_ButtonInner_6dmow_4">比较价格</span></a>' +
-      '<a href="' + (m.id === M.cancriTitle.id ? M.cancriTitle.guide : m.apiOnly ? '#use-in-api' : '/chat/') + '" class="_Button_6dmow_1 flex-1" data-color="primary" data-variant="solid" data-pill="" data-size="xl"><span class="_ButtonInner_6dmow_4">' + (m.apiOnly ? '查看 API 调用示例' : '在对话中试用') + '</span></a>' +
+      (m.available === false && unavailable ? '<div class="flex text-sm text-secondary lg:hidden">' + esc(unavailable) + "</div>" : "") +
+      '<div class="flex flex-row flex-wrap items-center gap-2">' +
+      '<a href="' + M.docsUrl("pricing/#price-") + encodeURIComponent(m.id) + '" class="_Button_6dmow_1 flex-1" data-color="primary" data-variant="outline" data-pill="" data-size="xl"><span class="_ButtonInner_6dmow_4">' + tr("比较价格", "Compare prices") + '</span></a>' +
+      '<a href="' + (m.id === M.cancriTitle.id ? M.cancriTitle.guide : m.apiOnly ? '#use-in-api' : '/chat/') + '" class="_Button_6dmow_1 flex-1" data-color="primary" data-variant="solid" data-pill="" data-size="xl"><span class="_ButtonInner_6dmow_4">' + example + '</span></a>' +
       "</div></div>"
     );
   }
@@ -109,42 +113,39 @@
     var price, sub;
     if (p.kind === "token") {
       price = '<div class="text-lg md:text-xl flex items-center gap-2">' + pair(M.yen(p.input), M.yen(p.output)) + "</div>";
-      sub = '<div class="flex items-center gap-2">' + pair("输入", "输出", "truncate line-clamp-1") + "</div>";
+      sub = '<div class="flex items-center gap-2">' + pair(label("输入"), label("输出"), "truncate line-clamp-1") + "</div>";
     } else {
-      price = '<div class="text-lg md:text-xl">' + esc(p.kind === "call" ? M.yen(p.call) : p.kind === "free" ? "免费" : M.priceText(m)) + "</div>";
-      sub = p.kind === "call" ? "每次请求" : p.kind === "free" ? "不扣余额" : "";
+      price = '<div class="text-lg md:text-xl">' + esc(p.kind === "call" ? M.yen(p.call) : M.priceText(m)) + "</div>";
+      sub = p.kind === "call" ? tr("每次请求", "Per request") : p.kind === "free" ? tr("不扣余额", "No charge") : "";
     }
     var tokens = function (n) {
       return '<div class="text-lg md:text-xl">' + esc(M.compactTokens(n) || "—") + "</div>";
     };
     return (
       '<div class="flex flex-col items-center lg:flex-row lg:rounded-lg lg:border lg:border-solid lg:border-default">' +
-      stat("价格", price, sub) + DIVIDER +
-      stat("上下文窗口", tokens(m.maxInputTokens), "tokens") + DIVIDER +
-      stat("最大输出", tokens(m.maxOutputTokens), "tokens") + DIVIDER +
-      stat("输入", modalIcon(GLYPH.text, true) + modalIcon(GLYPH.image, !!m.multimodal), m.multimodal ? "文本、图像" : "文本") + DIVIDER +
-      stat("输出", modalIcon(GLYPH.text, true), "文本") +
+      stat(p.kind === "token" ? tr("每百万 token", "Per MTok") : tr("价格", "Price"), price, sub) + DIVIDER +
+      stat(tr("上下文窗口", "Context window"), tokens(m.maxInputTokens), tr("token", "tokens")) + DIVIDER +
+      stat(tr("最大输出", "Max output"), tokens(m.maxOutputTokens), tr("token", "tokens")) + DIVIDER +
+      stat(label("输入"), modalIcon(GLYPH.text, true) + modalIcon(GLYPH.image, !!m.multimodal), m.multimodal ? tr("文本、图像", "Text, image") : label("文本")) + DIVIDER +
+      stat(label("输出"), modalIcon(GLYPH.text, true), label("文本")) +
       "</div>"
     );
   }
 
   // ── overview: generated sentence on the left, key specs with icons on the right ──
   function overview(m) {
-    var caps = [];
-    if (m.enableThinking) caps.push("思考模式");
-    if (m.multimodal) caps.push("图像输入");
+    var exampleLink = link("#use-in-api", tr("查看 Python、Node.js 和 cURL 示例", "View Python, Node.js, and cURL examples"));
     var spec = function (svgHtml, text) {
       return '<div class="flex flex-row items-center gap-2"><div class="flex items-center text-2xl">' + svgHtml + "</div><div>" + esc(text) + "</div></div>";
     };
     var specs = "";
-    if (M.groupDigits(m.maxInputTokens)) specs += spec(glyphSvg(path(P.sparkle)), M.groupDigits(m.maxInputTokens) + " 上下文窗口");
-    if (M.groupDigits(m.maxOutputTokens)) specs += spec(glyphSvg(path(P.maxOut)), M.groupDigits(m.maxOutputTokens) + " 最大输出 token");
-    if (m.enableThinking) specs += spec(glyphSvg(GLYPH.bulb, "0 0 25 24"), "支持思考模式");
-    if (m.multimodal) specs += spec(glyphSvg(GLYPH.image), "支持图像输入");
+    if (M.groupDigits(m.maxInputTokens)) specs += spec(glyphSvg(path(P.sparkle)), M.groupDigits(m.maxInputTokens) + tr(" token 上下文窗口", "-token context window"));
+    if (M.groupDigits(m.maxOutputTokens)) specs += spec(glyphSvg(path(P.maxOut)), tr("最多输出 " + M.groupDigits(m.maxOutputTokens) + " token", M.groupDigits(m.maxOutputTokens) + " max output tokens"));
+    if (m.enableThinking) specs += spec(glyphSvg(GLYPH.bulb, "0 0 25 24"), label("思考模式"));
+    if (m.multimodal) specs += spec(glyphSvg(GLYPH.image), label("图像输入"));
     return (
       '<div class="flex flex-col gap-8 md:flex-row"><div class="flex flex-2 flex-col"><div class="_MarkdownContent_13d6z_1 _Compact_13d6z_289">' +
-      "<p>" + esc(m.displayName || m.id) + " 是 " + esc(M.brandLabel(m.brand || "其他")) + " 系列模型" + (caps.length ? "，支持" + caps.join("与") : "") + "。</p>" +
-      "<p>在请求中把 <code>model</code> 设为 <code>" + esc(m.id) + "</code> 即可调用；价格、分组与调用示例见下方。</p>" +
+      '<p>' + exampleLink + '</p>' +
       '</div></div><div class="flex flex-1 flex-col gap-3">' + specs + "</div></div>"
     );
   }
@@ -166,7 +167,7 @@
   function pricing(m) {
     var p = M.priceOf(m);
     if (m.id === M.cancriTitle.id && p.kind === "free") {
-      return section("价格", '<div class="flex flex-col gap-2 md:flex-row">' + priceBox("刊例价", M.cancriTitle.listPrice) + priceBox("特价", "FREE") + "</div>", "pricing");
+      return section(tr("价格", "Pricing"), '<div class="flex flex-col gap-2 md:flex-row">' + priceBox(tr("刊例价", "List price"), M.cancriTitle.listPrice) + priceBox(tr("当前价格", "Current price"), label("免费")) + "</div>", "pricing");
     }
     var head = function (left, right) {
       return '<div class="flex flex-col justify-between gap-2 md:flex-row"><div>' + left + '</div><div class="flex flex-row gap-2 text-sm text-secondary"><div class="flex flex-row items-center gap-1"><div>' + right + "</div></div></div></div>";
@@ -174,43 +175,51 @@
     var boxes;
     var notes = [];
     if (p.kind === "token") {
-      boxes = head("文本 token", "每百万 token") + '<div class="flex flex-col gap-2 md:flex-row">' + priceBox("输入", M.yenFixed(p.input)) + priceBox("缓存命中", M.yenFixed(p.cached)) + priceBox("输出", M.yenFixed(p.output)) + "</div>";
-      notes.push("缓存读取（命中）按输入单价的 " + p.cacheFactor + " 倍计费。");
-      if (m.longContextRates) {
-        var tier = m.longContextRates;
-        notes.push("单次输入达到 " + tier.minInputTokens.toLocaleString("zh-CN") + " token 时，整笔按长上下文计费。每百万 token 输入 " + M.yenFixed(tier.input) + "，缓存命中 " + M.yenFixed(tier.input * p.cacheFactor) + "，输出 " + M.yenFixed(tier.output) + "。");
+      boxes = head(tr("文本 token", "Text tokens"), tr("人民币 / 百万 token", "CNY per million tokens")) + '<div class="flex flex-col gap-2 md:flex-row">' + priceBox(label("输入"), M.yenFixed(p.input)) + priceBox(label("缓存命中"), M.yenFixed(p.cached)) + priceBox(label("输出"), M.yenFixed(p.output)) + "</div>";
+      var tier = m.longContextRates;
+      var writeRate = function (factor) {
+        var rate = factor + tr(" 倍", "× the input rate");
+        if (p.input == null) return rate;
+        var longPrice = tier ? tr("，长档 ", ", long context ") + M.yenFixed(tier.input * factor) : "";
+        return rate + tr("（", " (") + M.yenFixed(p.input * factor) + longPrice + tr(" / 百万 token）", " / MTok)");
+      };
+      if (tier) {
+        var threshold = M.groupDigits(tier.minInputTokens);
+        var input = M.yenFixed(tier.input), cached = M.yenFixed(tier.input * p.cacheFactor), output = M.yenFixed(tier.output);
+        notes.push(tr(
+          "单次输入达到 " + threshold + " token 时，整笔请求按长档计费。每百万 token：输入 " + input + "，缓存命中 " + cached + "，输出 " + output + "。",
+          "At " + threshold + " input tokens or more, long-context rates apply to the entire request. Per million tokens: " + input + " input, " + cached + " cached input, " + output + " output."
+        ));
       }
+      notes.push(tr("缓存读取按输入单价的 " + p.cacheFactor + " 倍计费。", "Cache reads cost " + p.cacheFactor + "× the input rate."));
       if (m.hourCacheWrite === true) {
-        var writeRate = function (factor) {
-          var longPrice = m.longContextRates ? "，长档 " + M.yenFixed(m.longContextRates.input * factor) : "";
-          return factor + " 倍" + (p.input == null ? "" : "（" + M.yenFixed(p.input * factor) + longPrice + " / 百万 token）");
-        };
-        notes.push("1 小时档写入按输入单价的 " + writeRate(2) + "计费，其余写入（含 5 分钟档）按 " + writeRate(1.25) + "计费。");
-        notes.push("同一写入 token 只按一档计费。1 小时是写入计费档位，不保证缓存保留整小时。");
+        notes.push(tr(
+          "1 小时档写入按输入单价的 " + writeRate(2) + "计费。其余写入（含 5 分钟档）按 " + writeRate(1.25) + "计费。",
+          "One-hour writes cost " + writeRate(2) + ". Other writes, including five-minute writes, cost " + writeRate(1.25) + "."
+        ));
+        notes.push(tr("每个写入 token 只按一档计费。1 小时档不保证缓存保留整小时。", "Each write token uses one rate. The one-hour rate doesn’t guarantee an hour of retention."));
       } else if (m.extendedCacheWrite === true) {
-        var extWriteRate = function (factor) {
-          return factor + " 倍" + (p.input == null ? "" : "（" + M.yenFixed(p.input * factor) + " / 百万 token）");
-        };
-        notes.push("缓存写入按 TTL 分档计费：30 分钟档按输入单价的 " + extWriteRate(1.25) + "，12 小时档按 " + extWriteRate(2.5) + "（超长上下文同样按长上下文输入单价 × 对应倍率）。");
-      } else if (!m.longContextRates) {
+        notes.push(tr(
+          "30 分钟档写入按输入单价的 " + writeRate(1.25) + "计费。12 小时档写入按 " + writeRate(2.5) + "计费。",
+          "30-minute writes cost " + writeRate(1.25) + ". 12-hour writes cost " + writeRate(2.5) + "."
+        ));
+      } else if (!tier) {
         var regularFactor = Number.isFinite(m.cacheWriteFactor) ? m.cacheWriteFactor : 1.25;
-        var writePrice = p.input == null ? "" : "（" + M.yenFixed(p.input * regularFactor) + " / 百万 token）";
-        notes.push("常规缓存写入按输入单价的 " + regularFactor + " 倍" + writePrice + "计费。");
+        notes.push(tr("常规缓存写入按输入单价的 " + writeRate(regularFactor) + "计费。", "Regular cache writes cost " + writeRate(regularFactor) + "."));
       }
     } else if (p.kind === "call") {
-      boxes = head("按次计费", "每次请求") + '<div class="flex flex-col gap-2 md:flex-row">' + priceBox("每次请求", M.yenFixed(p.call)) + "</div>";
-      notes.push("每次成功的请求按固定价格扣费一次，与 token 数量无关。");
+      boxes = priceBox(tr("每次成功请求（人民币）", "Per successful request (CNY)"), M.yenFixed(p.call));
     } else if (p.kind === "free") {
-      boxes = head("文本 token", "每百万 token") + '<div class="flex flex-col gap-2 md:flex-row">' + priceBox("输入", "免费") + priceBox("输出", "免费") + "</div>";
-      notes.push("免费模型不扣余额，调用计入免费额度，并受速率限制约束。详见" + link("/api/docs/guides/free-tier/", "免费模型与免费额度") + "。");
+      boxes = '<div class="flex flex-col gap-2 md:flex-row">' + priceBox(label("输入"), label("免费")) + priceBox(label("输出"), label("免费")) + "</div>";
+      var quota = link(M.docsUrl("guides/free-tier/"), tr("免费额度", "free quota"));
+      notes.push(tr("请求计入" + quota + "和速率限制，不扣余额。", "Requests count toward your " + quota + " and rate limits without using your balance."));
     } else {
-      boxes = head("价格", "") + '<div class="flex flex-col gap-2 md:flex-row">' + priceBox("价格", M.priceText(m)) + "</div>";
+      boxes = priceBox(tr("价格", "Price"), M.priceText(m));
     }
-    notes.push("价格以人民币计。返回 4xx 或 5xx 的失败请求不扣费。");
+    if (p.kind !== "free") notes.push(link(M.docsUrl("guides/billing/#what-gets-charged"), tr("哪些请求会扣费？", "Which requests incur charges?")));
     return section(
-      "价格",
-      "<div>按实际用量计费：多数模型按输入与输出 token 计价，部分模型按次计价。所有模型的价格见" + link("/api/docs/pricing/", "价格") + "页。</div>" +
-        '<div class="flex flex-col gap-4">' + boxes + '<div class="flex flex-col gap-2 text-sm text-secondary">' + notes.map(note).join("") + "</div></div>",
+      tr("价格", "Pricing"),
+      '<div class="flex flex-col gap-4">' + boxes + '<div class="flex flex-col gap-2 text-sm text-secondary">' + notes.map(note).join("") + "</div></div>",
       "pricing",
     );
   }
@@ -226,22 +235,26 @@
     return '<div class="grid w-full grid-cols-1 gap-4 md:grid-cols-2">' + items.join("") + "</div>";
   }
   function capabilities(m) {
-    var html = section("模态", grid([capItem(GLYPH.text, "文本", "输入与输出", true), capItem(GLYPH.image, "图像", m.multimodal ? "仅输入" : "不支持", !!m.multimodal)]), "modalities");
+    var html = section(tr("模态", "Modalities"), grid([
+      capItem(GLYPH.text, label("文本"), tr("输入与输出", "Input and output"), true),
+      capItem(GLYPH.image, label("图像"), m.multimodal ? tr("仅输入", "Input only") : tr("不支持", "Not supported"), !!m.multimodal),
+    ]), "modalities");
     html += section(
-      "端点",
-      "<div>同一个 Model ID 可以在下面三个文本接口中使用。图像与视频生成只对网页版开放，API 调用返回 <code>403 endpoint_disabled</code>。</div>" +
+      tr("端点", "Endpoints"),
+      "<div>" + tr("图像和视频生成仅限网页版。API 请求返回 ", "Image and video generation are available only on the web. API requests return ") + "<code>403 endpoint_disabled</code>" + tr("。", ".") + "</div>" +
         grid([
           capItem(GLYPH.bubble, "Chat Completions", "v1/chat/completions", true),
           capItem(GLYPH.bubble, "Responses", "v1/responses", true),
-          capItem(GLYPH.bubble, "Messages（Anthropic）", "v1/messages", true),
-          capItem(GLYPH.image, "图像生成", "v1/images/generations", false),
-          capItem(GLYPH.video, "视频生成", "v1/videos/generations", false),
+          capItem(GLYPH.bubble, tr("Messages（Anthropic）", "Messages (Anthropic)"), "v1/messages", true),
+          capItem(GLYPH.image, tr("图像生成", "Image generation"), "v1/images/generations", false),
+          capItem(GLYPH.video, tr("视频生成", "Video generation"), "v1/videos/generations", false),
         ]),
       "endpoints",
     );
-    var features = [capItem(GLYPH.stream, "流式输出", m.apiOnly && m.id === "cancri-alpha-0.8b" ? "标题生成后一次返回" : "支持", true)];
-    if (m.enableThinking) features.push(capItem(GLYPH.bulb, "思考模式", "支持", true));
-    return html + section("特性", grid(features), "features");
+    var supported = tr("支持", "Supported");
+    var features = [capItem(GLYPH.stream, tr("流式输出", "Streaming"), m.id === M.cancriTitle.id ? tr("一次返回完整标题", "Returns the title in a single chunk") : supported, true)];
+    if (m.enableThinking) features.push(capItem(GLYPH.bulb, label("思考模式"), supported, true));
+    return html + section(tr("特性", "Features"), grid(features), "features");
   }
 
   function variants(cat, m) {
@@ -249,20 +262,20 @@
     if (!members) return "";
     var rows = members.map(function (mem) {
       var cur = mem.id === m.id;
-      var label = M.variantOf(mem) || mem.displayName || mem.id;
+      var group = label(M.variantOf(mem)) || M.displayName(mem);
       return (
         '<a href="' + esc(M.detailUrl(mem.id)) + '" class="flex flex-row items-center gap-2 rounded-lg text-emphasis no-underline hover:text-emphasis hover:no-underline" data-model-id="' + esc(mem.id) + '"' + (cur ? ' aria-current="page"' : "") + ">" +
         '<div class="cancri-thumb flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft" style="' + M.coverStyle(mem.id) + '"></div>' +
         '<div class="flex items-start gap-3"><div class="flex flex-col"><div class="font-mono text-sm font-semibold">' + esc(mem.id) + "</div>" +
-        '<div class="flex flex-row items-center gap-2 text-xs text-tertiary"><div>' + esc(label + " · " + M.priceText(mem)) + "</div></div></div>" +
-        (cur ? '<div class="rounded-full border border-default px-1.5 py-0.5 text-xs font-normal text-tertiary">当前</div>' : "") +
-        (M.isFree(mem) ? M.badge("免费", "success") : "") +
+        '<div class="flex flex-row items-center gap-2 text-xs text-tertiary"><div>' + esc(group + " · " + M.priceText(mem)) + "</div></div></div>" +
+        (cur ? '<div class="rounded-full border border-default px-1.5 py-0.5 text-xs font-normal text-tertiary">' + tr("当前", "Current") + '</div>' : "") +
+        (M.isFree(mem) ? M.badge(label("免费"), "success") : "") +
         "</div></a>"
       );
     });
     return section(
-      "分组",
-      "<div>同一模型的多条线路（分组）在模型目录里合并成一张卡片，各分组的价格与配额不同。分组只区分 Model ID：同一把 API 密钥可以调用所有分组，把对应的 Model ID 填进请求即可。</div>" +
+      tr("分组", "Groups"),
+      "<div>" + tr("各分组的价格和额度可能不同。切换分组时，更换模型 ID，保留同一把 API 密钥。", "Prices and quotas can vary by group. To switch groups, change the model ID and keep the same API key.") + "</div>" +
         '<div class="flex flex-col gap-4">' + rows.join("") + "</div>",
       "variants",
     );
@@ -270,16 +283,17 @@
 
   function availability() {
     return section(
-      "可用性",
-      "<div>近 24 小时内真实用户请求的抽样成功率，每格代表一小时，高度表示请求量。把鼠标停在格子上可查看该小时的请求数与成功率。</div>" +
-        '<div data-health-bars>' + M.uptimeHtml(null, "lg") + '</div><div class="text-sm text-secondary" data-health-summary>正在加载可用性数据…</div>',
+      tr("可用性", "Availability"),
+      "<div>" + tr("每条代表一小时。高度表示请求量，颜色表示请求成功率。", "Each bar represents one hour. Height shows request volume and color shows the success rate.") + "</div>" +
+        '<div data-health-bars>' + M.uptimeHtml(null, "lg") + '</div><div class="text-sm text-secondary" data-health-summary>' + tr("正在加载数据…", "Loading data…") + '</div>',
       "availability",
     );
   }
   function rateLimits() {
     return section(
-      "速率限制",
-      "<div>速率限制按账户生效，所有模型共用同一组 RPM（每分钟请求数）与 TPM（每分钟 token 数）限额，档位随累计充值提升。详见" + link("/api/docs/guides/rate-limits/", "速率限制") + "。</div>",
+      tr("速率限制", "Rate limits"),
+      "<div>" + tr("您账户中的所有模型共享每分钟请求数（RPM）和每分钟 token 数（TPM）限额。累计充值可提高限额。", "All models on your account share limits on requests per minute (RPM) and tokens per minute (TPM). Adding funds can raise these limits.") + "</div>" +
+        '<div class="flex flex-wrap gap-4">' + link(M.docsUrl("guides/rate-limits/"), tr("查看速率限制", "View rate limits")) + link(M.docsUrl("pricing/"), tr("比较价格", "Compare prices")) + "</div>",
       "rate-limits",
     );
   }
@@ -292,24 +306,27 @@
       var row = M.healthRow(m.id);
       bars.innerHTML = M.uptimeHtml(M.bestHourly([m.id]), "lg");
       var total = row ? Number(row.total_requests) || 0 : 0;
-      summary.textContent = total > 0 && typeof row.success_rate === "number" ? "近 24 小时成功率 " + row.success_rate + "%，共 " + total + " 次请求样本。" : "近 24 小时没有该模型的请求样本。";
+      summary.textContent = total > 0 && typeof row.success_rate === "number"
+        ? tr("近 24 小时成功率 " + row.success_rate + "% · " + total + " 次请求样本", row.success_rate + "% success · " + total + (total === 1 ? " sampled request" : " sampled requests") + " in the last 24 hours")
+        : tr("近 24 小时无请求样本。", "No requests sampled in the last 24 hours.");
     });
   }
 
   function fillPlaceholders(m) {
     var walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
     var node;
+    var prompt = tr("用一句话介绍自己。", "Introduce yourself in one sentence.");
     while ((node = walker.nextNode())) {
-      if (m.id === "cancri-alpha-0.8b" && node.nodeValue.includes("用一句话介绍你自己")) {
-        node.nodeValue = node.nodeValue.replace(/用一句话介绍你自己/g, "怎么用 Python 读取 Excel 文件？");
+      if (m.id === M.cancriTitle.id && node.nodeValue.includes(prompt)) {
+        node.nodeValue = node.nodeValue.replace(prompt, tr("怎么用 Python 读取 Excel 文件？", "How do I read an Excel file in Python?"));
       }
       if (node.nodeValue.indexOf("__MODEL_") === -1) continue;
-      node.nodeValue = node.nodeValue.split("__MODEL_ID__").join(m.id).split("__MODEL_NAME__").join(m.displayName || m.id);
+      node.nodeValue = node.nodeValue.split("__MODEL_ID__").join(m.id).split("__MODEL_NAME__").join(M.displayName(m));
     }
   }
 
   function render(cat, m) {
-    document.title = (m.displayName || m.id) + SITE;
+    document.title = M.displayName(m) + SITE;
     root.querySelector("[data-detail-top]").innerHTML = header(m) + stats(m) + overview(m) + pricing(m) + capabilities(m) + variants(cat, m);
     root.querySelector("[data-detail-bottom]").innerHTML = availability() + rateLimits();
     fillPlaceholders(m);
@@ -332,8 +349,8 @@
     state.innerHTML =
       '<div class="flex flex-col items-start gap-4 py-10"' + (retry ? ' role="alert"' : "") + '><h1 class="_ModelsTitle_163e7_1">' + esc(title) + "</h1>" + bodyHtml +
       '<div class="flex flex-wrap gap-3">' +
-      (retry ? '<button type="button" class="_Button_6dmow_1" data-color="primary" data-variant="solid" data-pill="" data-size="lg" data-models-retry><span class="_ButtonInner_6dmow_4">重试</span></button>' : "") +
-      '<a href="/api/docs/models/" class="_Button_6dmow_1" data-color="primary" data-variant="' + (retry ? "outline" : "solid") + '" data-pill="" data-size="lg"><span class="_ButtonInner_6dmow_4">浏览模型目录</span></a>' +
+      (retry ? '<button type="button" class="_Button_6dmow_1" data-color="primary" data-variant="solid" data-pill="" data-size="lg" data-models-retry><span class="_ButtonInner_6dmow_4">' + tr("重试", "Retry") + '</span></button>' : "") +
+      '<a href="' + M.docsUrl("models/") + '" class="_Button_6dmow_1" data-color="primary" data-variant="' + (retry ? "outline" : "solid") + '" data-pill="" data-size="lg"><span class="_ButtonInner_6dmow_4">' + tr("浏览模型目录", "Browse models") + '</span></a>' +
       "</div></div>";
   }
   // Up to three ids that look like what was typed, closest first: containing it, else the longest shared prefix.
@@ -360,10 +377,10 @@
   function showNotFound(cat) {
     var near = suggestions(cat, requested);
     showState(
-      "找不到这个模型",
-      '<p class="text-base text-secondary">「' + esc(requested) + "」不在当前的模型目录中，可能已经下架，或者 Model ID 有误。</p>" +
+      tr("找不到模型", "Model not found"),
+      '<p class="text-base text-secondary">' + tr("模型目录中没有「" + esc(requested) + "」。", "The catalog doesn’t list “" + esc(requested) + "”.") + "</p>" +
         (near.length
-          ? '<p class="text-base text-secondary">你是不是要找：' + near.map(function (m) { return link(M.detailUrl(m.id), m.displayName || m.id); }).join("、") + "</p>"
+          ? '<p class="text-base text-secondary">' + tr("相似模型：", "Similar models: ") + near.map(function (m) { return link(M.detailUrl(m.id), M.displayName(m)); }).join(tr("、", ", ")) + "</p>"
           : ""),
       false,
     );
@@ -371,7 +388,7 @@
 
   function boot(fresh) {
     if (!requested) {
-      showState("选择一个模型", '<p class="text-base text-secondary">从模型目录中选择一个模型，查看它的价格、上下文长度、能力与调用示例。</p>', false);
+      showState(tr("选择模型", "Choose a model"), '<p class="text-base text-secondary">' + tr("选择模型，查看价格、上下文窗口和示例请求。", "Select a model to see prices, context window, and sample requests.") + '</p>', false);
       return;
     }
     loading.hidden = false;
@@ -383,7 +400,7 @@
         else showNotFound(cat);
       },
       function (err) {
-        showState("暂时无法加载模型信息", '<p class="text-base text-secondary">' + esc(M.errorText(err)) + "。请检查网络后重试。</p>", true);
+        showState(tr("无法加载模型详情", "Couldn’t load model details"), '<p class="text-base text-secondary">' + esc(M.errorText(err)) + "</p>", true);
       },
     );
   }

@@ -1,0 +1,81 @@
+---
+title: Errors and troubleshooting
+description: Diagnose a failed WebSocket handshake, fix a rejected event, or recover from a dropped voice session.
+tab: realtime
+---
+<p>Check where the connection failed. Before the WebSocket opens, the API returns an HTTP status and a JSON error. After it opens, check <code>error</code> events and the WebSocket close reason.</p>
+
+<h2 id="handshake-errors">Handshake errors</h2>
+<table>
+<thead><tr><th>HTTP</th><th><code>error.code</code></th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td>400</td><td><code>live_webrtc_not_supported</code></td><td>Replace the WebRTC <code>POST</code> with a WebSocket <code>GET</code> and <code>Upgrade: websocket</code>.</td></tr>
+<tr><td>426</td><td><code>websocket_required</code></td><td>Check the upgrade headers. Use the <a href="/api/docs/guides/realtime-connect/#endpoint">voice endpoint</a> on <code>chat.nexusvai.xyz</code>. Voice sessions are unavailable on <code>cn.nexusvai.xyz</code>.</td></tr>
+<tr><td>401</td><td><code>invalid_api_key</code></td><td>Send an active API key that starts with <code>cancri_sk_</code>.</td></tr>
+<tr><td>403</td><td><code>account_suspended</code></td><td><a href="/api/contact/">Contact support</a> about the suspended account.</td></tr>
+<tr><td>403</td><td><code>model_not_in_whitelist</code></td><td>Add <code>gpt-live-1</code> to the key's allowlist.</td></tr>
+<tr><td>403</td><td><code>model_not_in_group</code></td><td>Use a key without a model group.</td></tr>
+<tr><td>429</td><td><code>key_token_quota_exhausted</code><br><code>key_request_quota_exhausted</code></td><td>Raise the key's total token or request limit, or use another key.</td></tr>
+<tr><td>429</td><td><code>live_rate_limited</code></td><td>You reached the limit on starts per minute. Wait for the interval in <code>Retry-After</code>.</td></tr>
+<tr><td>429</td><td><code>live_concurrency_limit</code></td><td>Close an active session or raise your <a href="/api/docs/guides/realtime-billing/#rate-limits">tier</a>.</td></tr>
+<tr><td>503</td><td><code>live_capacity_exhausted</code></td><td>Voice capacity is full. Retry after the interval in <code>Retry-After</code>.</td></tr>
+<tr><td>503</td><td><code>service_unavailable</code><br><code>live_disabled</code></td><td>Authentication, rate limiting, or voice sessions are temporarily unavailable. Retry later.</td></tr>
+</tbody>
+</table>
+<p>The response body has the form <code>{"error":{"message":"…","type":"…","code":"…"}}</code>. For other 503 errors during maintenance, see <a href="/api/docs/guides/error-codes/">API errors</a>.</p>
+
+<h3 id="debug-handshake">Inspect the HTTP response</h3>
+<p>Browsers hide the handshake status and body. If you see <code>onerror</code> followed by close code <code>1006</code>, repeat the handshake with curl.</p>
+<pre data-lang="bash" data-title="Check the handshake">curl --http1.1 -i -N --max-time 5 \
+  https://chat.nexusvai.xyz/functions/v1/api-gateway/v1/live/sessions \
+  -H "Authorization: Bearer $CANCRI_API_KEY" \
+  -H "Connection: Upgrade" \
+  -H "Upgrade: websocket" \
+  -H "Sec-WebSocket-Version: 13" \
+  -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ=="</pre>
+<p>Look for <code>101 Switching Protocols</code>. After a successful upgrade, curl disconnects after 5 seconds. This test sends no <code>session.start</code> and incurs no charge.</p>
+
+<h2 id="session-errors">Session errors</h2>
+<p>Read <code>error.code</code> in the <a href="/api/docs/guides/realtime-events/#error-event"><code>error</code> event</a>. “At startup” means an invalid first text event closes the connection. Later, the server rejects only the affected event.</p>
+<table>
+<thead><tr><th>Code</th><th>Closes connection?</th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td><code>insufficient_balance</code></td><td>Yes</td><td>Top up enough for the first 30 seconds. A failed start costs nothing.</td></tr>
+<tr><td><code>session_start_timeout</code></td><td>Yes</td><td>Send <code>session.start</code> within 20 seconds of connecting.</td></tr>
+<tr><td><code>invalid_json</code><br><code>invalid_request</code></td><td>At startup</td><td>Send a JSON object with a string <code>type</code>. Send <code>session.start</code> first and only once. The server rejects binary frames without closing the connection.</td></tr>
+<tr><td><code>unknown_parameter</code><br><code>invalid_value</code></td><td>At startup</td><td>Remove the unknown field or correct the field named in <code>error.param</code>.</td></tr>
+<tr><td><code>model_not_found</code></td><td>Yes</td><td>Set <code>session.model</code> to <code>gpt-live-1</code>.</td></tr>
+<tr><td><code>live_backend_model_not_allowed</code></td><td>At startup</td><td>Start with <code>gpt-6-luna</code> or a model from <code>GET /v1/models</code>. In <code>session.update</code>, the only valid model is <code>gpt-6-luna</code>.</td></tr>
+<tr><td><code>live_tool_not_allowed</code></td><td>At startup</td><td>Use <code>web_search</code>, <code>function</code>, or <code>custom</code> with GPT-6-Luna.</td></tr>
+<tr><td><code>live_service_tier_not_allowed</code></td><td>At startup</td><td>Set <code>service_tier</code> to <code>default</code>.</td></tr>
+<tr><td><code>live_store_not_allowed</code></td><td>Yes</td><td>Omit <code>store</code> or set it to <code>false</code>.</td></tr>
+<tr><td><code>live_decisions_not_allowed</code></td><td>At startup</td><td>Remove Decisions events and triggers. Set <code>delegation.type</code> to <code>responses</code> or <code>client</code>.</td></tr>
+<tr><td><code>live_site_backend_unsupported_parameter</code></td><td>Yes</td><td>Remove <code>tools</code> and other unsupported <a href="/api/docs/guides/realtime-sessions/#site-backend">catalog model settings</a>.</td></tr>
+<tr><td><code>immutable_field_update</code></td><td>No</td><td>Update only <code>session.delegation.responses</code> with GPT-6-Luna. Start a new session to change the voice or backend.</td></tr>
+<tr><td><code>live_event_not_allowed</code><br><code>live_item_not_allowed</code></td><td>No</td><td>Check the <a href="/api/docs/guides/realtime-events/#client-events">event and item types</a>. For example, <code>response.create</code> requires GPT-6-Luna.</td></tr>
+<tr><td><code>live_not_priced</code><br><code>quota_check_failed</code><br><code>live_upstream_unavailable</code><br><code>live_capacity_exhausted</code></td><td>Yes</td><td>The service couldn't start the session. Retry later. You incur no charge.</td></tr>
+</tbody>
+</table>
+
+<h2 id="faq">Common issues</h2>
+
+<h3 id="openai-sdk">Use an existing Live SDK</h3>
+<p>Choose a Live client that lets you set the WebSocket URL and API key. Use the NexusVAI endpoint and a <code>cancri_sk_</code> key. WebRTC-only clients can't connect.</p>
+
+<h3 id="no-reply">The assistant stays silent</h3>
+<p>Send audio continuously, including silence after a recorded question. GPT-Live uses those frames to recognize a pause. Match <code>session.audio.format</code> to the audio you send. The default is 24 kHz mono 16-bit PCM.</p>
+
+<h3 id="idle-close">The session closes during a pause</h3>
+<p>Check for <code>idle_timeout</code>. Audio frames alone don't reset the timer. The default is 90 seconds. Read <code>limits.idle_timeout_seconds</code> in <code>cancri.session.created</code> for your session.</p>
+
+<h3 id="session-dropped">The connection drops mid-call</h3>
+<p>Check <code>cancri.session.closing</code> for the <a href="/api/docs/guides/realtime-billing/#session-end">close reason</a>. After a temporary interruption, reconnect and include the relevant messages in <code>session.input</code>.</p>
+
+<h3 id="lower-cost">The call costs more than expected</h3>
+<p>Check the voice, token, and search charges in <code>cancri.billing.updated</code>. See <a href="/api/docs/guides/realtime-billing/#reduce-cost">Reduce costs</a> for settings you can change.</p>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/realtime-connect/" title="Connect and authenticate">Check the URL, authentication method, and key restrictions.</card>
+<card href="/api/docs/guides/error-codes/" title="API errors" icon="cube">Look up HTTP errors shared across endpoints.</card>
+</cards>

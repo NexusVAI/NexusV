@@ -143,6 +143,40 @@ html.dark .api-method-badge[data-color="warning"] { color: #ff9e6c; }
 html.dark .api-method-badge[data-color="danger"] { color: #ff6764; }
 html.dark .api-method-badge[data-color="discovery"] { color: #ad7bf9; }
 
+/* Long identifiers and URLs in running text wrap instead of widening the page on phones. */
+.prose :where(p, li) > code, .prose :where(p, li) > a > code { overflow-wrap: anywhere; }
+
+/* ── Language pill: the blog footer's .lang-selector (css/footer.css, colours from css/variables.css) ── */
+.lang-selector {
+  appearance: none;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px 0 14px;
+  border: 1px solid rgba(0, 0, 0, .12);
+  border-radius: 999px;
+  background: transparent;
+  color: #000;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .2s, border-color .2s, color .2s;
+}
+.lang-selector:hover { border-color: rgba(0, 0, 0, .44); background: rgba(0, 0, 0, .04); }
+html.dark .lang-selector { border-color: rgba(255, 255, 255, .12); color: #fff; }
+html.dark .lang-selector:hover { border-color: rgba(255, 255, 255, .44); background: rgba(255, 255, 255, .04); }
+.lang-selector:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.lang-icon { display: block; flex-shrink: 0; }
+.lang-label { display: block; }
+@media (max-width: 768px) {
+  .lang-selector { height: 38px; padding: 0 14px 0 12px; font-size: 13px; }
+}
+
 /* ── Header notice (megaphone, api/_src/lib/notice.mjs) ── */
 .api-notice__btn { position: relative; }
 .api-notice__dot {

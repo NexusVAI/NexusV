@@ -1,0 +1,73 @@
+---
+title: Prompt engineering
+description: Improve a prompt by testing how changes to instructions, examples, and context affect the answer.
+tab: models
+lead: false
+---
+<p>Start with a draft prompt, a few representative inputs, and a way to score the answers. For a support summary, you might check whether the model preserves the order number and reports the correct refund status.</p>
+
+<h2 id="choosing-a-model">Choose a model</h2>
+<p>Use the <a href="/api/docs/guides/model-selection/">model selection guide</a> to narrow your choices by input type and context length. Run the same cases on each model. If accuracy meets your target, compare latency and cost before rewriting the prompt.</p>
+
+<h2 id="prompt-engineering">Make the task testable</h2>
+<p>“Summarize this ticket” leaves the model to decide which details matter. Tell it what your support team needs to see:</p>
+<pre data-lang="text" data-title="Instructions">Summarize the ticket in one sentence. Keep the order number.
+Report only the refund status stated in the ticket.
+If the status is missing, write “status unknown.”</pre>
+
+<h2 id="message-roles-and-instruction-following">Separate instructions from input</h2>
+<p>Put stable rules in <code>instructions</code> for Responses or a <code>system</code> message for Chat Completions. Send the ticket as user input.</p>
+<code-tabs title="Summarize a ticket">
+<pre data-lang="json" data-label="Responses">{
+  "model": "deepseek-v4.1-flash",
+  "instructions": "Summarize the ticket in one sentence. Keep the order number. Report only the stated refund status. If missing, write 'status unknown'.",
+  "input": "Order A17: I requested a refund on Tuesday. Has it gone through?"
+}</pre>
+<pre data-lang="json" data-label="Chat Completions">{
+  "model": "deepseek-v4.1-flash",
+  "messages": [
+    {"role": "system", "content": "Summarize the ticket in one sentence. Keep the order number. Report only the stated refund status. If missing, write 'status unknown'."},
+    {"role": "user", "content": "Order A17: I requested a refund on Tuesday. Has it gone through?"}
+  ]
+}</pre>
+</code-tabs>
+<p>Expected answer: “Order A17: refund requested on Tuesday, status unknown.” For a follow-up, include the <a href="/api/docs/guides/responses/#multi-turn">messages the model needs</a> in the next request.</p>
+
+<h2 id="version-prompts-in-code">Version your prompt</h2>
+<p>Keep instructions and test cases together in version control. Rerun them when you change the prompt, model, or tool definitions. To reuse an existing template, <a href="/api/docs/guides/prompting/migrate-from-prompt-object/">migrate it from a prompt object</a>.</p>
+
+<h2 id="message-formatting-with-markdown-and-xml">Label sections with Markdown or XML</h2>
+<p>Use headings such as <code>## Examples</code> or tags such as <code>&lt;ticket&gt;</code> to separate examples from the current ticket. Validate output and tool arguments in your application.</p>
+
+<h2 id="few-shot-learning">Show examples</h2>
+<p>Few-shot prompting means including a few input and output pairs. Choose cases that look similar but require different answers.</p>
+<pre data-lang="text" data-title="Examples">Input: B12: Can you approve my refund?
+Output: Order B12: refund requested, status unknown.
+
+Input: B13: My refund was approved. When will it arrive?
+Output: Order B13: refund approved.</pre>
+<p>For a fixed set of fields, use <a href="/api/docs/guides/structured-outputs/">structured outputs</a>.</p>
+
+<h2 id="include-relevant-context-information">Provide supporting information</h2>
+<p>To answer a policy question, retrieve the relevant passages in your application or through a <a href="/api/docs/guides/responses/#tools">function tool</a>. Give each passage a source ID. Ask the model to flag missing evidence.</p>
+<h3 id="planning-for-the-context-window">Budget for context</h3>
+<p>Check the model’s token limits and leave room for the answer. Put repeated instructions and tool definitions first to enable <a href="/api/docs/guides/billing/#prompt-caching">prompt caching</a> on supported models.</p>
+
+<span id="prompting-current-gpt-5-series-models"></span>
+<h2 id="prompting-current-models">Adapt the prompt to the task</h2>
+<span id="prompting-best-practices-for-the-latest-gpt-5-series-model"></span>
+<h3 id="prompting-best-practices-for-the-latest-model">Set acceptance criteria</h3>
+<details class="guide-disclosure"><summary>Code changes</summary><h4 id="coding">Define the scope</h4><p>Name the files the model can edit, behavior to preserve, and tests to run. Ask for a patch and test results. See <a href="/api/docs/guides/code-generation/">Code generation</a>.</p></details>
+<details class="guide-disclosure"><summary>Frontend work</summary><p>Describe the user’s task, existing components, and loading and error states. See <a href="/api/docs/guides/frontend-prompt/">Frontend prompting</a>.</p></details>
+<details class="guide-disclosure"><summary>Tool calls</summary><p>Specify when to call a tool, which arguments it needs, and how to handle missing results. Your application checks permissions, enforces timeouts, and runs the tool.</p></details>
+
+<h2 id="prompting-reasoning-models">Prompt reasoning models</h2>
+<p>Give the model a goal, inputs, and a way to check the result. For harder tasks, compare <a href="/api/docs/guides/reasoning-best-practices/">reasoning effort settings</a> on the same cases.</p>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/prompt-generation/" title="Prompt generation">Draft instructions from a task description.</card>
+<card href="/api/docs/guides/citation-formatting/" title="Citation formatting" icon="cube">Link answers to the passages you supplied.</card>
+</cards>
+<h2 id="other-resources">Other resources</h2>
+<p>Set up your client with the <a href="/api/docs/libraries/">SDK guide</a> and look up request fields in the <a href="/api/reference/">API reference</a>.</p>

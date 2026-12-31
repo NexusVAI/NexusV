@@ -1,0 +1,87 @@
+---
+title: Production best practices
+description: Prepare your application for timeouts, rate limits, interrupted streams, and low balances.
+---
+<p>Before launch, test what users see when a request fails midway. A retry can incur a second charge or count as another safety block.</p>
+
+<h2 id="checklist">Launch checklist</h2>
+<table>
+<thead><tr><th>Test</th><th>Expected behavior</th></tr></thead>
+<tbody>
+<tr><td>Rotate a <a href="#api-keys">key</a></td><td>The service keeps running after you revoke the old key.</td></tr>
+<tr><td>Simulate a <a href="#retries">429</a></td><td>The client waits or stops according to the response headers.</td></tr>
+<tr><td>Interrupt a <a href="#streaming">stream</a></td><td>The app marks partial output as incomplete and checks billing before retrying.</td></tr>
+<tr><td>Take a model offline in a test</td><td>A <a href="#fallback-models">fallback</a> can handle the same input and tools.</td></tr>
+<tr><td>Simulate a <a href="#monitoring">low balance</a></td><td>An alert fires before requests fail with <code>402 insufficient_balance</code>.</td></tr>
+</tbody>
+</table>
+
+<h2 id="api-keys">Protect API keys</h2>
+<p>Store keys on your server in environment variables or a secret manager. Keep them out of source control, browser code, and mobile apps.</p>
+<p>Use separate keys for development, staging, and production. Each account supports 5 active personal keys. Restrict each key to the model group it needs. Use <a href="/api/docs/guides/teams/">team keys</a> to share a balance without sharing credentials.</p>
+<p>When someone leaves, create a replacement key and deploy it first. Then revoke the old key. Revocation takes effect immediately.</p>
+
+<h2 id="retries">Set a retry policy</h2>
+<table>
+<thead><tr><th>Response</th><th>Action</th></tr></thead>
+<tbody>
+<tr><td><code>x-should-retry: false</code></td><td>Stop automatic retries. Check the <a href="/api/docs/guides/error-codes/#retries">error code</a> before scheduling another attempt.</td></tr>
+<tr><td><code>429 rate_limit_exceeded</code>, <code>429 upstream_rate_limit</code>, temporary 5xx such as <code>service_unavailable</code></td><td>Wait the number of seconds in <code>Retry-After</code>. Otherwise use exponential backoff with jitter.</td></tr>
+<tr><td><code>free_plan_exhausted</code></td><td>Wait for the account’s free quota to reset.</td></tr>
+<tr><td><code>key_token_quota_exhausted</code>, <code>key_request_quota_exhausted</code></td><td>Use a key with available quota.</td></tr>
+<tr><td><code>request_too_large</code> or invalid input</td><td>Fix the request before resending. For a <a href="/api/docs/guides/content-safety/">safety block</a>, stop retries.</td></tr>
+</tbody>
+</table>
+<p>Limit retries in one place. If your SDK already retries temporary errors, avoid wrapping it in another retry loop. These OpenAI SDK examples allow four retries and set a 200-second timeout.</p>
+<code-tabs title="Configure retries and timeouts">
+<pre data-lang="python" data-label="Python">import os
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://cn.nexusvai.xyz/v1",
+    api_key=os.environ["CANCRI_API_KEY"],
+    max_retries=4,
+    timeout=200.0,
+)</pre>
+<pre data-lang="javascript" data-label="Node.js">import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: "https://cn.nexusvai.xyz/v1",
+  apiKey: process.env.CANCRI_API_KEY,
+  maxRetries: 4,
+  timeout: 200_000,
+});</pre>
+</code-tabs>
+
+<h2 id="timeouts">Choose a timeout</h2>
+<p>The API normally waits up to 180 seconds for a model to start responding. Most non-streaming requests must finish within that window or return <code>504 upstream_error</code>. Set a slightly longer client timeout. Some proxies close idle connections after about 2 minutes. Stream long answers and set a realistic <code>max_tokens</code> limit.</p>
+<callout type="warning"><p>Non-streaming Messages calls to standard Claude 5.5, Claude 5.6, and Claude Fable 5.2 can run longer than 180 seconds. After the <a href="/api/docs/guides/billing/#what-gets-charged">cancellation grace period</a>, generation continues even if you disconnect. Check the charge before retrying.</p></callout>
+
+<h2 id="streaming">Read the entire stream</h2>
+<ul>
+<li>Ignore <code>: keep-alive</code> comments. In Chat Completions, even if <code>choices</code> is empty, read <code>usage</code> in the final usage chunk.</li>
+<li>Check for <a href="/api/docs/guides/error-codes/#stream-errors">stream errors</a> after HTTP 200. For <code>model_temporary_failure</code>, wait <code>retry_after_seconds</code> seconds. For <code>stream_incomplete_billed</code>, the partial output already incurred a charge.</li>
+<li>If the user cancels, stop reading. You may still pay for input and any output already generated.</li>
+</ul>
+
+<h2 id="fallback-models">Choose a fallback model</h2>
+<p>NexusVAI offers no service-level agreement (SLA). Compare <a href="/api/docs/models/">models</a> for context length, tools, and pricing. Switch only on model availability errors. Test both models with representative requests.</p>
+<pre data-lang="python" data-title="Try a second model with the client above">from openai import APIStatusError
+
+def create_with_fallback(messages):
+    try:
+        return client.chat.completions.create(model="gpt-6.3-astra", messages=messages)
+    except APIStatusError as err:
+        if err.code not in {"upstream_rate_limit", "upstream_auth_error", "upstream_error"}:
+            raise
+        if err.code == "upstream_error" and err.status_code < 500:
+            raise
+        return client.chat.completions.create(model="deepseek-v4.1-flash", messages=messages)</pre>
+
+<h2 id="monitoring">Monitor balance and usage</h2>
+<p>Poll <a href="/api/docs/guides/usage/"><code>GET /v1/balance?limit=0</code></a> for low-balance alerts. The endpoint is free and allows 30 queries per account per minute, separate from model rate limits. <a href="/api/console/billing/">Top up</a> before your balance falls below the estimated cost of a typical request.</p>
+<p>Omit <code>limit</code> to see recent charges for the current key in <code>recent_usage.data</code>. Compare <code>cost</code> in CNY with response <code>usage</code> and the past 30 days of charges in <a href="/api/console/usage/">Usage</a>.</p>
+<p>Track <code>x-ratelimit-remaining-requests</code> and <code>x-ratelimit-remaining-tokens</code> to slow traffic before reaching a limit.</p>
+
+<h2 id="next-steps">Related guides</h2>
+<p><a href="/api/docs/guides/error-codes/">Errors</a> · <a href="/api/docs/guides/rate-limits/">Rate limits</a> · <a href="/api/docs/guides/billing/">Billing</a></p>

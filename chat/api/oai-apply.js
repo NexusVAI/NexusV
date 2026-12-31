@@ -40,6 +40,14 @@
     return data;
   }
 
+  function updateDates() {
+    var locale = window.NexusLang ? window.NexusLang.locale() : "zh-CN";
+    document.querySelectorAll("#existing-status time").forEach(function (el) {
+      el.textContent = new Date(el.dateTime).toLocaleString(locale);
+    });
+  }
+  if (window.NexusLang) window.NexusLang.onChange(updateDates);
+
   function showMsg(text, isErr) {
     var el = $("msg"); if (!el) return;
     el.textContent = text;
@@ -109,10 +117,10 @@
           var st = esc(String(t.status || ""));
           return '<div style="margin-top:8px"><span class="cs-status-badge status-' + st + '">' +
             esc(statusText[t.status] || st) + '</span>' +
-            '<span style="color:var(--tertiary-text);font-size:12px;margin-left:8px">' +
-            new Date(t.created_at).toLocaleString("zh-CN") + "</span></div>";
+            '<time style="color:var(--tertiary-text);font-size:12px;margin-left:8px" datetime="' + esc(t.created_at) + '"></time></div>';
         }).join("") +
         "</div>";
+      updateDates();
       show("existing-status");
     } catch (e) {
       showMsg("读取工单状态失败，请稍后刷新。", true);
@@ -141,16 +149,16 @@
     if (err) { showMsg(err, true); return; }
     var ticket = composeTicket();
     var btn = $("submit-btn");
-    btn.disabled = true; var orig = btn.textContent; btn.textContent = "提交中…";
+    btn.disabled = true; btn.textContent = "提交中…";
     try {
       await callGateway("contact_ticket", ticket);
       showMsg("已提交，我们会通过注册邮箱回复你。", false);
       if ($("cs-need")) $("cs-need").value = "";
       setTimeout(checkExisting, 1000);
     } catch (e) {
-      showMsg((e.body && (e.body.message || e.body.error)) || e.message || "提交失败", true);
+      showMsg((e.body && e.body.message) || (e.message === "not_logged_in" || e.status === 401 ? "请先登录再提交工单。" : "提交失败"), true);
     }
-    btn.disabled = false; btn.textContent = orig;
+    btn.disabled = false; btn.textContent = "提交";
   }
 
   function bindUI() {

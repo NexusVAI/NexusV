@@ -1,0 +1,53 @@
+---
+title: Aider
+description: Connect Aider to NexusVAI with command-line options or a project configuration file.
+tab: coding
+---
+<p><a href="https://aider.chat">Aider</a> uses LiteLLM to select a provider. The <code>openai/</code> prefix tells LiteLLM to use the OpenAI-compatible API. LiteLLM removes the prefix before sending the request.</p>
+
+<h2 id="prerequisites">What you need</h2>
+<ul>
+<li>Aider installed.</li>
+<li>A <a href="/api/console/keys/">NexusVAI API key</a>. <a href="/api/docs/guides/coding-tools/#api-key">Set <code>CANCRI_API_KEY</code></a> in your terminal for the command-line and verification examples.</li>
+</ul>
+
+<h2 id="configure">Configure Aider</h2>
+<p>Choose one of the following methods.</p>
+
+<h3 id="command-line">Start from the command line</h3>
+<p>Run this command in your project directory:</p>
+<pre data-lang="bash" data-title="Start Aider">aider \
+  --model openai/gpt-6.3-astra \
+  --openai-api-base https://cn.nexusvai.xyz/v1 \
+  --openai-api-key "$CANCRI_API_KEY"</pre>
+
+<h3 id="config-file">Save the settings for a project</h3>
+<p>Create <code>.aider.conf.yml</code> in your project root. Replace <code>cancri_sk_...</code> with your key, then run <code>aider</code>.</p>
+<pre data-lang="yaml" data-title=".aider.conf.yml">model: openai/gpt-6.3-astra
+openai-api-base: https://cn.nexusvai.xyz/v1
+openai-api-key: cancri_sk_...</pre>
+<callout type="warning"><p>Keep <code>.aider.conf.yml</code> out of version control if it contains your key.</p></callout>
+
+<h3 id="choose-model">Choose a model</h3>
+<p>Use <code>openai/&lt;model ID&gt;</code> with an ID from <code>GET /v1/models</code>. For example, set <code>model</code> to <code>openai/claude-opus-5-6</code> to use <code>claude-opus-5-6</code>.</p>
+
+<h2 id="verify">Verify the connection</h2>
+<p>Ask Aider a short question. After it replies, check recent requests with the same key:</p>
+<pre data-lang="bash" data-title="Check recent requests">curl "https://cn.nexusvai.xyz/v1/balance?limit=5" \
+  -H "Authorization: Bearer $CANCRI_API_KEY"</pre>
+<p>In <a href="/api/docs/guides/coding-tools/#verify"><code>recent_usage.data</code></a>, check the <code>model</code> field. For <code>openai/gpt-6.3-astra</code>, expect <code>gpt-6.3-astra</code>.</p>
+
+<h2 id="troubleshooting">Troubleshoot</h2>
+<ul>
+<li><strong>No entry in <code>/v1/balance</code>.</strong> Check that the model name starts with <code>openai/</code> so LiteLLM uses <code>openai-api-base</code>.</li>
+<li><code>404 model_not_found</code>: Compare the ID after <code>openai/</code> with <code>GET /v1/models</code>.</li>
+<li><code>421 relay_path_not_supported</code>: Set <code>openai-api-base</code> to <code>https://cn.nexusvai.xyz/v1</code>.</li>
+<li><code>401 invalid_api_key</code>: Check that the key you passed to Aider is active in the console.</li>
+</ul>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/chat-completions/" title="Chat Completions">Check the parameters for chat requests.</card>
+<card href="/api/docs/models/" title="Model catalog" icon="cube">Compare model capabilities and prices.</card>
+<card href="/api/docs/guides/client-faq/" title="Client FAQ">Look up client errors.</card>
+</cards>

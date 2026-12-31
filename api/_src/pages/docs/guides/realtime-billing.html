@@ -1,48 +1,45 @@
 ---
 title: 计费与限制
-description: 实时语音的价格、分段预扣方式、按档位的会话限制，以及服务端何时结束会话。
+description: 估算语音和后端费用，查看您的账户能同时运行多少个会话。
 tab: realtime
 ---
-<p>实时语音按会话时长计费，后端费用另计，都从账户余额中扣除。服务端分段预扣语音费，会话结束后按实际秒数结算。</p>
+<p>语音从 <code>session.started</code> 开始计费，包括静音时间。NexusVAI 从您的账户余额中扣除语音、后端和搜索费用。使用客户端委派时，您只需支付语音费。</p>
 
 <h2 id="pricing">价格</h2>
 <table>
-<thead><tr><th>项目</th><th>价格</th><th>适用模式</th></tr></thead>
+<thead><tr><th>项目</th><th>价格</th><th>适用范围</th></tr></thead>
 <tbody>
-<tr><td>语音（gpt-live-1）</td><td><strong>¥0.009 / 秒</strong>（¥0.54 / 分钟）</td><td>全部</td></tr>
-<tr><td>GPT-6-Luna 输入</td><td>¥1.2 / 百万 token</td><td>官方后端</td></tr>
-<tr><td>GPT-6-Luna 缓存输入</td><td>¥0.12 / 百万 token</td><td>官方后端</td></tr>
-<tr><td>GPT-6-Luna 输出</td><td>¥6 / 百万 token</td><td>官方后端</td></tr>
-<tr><td>联网搜索</td><td>¥0.12 / 次</td><td>官方后端（启用 <code>web_search</code> 且实际发生搜索时）</td></tr>
-<tr><td>站内模型</td><td>按该模型的<a href="/api/docs/pricing/">价格</a></td><td>站内模型</td></tr>
+<tr><td>语音（<code>gpt-live-1</code>）</td><td><strong>每秒 ¥0.009</strong>（每分钟 ¥0.54）</td><td>所有模式</td></tr>
+<tr><td>GPT-6-Luna 输入</td><td>¥1.2 / MTok</td><td>默认后端</td></tr>
+<tr><td>GPT-6-Luna 缓存输入</td><td>¥0.12 / MTok</td><td>默认后端</td></tr>
+<tr><td>GPT-6-Luna 输出</td><td>¥6 / MTok</td><td>默认后端</td></tr>
+<tr><td>联网搜索</td><td>每次 ¥0.12</td><td>默认后端每次执行 <code>web_search</code> 时（默认开启）</td></tr>
+<tr><td>其他站内模型</td><td><a href="/api/docs/pricing/">模型价格</a></td><td>站内模型</td></tr>
 </tbody>
 </table>
-<p>实际单价以会话开始时 <code>cancri.session.created</code> 中 <code>pricing</code> 返回的数值为准。</p>
+<p>MTok 指一百万 token。在 <a href="/api/docs/guides/realtime-events/#cancri-session-created"><code>cancri.session.created</code></a> 的 <code>pricing</code> 中查看本次会话的单价。</p>
 
 <h2 id="how-billing-works">扣费方式</h2>
-<ul>
-<li><strong>按会话时长，而不是说话时长。</strong>从 <code>session.started</code> 到会话结束，每一秒都计费，包括双方都沉默的时间。不用时请及时发送 <code>session.close</code>。</li>
-<li><strong>分段预扣。</strong>会话开始前预扣 30 秒（¥0.27）；本段还剩约 10 秒时预扣下一段；结束后按实际秒数多退少补。余额连一段都不够时，会话不会开始。</li>
-<li><strong>计费秒数。</strong>以 <code>session.closed</code> 中的 <code>usage.seconds</code> 为准，向上取整。连接异常断开、拿不到最终值时，取最后一次 <code>usage.seconds</code> 与服务端计时中较大的一个。</li>
-<li><strong>没开始不收费。</strong>认证失败、参数被拒、余额不足、上游连接失败等在 <code>session.started</code> 之前结束的会话，预扣金额全部退回。</li>
-<li><strong>后端按回答结算。</strong>官方后端每结束一次回答（<code>response.completed</code> 等带 usage 的终态事件），按其 usage 扣费一次；联网按实际搜索次数扣费。每轮回答都会带上此前的对话作为输入，所以长会话的输入 token 会逐轮增加。</li>
-<li><strong>余额用完。</strong>续段预扣失败时，你会收到 <code>cancri.session.closing</code>（<code>reason</code> 为 <code>insufficient_balance</code>，带 <code>closes_in_seconds</code>）。已预付的时长用完后连接关闭，关闭码为 <code>4402</code>。</li>
-</ul>
+<ol>
+<li><strong>开始。</strong>NexusVAI 预扣 30 秒语音费（¥0.27）。如果余额不足以支付第一段，会话不会开始。如果会话在 <code>session.started</code> 之前失败，预扣金额会全额退回。</li>
+<li><strong>续段。</strong>还剩约 10 秒时，NexusVAI 再预扣 30 秒的费用。如果余额不足，<code>cancri.session.closing</code> 会返回 <code>insufficient_balance</code>，并在 <code>closes_in_seconds</code> 中给出剩余的预付时长。</li>
+<li><strong>使用后端。</strong>当 <code>response.completed</code>、<code>response.incomplete</code> 或 <code>response.failed</code> 返回用量时，GPT-6-Luna 的每次回答收取一次 token 费。之前的对话也计入输入，所以对话越长，费用可能越高。语音预扣不包含模型和搜索费用。余额不足的部分计入 <code>debt</code>。站内模型调用单独列在<a href="/api/console/usage/">用量</a>中。</li>
+<li><strong>结束。</strong>NexusVAI 将 <code>session.closed</code> 中的 <code>usage.seconds</code> 向上取整到秒，并退回未用时长的预付款。如果缺少最终用量，则取最后一次报告的时长和服务端计时中较大的值。</li>
+</ol>
 
-<h3 id="estimates">费用估算</h3>
+<h3 id="estimates">10 分钟通话的费用</h3>
 <table>
-<thead><tr><th>场景</th><th>大约费用</th></tr></thead>
+<thead><tr><th>场景</th><th>估算费用</th></tr></thead>
 <tbody>
-<tr><td>只买语音层，10 分钟</td><td>¥5.4</td></tr>
-<tr><td>官方后端闲聊，10 分钟（Luna token 很少）</td><td>约 ¥5.5</td></tr>
-<tr><td>官方后端，每分钟一次联网问答，10 分钟</td><td>约 ¥5.4 + 10 × ¥0.12 + Luna token ≈ ¥6.7</td></tr>
+<tr><td>客户端委派</td><td>600 × ¥0.009 = ¥5.4</td></tr>
+<tr><td>与 GPT-6-Luna 简短对话，使用少量 token</td><td>约 ¥5.5</td></tr>
+<tr><td>GPT-6-Luna 每分钟搜索一次</td><td>¥5.4 + 10 × ¥0.12 + token 费 ≈ ¥6.7</td></tr>
 </tbody>
 </table>
 
-<h2 id="rate-limits">速率限制</h2>
-<p>实时语音按<strong>会话</strong>限制，而不是按请求：同时进行的会话数、每分钟新建的会话数，以及单个会话的最长时长。档位与 <a href="/api/docs/guides/rate-limits/">API 速率限制</a>的口径相同，取累计充值档位与有效套餐档位中较高的一个；套餐对应的档位为 Go = T1、Plus = T2、Pro = T3。</p>
+<h2 id="rate-limits">会话限制</h2>
 <table>
-<thead><tr><th>档位</th><th>累计充值</th><th>同时会话</th><th>每分钟新建</th><th>单会话最长</th></tr></thead>
+<thead><tr><th>档位</th><th>累计充值</th><th>并发会话数</th><th>每分钟新建</th><th>最长时长</th></tr></thead>
 <tbody>
 <tr><td>T0</td><td>&lt; ¥10</td><td>1</td><td>4</td><td>10 分钟</td></tr>
 <tr><td>T1</td><td>≥ ¥10</td><td>2</td><td>8</td><td>20 分钟</td></tr>
@@ -52,40 +49,35 @@ tab: realtime
 <tr><td>T5</td><td>≥ ¥1,000</td><td>20</td><td>60</td><td>60 分钟</td></tr>
 </tbody>
 </table>
-<ul>
-<li>限额按账户计算，同一账户的所有 Key 共享；团队 Key 计入团队。</li>
-<li>充值或开通套餐后，新档位可能需要几分钟才生效，不需要重新创建 Key。</li>
-<li>超出限制时，握手响应带有 <code>X-Cancri-Live-Tier</code>、<code>X-Cancri-Live-Max-Concurrent</code>、<code>X-Cancri-Live-Max-Duration</code>（秒）和 <code>Retry-After</code> 头。</li>
-<li>全站同时在线的会话数也有上限。服务繁忙时，握手返回 <code>503 live_capacity_exhausted</code>，请按 <code>Retry-After</code> 稍后重试。</li>
-</ul>
+<p>您的<a href="/api/docs/guides/rate-limits/">档位</a>取累计充值档位和有效套餐保底档位中较高的一个：Go 为 T1，Plus 为 T2，Pro 为 T3。变更可能需要几分钟生效。继续使用现有密钥即可。</p>
+<p>同一账户的所有密钥共享这些限额。团队密钥计入团队限额。</p>
+<p>会话限流错误包含 <code>X-Cancri-Live-Tier</code>、<code>X-Cancri-Live-Max-Concurrent</code>、<code>X-Cancri-Live-Max-Duration</code>（秒）和 <code>Retry-After</code>。如果服务容量已满，握手返回 <code>503 live_capacity_exhausted</code>。按 <code>Retry-After</code> 指定的时间等待后再连接。</p>
 
-<h2 id="session-end">会话何时结束</h2>
-<p>除了你主动发送 <code>session.close</code>，服务端会在以下情况结束会话。结束前会发送 <code>cancri.session.closing</code>，其中的 <code>reason</code> 就是下表的值。</p>
+<h2 id="session-end">会话结束的原因</h2>
 <table>
-<thead><tr><th>reason</th><th>触发条件</th></tr></thead>
+<thead><tr><th><code>cancri.session.closing</code> 的原因</th><th>发生了什么</th></tr></thead>
 <tbody>
-<tr><td><code>max_duration</code></td><td>达到本档的单会话最长时长。需要更长的对话时，在客户端自动开启新会话，可以用 <code>session.input</code> 带上历史。</td></tr>
-<tr><td><code>idle_timeout</code></td><td>连续 90 秒（以 <code>limits.idle_timeout_seconds</code> 为准）没有转写、没有后端回答，也没有 <code>session.input_audio.*</code> 以外的客户端事件。只发送音频（包括静音）不算活动。</td></tr>
-<tr><td><code>insufficient_balance</code></td><td>余额不足以预扣下一段。已预付的时长用完后关闭，关闭码为 <code>4402</code>。</td></tr>
-<tr><td><code>billing_unavailable</code></td><td>计费服务暂时不可用，已预付的时长用完后结束。</td></tr>
-<tr><td><code>key_revoked</code></td><td>会话期间 Key 被停用或删除。服务端在每次续段前检查。</td></tr>
-<tr><td><code>banned</code></td><td>会话期间账户被封禁。</td></tr>
-<tr><td><code>upstream_closed</code> / <code>upstream_error</code></td><td>上游连接中断。按已用秒数结算。</td></tr>
-<tr><td><code>start_timeout</code></td><td>连接后 20 秒内没有发送 <code>session.start</code>。</td></tr>
+<tr><td><code>max_duration</code></td><td>您已达到当前档位的时长上限。新建会话，在 <code>session.input</code> 中带上相关历史消息。</td></tr>
+<tr><td><code>idle_timeout</code></td><td>会话空闲超时。转写、委派、后端回复和 <code>session.input_audio.*</code> 以外的有效客户端事件都会重置计时器。本次会话的限制见 <code>limits.idle_timeout_seconds</code>（默认 90 秒）。</td></tr>
+<tr><td><code>insufficient_balance</code></td><td>您的余额不足以支付一段语音费。如果续段失败，服务端会在预付时长用完前约 2 秒开始关闭会话。</td></tr>
+<tr><td><code>billing_unavailable</code></td><td>计费服务未能在预付时长用完前续段。</td></tr>
+<tr><td><code>key_revoked</code></td><td>API 密钥已停用或删除。NexusVAI 在每次续段前检查密钥。</td></tr>
+<tr><td><code>banned</code></td><td>账户或密钥持有人被封禁。</td></tr>
+<tr><td><code>upstream_closed</code> / <code>upstream_error</code></td><td>语音连接中断。您按已用时长付费。</td></tr>
+<tr><td><code>start_timeout</code></td><td>服务端在握手后 20 秒内没有收到 <code>session.start</code>。</td></tr>
 </tbody>
 </table>
-<p>服务端关闭连接时，WebSocket 关闭码为 <code>1000</code>（余额不足时为 <code>4402</code>），关闭原因与 <code>reason</code> 相同。服务更新时，进行中的会话也可能断开，同样按已用秒数结算；建议客户端在非主动关闭时自动重连。</p>
+<p>服务端对 <code>insufficient_balance</code> 使用 WebSocket 关闭码 <code>4402</code>，其他原因使用 <code>1000</code>。即使关闭码为 <code>1000</code>，也要检查关闭原因。如果服务更新中断了连接，重新连接即可继续。您按已用时长付费。</p>
 
 <h2 id="reduce-cost">降低费用</h2>
 <ul>
-<li>不说话时尽快发送 <code>session.close</code>：沉默的时间同样计费。</li>
-<li>不需要联网时，在官方后端里传 <code>tools: []</code>，关闭默认的联网搜索。</li>
-<li>把 <code>reasoning.effort</code> 设为 <code>none</code> 或 <code>low</code>。</li>
-<li>只需要语音交互、回答由自己的程序生成时，使用<a href="/api/docs/guides/realtime-sessions/#voice-only">只买语音层</a>。</li>
+<li>对话结束后立即发送 <code>session.close</code>。</li>
+<li>使用 GPT-6-Luna 时，设置 <code>tools: []</code> 关闭联网搜索，简单任务可将 <code>reasoning.effort</code> 设为 <code>none</code> 或 <code>low</code>。</li>
+<li>如果您的应用已经能生成答案，使用<a href="/api/docs/guides/realtime-sessions/#voice-only">客户端委派</a>。</li>
 </ul>
 
 <h2 id="next-steps">下一步</h2>
 <cards>
-<card href="/api/docs/guides/realtime-errors/" title="错误与排查">握手被拒或会话中断时，按错误码定位原因。</card>
-<card href="/api/console/billing/" title="充值" icon="cube">在控制台查看余额并充值。</card>
+<card href="/api/docs/guides/realtime-errors/" title="错误与排查">查询握手失败或会话报错的原因。</card>
+<card href="/api/console/billing/" title="账单与充值" icon="cube">查看余额并为账户充值。</card>
 </cards>

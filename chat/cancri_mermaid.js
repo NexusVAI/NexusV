@@ -62,7 +62,8 @@
     const hint = block.querySelector(".mermaid-error-hint");
     if (hint) {
       hint.hidden = false;
-      hint.textContent = message || "图表无法渲染，已显示源码。";
+      hint.dataset.chatLabel = message || "图表无法渲染，已显示源码。";
+      hint.textContent = window.NexusLang ? window.NexusLang.t(hint.dataset.chatLabel) : hint.dataset.chatLabel;
     }
   }
 

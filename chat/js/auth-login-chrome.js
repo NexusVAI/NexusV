@@ -603,6 +603,30 @@
         doc.head.append(style);
     }
 
+    // The login island is a separate document. Customize its Chinese source first;
+    // the parent's observer cannot see subsequent OTP, validation or theme updates here.
+    function bindLoginLanguage(doc) {
+        var lang = window.NexusLang;
+        if (!lang) return;
+        var frame = document.getElementById("authLoginFrame");
+        function sync() {
+            if (frame && frame.contentDocument !== doc) return;
+            doc.documentElement.lang = lang.locale();
+            doc.title = lang.t("登录");
+            lang.translate(doc.body);
+        }
+        lang.onChange(sync);
+        sync();
+        new MutationObserver(function (records) {
+            if (lang.get() !== "en") return;
+            records.forEach(function (record) {
+                if (record.type === "childList") record.addedNodes.forEach(lang.translate);
+                else lang.translate(record.target);
+            });
+        }).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true,
+            attributeFilter: ["placeholder", "aria-label", "title"] });
+    }
+
     function customizeLoginDocument(doc) {
         if (!doc || !doc.documentElement || !doc.getElementById("faq")) return false;
         if (doc.documentElement.dataset.cancriLoginExperience === "20260820") return true;
@@ -611,6 +635,7 @@
         applyFaqContent(doc);
         applyFooterContent(doc);
         applyDesktopDownloadButton(doc);
+        bindLoginLanguage(doc);
         doc.documentElement.dataset.cancriLoginExperience = "20260820";
         return true;
     }
@@ -674,7 +699,9 @@
             else button.removeAttribute("aria-busy");
             var label = button.querySelector(".inline-flex.min-w-0") || button;
             if (busy && busyText) {
-                if (label.dataset.idleText === undefined) label.dataset.idleText = label.textContent;
+                // Keep the source label even when the language changes during a request.
+                var source = { authSendOtpBtn: "继续发送电子邮件", authResendOtpBtn: "重新发送", authVerifyOtpBtn: "验证邮箱地址" };
+                if (label.dataset.idleText === undefined) label.dataset.idleText = window.NexusLang && source[button.id] || label.textContent;
                 label.textContent = busyText;
             } else if (!busy && label.dataset.idleText !== undefined) {
                 label.textContent = label.dataset.idleText;

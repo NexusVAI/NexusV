@@ -17,6 +17,8 @@
 (function (root) {
     'use strict';
 
+    function english() { return root.NexusLang && root.NexusLang.get() === 'en'; }
+    function locale() { return root.NexusLang ? root.NexusLang.locale() : 'zh-CN'; }
     var DAY = 86400000;
     var HOUR = 3600000;
     var WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
@@ -40,6 +42,11 @@
         var md = (d.getMonth() + 1) + '月' + d.getDate() + '日';
         var wd = WEEKDAYS[d.getDay()];
         var diff = dayDiff(ts, now);
+        if (english()) {
+            if (diff <= 0) return 'today';
+            if (diff === 1) return 'tomorrow';
+            return 'on ' + d.toLocaleDateString(locale(), { weekday: 'short', month: 'short', day: 'numeric' });
+        }
         if (diff <= 0) return '今天';
         if (diff === 1) return '明天';
         if (diff === 2) return '后天';
@@ -50,15 +57,17 @@
     }
     function fullDate(ts) {
         var d = new Date(ts);
+        if (english()) return d.toLocaleString(locale(), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
         return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + WEEKDAYS[d.getDay()] + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
     }
     function fmtDays(ms) {
         var d = ms / DAY;
         if (d < 1) {
             var h = Math.max(1, Math.round(ms / HOUR));
-            return h + ' 小时';
+            return english() ? h + (h === 1 ? ' hour' : ' hours') : h + ' 小时';
         }
-        return (d < 10 ? Math.round(d * 10) / 10 : Math.round(d)) + ' 天';
+        var count = d < 10 ? Math.round(d * 10) / 10 : Math.round(d);
+        return count + (english() ? (count === 1 ? ' day' : ' days') : ' 天');
     }
     function fmtCny(v) { return '¥' + num(v).toFixed(2); }
 
@@ -127,6 +136,21 @@
         var leftPct = isFinite(p.projectedLeftFrac) ? Math.round(p.projectedLeftFrac * 100) : 0;
         var usable = isFinite(p.msToEmpty) ? fmtDays(p.msToEmpty) : '';
         var daysLeft = isFinite(p.leftMs) ? fmtDays(p.leftMs) : '';
+        if (english()) {
+            var reset = 'Your plan ' + (p.isFinal ? 'expires ' : 'resets ') + resetPhrase + '.';
+            switch (p.state) {
+                case 'none': return { tone: 'muted', headline: 'Subscribe to track your monthly usage here.', sub: 'Free models don’t use plan credits.' };
+                case 'unknown': return { tone: 'muted', headline: 'Couldn’t load usage. Try again later.', sub: '' };
+                case 'empty': return { tone: 'danger', headline: 'You’ve used all your plan credits.', sub: reset + (p.isFinal ? ' Renew to refill your credits.' : '') + ' Until then, paid models use API credits. Free models remain available.' };
+                case 'idle': return { tone: 'calm', headline: 'You still have all your credits.', sub: reset + ' Time left: ' + daysLeft + '.' };
+                case 'warmup': return { tone: 'calm', headline: 'We need more usage data to estimate your pace.', sub: reset };
+                case 'hot':
+                case 'fast': return { tone: p.state === 'hot' ? 'danger' : 'warn', headline: 'Your credits may run out ' + emptyPhrase + '.', sub: 'At this pace, you have about ' + usable + ' of credits left, ' + fmtDays(p.earlyMs) + ' short of the end of this period. ' + reset };
+                case 'surplus': return { tone: 'good', headline: fmtCny(p.remaining) + ' left with ' + daysLeft + ' to go.', sub: reset + ' About ' + leftPct + '% may go unused. Credits don’t roll over.' };
+                case 'chill': return { tone: 'calm', headline: 'At this pace, you’ll have about ' + leftPct + '% left.', sub: reset + ' Time left: ' + daysLeft + '.' };
+                default: return { tone: 'good', headline: 'Your credits are on track to last this period.', sub: reset + ' At this pace, you’ll have about ' + leftPct + '% left.' };
+            }
+        }
         switch (p.state) {
             case 'none':
                 return { tone: 'muted', headline: '还没上车：订阅套餐后，这里会显示每月额度和你的骑行速度。', sub: '免费模型不占套餐额度，随时可用。' };
@@ -335,7 +359,7 @@
                 + '</div>';
             body += '<div class="qp-detail">已用 <b>' + fmtCny(p.used) + '</b> / ' + fmtCny(p.allowance)
                 + ' · 剩余 <b>' + fmtCny(p.remaining) + '</b>'
-                + (p.isFinal ? ' · 订阅 ' + esc(dayPhrase(p.expires, now)) + '到期' : ' · 订阅至 ' + esc(new Date(p.expires).toLocaleDateString('zh-CN')))
+                + (p.isFinal ? ' · 订阅 ' + esc(dayPhrase(p.expires, now)) + '到期' : ' · 订阅至 ' + esc(new Date(p.expires).toLocaleDateString(locale())))
                 + '</div>';
         }
         var bodyEl = host.querySelector('.qp-body');
@@ -360,6 +384,11 @@
 
     var REFRESH_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2.5v3h-3"/></svg>';
 
+    function syncDocsLink(host) {
+        var link = host.querySelector('.qp-links a');
+        if (link) link.href = english() ? '/api/en/docs/guides/rate-limits/' : '/api/docs/guides/rate-limits/';
+    }
+
     function scaffold(host) {
         if (host.getAttribute('data-qp-ready') === '1') return;
         host.setAttribute('data-qp-ready', '1');
@@ -378,6 +407,7 @@
             + '</div>'
             + '<div class="qp-foot"><span class="qp-updated">正在更新…</span><button type="button" class="qp-refresh" aria-label="刷新" title="刷新">' + REFRESH_SVG + '</button></div>'
             + '<div class="qp-links"><a href="/api/docs/guides/rate-limits/" target="_blank" rel="noopener">了解额度与限速</a><a href="#" data-qp-goto="usage">查看用量明细</a></div>';
+        syncDocsLink(host);
         var btn = host.querySelector('.qp-refresh');
         if (btn) btn.addEventListener('click', function () { refresh(true); });
         var go = host.querySelector('[data-qp-goto="usage"]');
@@ -442,6 +472,12 @@
     function init() {
         if (!$('claudeQuotaPace')) return;
         injectNavGate();
+        if (root.NexusLang) root.NexusLang.onChange(function () {
+            var host = $('claudeQuotaPace');
+            if (!host) return;
+            syncDocsLink(host);
+            if (cache && cache.planOk && hasActivePlan()) renderPlan(host, cache.plan, Date.now());
+        });
         document.addEventListener('click', function (ev) {
             var t = ev.target && ev.target.closest && ev.target.closest('[data-snav="quota"]');
             if (t) setTimeout(function () { refresh(false); }, 0);

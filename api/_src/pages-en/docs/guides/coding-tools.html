@@ -1,0 +1,79 @@
+---
+title: Overview
+fullTitle: Coding tools overview | NexusVAI Developers
+description: Connect a coding agent, editor, or chat client to NexusVAI and verify your first request.
+tab: coding
+---
+<p>Choose a guide for your tool, or follow the steps below if your client lets you set a custom Base URL. The URL depends on the API your client uses.</p>
+
+<h2 id="prerequisites">What you need</h2>
+<p><a href="/api/console/keys/">Create an API key</a> and copy the value starting with <code>cancri_sk_</code>. You can use the same key and model IDs across all three APIs.</p>
+
+<h3 id="supported-tools">Find your tool</h3>
+<table>
+<thead><tr><th>Tool</th><th>API</th><th>Base URL</th></tr></thead>
+<tbody>
+<tr><td><a href="/api/docs/guides/codex-cli/">Codex CLI</a></td><td>Responses</td><td><code>https://cn.nexusvai.xyz/v1</code></td></tr>
+<tr><td><a href="/api/docs/guides/claude-code/">Claude Code</a></td><td>Anthropic Messages</td><td><code>https://cn.nexusvai.xyz</code></td></tr>
+<tr><td><a href="/api/docs/guides/opencode/">OpenCode</a></td><td>Chat Completions (default) or Responses</td><td><code>https://cn.nexusvai.xyz/v1</code></td></tr>
+<tr><td><a href="/api/docs/guides/openclaw/#anthropic-provider">OpenClaw</a></td><td>Anthropic Messages</td><td><code>https://cn.nexusvai.xyz</code></td></tr>
+<tr><td><a href="/api/docs/guides/openclaw/#responses-provider">OpenClaw</a></td><td>Responses</td><td><code>https://cn.nexusvai.xyz/v1</code></td></tr>
+<tr><td><a href="/api/docs/guides/aider/">Aider</a></td><td>OpenAI-compatible via LiteLLM</td><td><code>https://cn.nexusvai.xyz/v1</code></td></tr>
+<tr><td><a href="/api/docs/guides/cursor/">Cursor</a>, <a href="/api/docs/guides/cline/">Cline</a>, <a href="/api/docs/guides/continue/">Continue</a></td><td>OpenAI-compatible</td><td><code>https://cn.nexusvai.xyz/v1</code></td></tr>
+<tr><td><a href="/api/docs/guides/cherry-studio/">Cherry Studio</a>, <a href="/api/docs/guides/chatbox/">Chatbox</a>, <a href="/api/docs/guides/lobechat/">LobeChat</a></td><td>OpenAI-compatible</td><td><code>https://cn.nexusvai.xyz/v1</code></td></tr>
+<tr><td><a href="/api/docs/guides/sillytavern/">SillyTavern</a></td><td>Chat Completions</td><td><code>https://cn.nexusvai.xyz/v1</code></td></tr>
+<tr><td><a href="/api/docs/guides/cc-switch/">CC Switch</a></td><td>Depends on the tool</td><td>Use the URL for each tool.</td></tr>
+</tbody>
+</table>
+
+<h2 id="configure">Configure your client</h2>
+<h3 id="base-url">Set the Base URL</h3>
+<p>Check which path your client appends. OpenAI-compatible clients append <code>/chat/completions</code>, <code>/responses</code>, or <code>/models</code>. Include <code>/v1</code> in the Base URL.</p>
+<p>Claude Code and the Anthropic SDK append <code>/v1/messages</code>, <code>/v1/messages/count_tokens</code>, or <code>/v1/models</code>. Leave off <code>/v1</code> to avoid a <code>404</code> at <code>/v1/v1/messages</code>.</p>
+<p>If you can't reach <code>cn.nexusvai.xyz</code>, use <code>https://chat.nexusvai.xyz/functions/v1/api-gateway/v1</code> for OpenAI-compatible clients or <code>https://chat.nexusvai.xyz/functions/v1/api-gateway</code> for Messages. Both hosts use the same keys, model IDs, request formats, and prices.</p>
+
+<h3 id="api-key">Set your API key</h3>
+<p>Paste your key into the client's API key field. For the terminal examples below, replace <code>cancri_sk_...</code> with your key.</p>
+<code-tabs title="Set the environment variable">
+<pre data-lang="bash" data-label="macOS / Linux"># For new terminals, add this line to ~/.zshrc or ~/.bashrc
+export CANCRI_API_KEY="cancri_sk_..."</pre>
+<pre data-lang="powershell" data-label="Windows PowerShell"># Current window
+$env:CANCRI_API_KEY = "cancri_sk_..."
+# New terminals
+setx CANCRI_API_KEY "cancri_sk_..."</pre>
+</code-tabs>
+
+<h3 id="choose-model">Choose a model</h3>
+<p>Copy an <code>id</code> from <a href="/api/docs/models/">the model catalog</a> or run this command:</p>
+<pre data-lang="bash" data-title="List models">curl https://cn.nexusvai.xyz/v1/models \
+  -H "Authorization: Bearer $CANCRI_API_KEY"</pre>
+<p>Enter the ID exactly as it appears, including capitalization and hyphens. Try <code>deepseek-v4.1-flash</code> for chat, <code>gpt-6.3-astra</code> for Codex CLI, or <code>claude-sonnet-5-6</code> for Claude Code.</p>
+
+<h2 id="verify">Verify the connection</h2>
+<p>Send a short message in your client. Open <a href="/api/console/logs/">Logs</a> or use the same key to check its five most recent requests. <code>GET /v1/balance</code> is free.</p>
+<pre data-lang="bash" data-title="Check recent requests">curl "https://cn.nexusvai.xyz/v1/balance?limit=5" \
+  -H "Authorization: Bearer $CANCRI_API_KEY"</pre>
+<p>A <code>200</code> response confirms that the key works. Find your request in <code>recent_usage.data</code> by time and model. If you recently checked the balance, wait 10 seconds and try again.</p>
+<table>
+<thead><tr><th>Field</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td><code>balance</code></td><td>Account balance in CNY, shared by the web app and all keys on the account.</td></tr>
+<tr><td><code>recent_usage.data[].created_at</code></td><td>Request timestamp.</td></tr>
+<tr><td><code>recent_usage.data[].model</code></td><td>Model ID.</td></tr>
+<tr><td><code>recent_usage.data[].prompt_tokens</code></td><td>Billable input tokens.</td></tr>
+<tr><td><code>recent_usage.data[].completion_tokens</code></td><td>Output token count.</td></tr>
+<tr><td><code>recent_usage.data[].status_code</code></td><td>Status recorded at settlement.</td></tr>
+<tr><td><code>recent_usage.data[].cost</code></td><td>Charge in CNY, or <code>null</code> if the amount is unavailable.</td></tr>
+</tbody>
+</table>
+<p><code>limit</code> accepts integers from 0 to 100 and defaults to 20. The list only includes requests made with this key. See <a href="/api/docs/guides/usage/">Balance and usage</a> for the full response.</p>
+
+<h2 id="troubleshooting">Troubleshoot</h2>
+<p>If chat works but you see no requests for agent tasks or inline completions, check whether your editor applies the custom Base URL to those features. <a href="/api/docs/guides/cursor/#verify">Test each feature separately in Cursor</a>.</p>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/codex-cli/" title="Codex CLI">Configure Responses and enable incremental uploads.</card>
+<card href="/api/docs/guides/claude-code/" title="Claude Code" icon="cube">Set up Messages in your terminal.</card>
+<card href="/api/docs/guides/client-faq/" title="Client FAQ">Look up an error or check prompt caching.</card>
+</cards>

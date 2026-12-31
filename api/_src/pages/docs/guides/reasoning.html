@@ -1,46 +1,64 @@
 ---
 title: 推理模型
-description: 在 NexusVAI API 中选择推理模型、调整推理强度，并了解输出与多轮对话处理方式。
+description: 设置推理强度，为推理 token 预留预算，并在请求之间传递上下文。
 tab: models
 lead: false
 ---
-<p>推理模型适合多步骤问题，例如复杂代码分析、规划和比较候选方案。用 <strong>NexusVAI API</strong> 试用时，先在<a href="/api/docs/models/">模型目录</a>确认能力与上下文长度，再用代表性问题比较质量、延迟和费用。</p>
+<p>推理模型在回答前会用一部分输出预算分析问题。需要权衡不同方案时，可以试用推理模型，例如决定多久备份一次数据，才能控制潜在损失。</p>
 
-<h2 id="get-started-with-reasoning">开始使用推理</h2>
-<p>通过 <a href="/api/reference/responses/">Responses API</a> 发送任务说明。先按照<a href="/api/docs/quickstart/#create-key">快速开始</a>设置 <code>CANCRI_API_KEY</code>，并确认示例模型 ID 在 <a href="/api/reference/models/">GET /v1/models</a> 中可用。</p>
-<pre data-lang="bash" data-label="cURL" data-title="调整推理强度">curl https://cn.nexusvai.xyz/v1/responses \
-  -H "Content-Type: application/json" \
+<h2 id="get-started-with-reasoning">发送推理请求</h2>
+<p>设置 <a href="/api/docs/quickstart/#create-key"><code>CANCRI_API_KEY</code></a>，从 <a href="/api/reference/models/"><code>GET /v1/models</code></a> 中选择模型。下面的 <a href="/api/reference/responses/">Responses</a> 请求要求模型比较两个方案。</p>
+<pre data-lang="bash" data-label="cURL" data-title="比较恢复方案">curl https://cn.nexusvai.xyz/v1/responses \
   -H "Authorization: Bearer $CANCRI_API_KEY" \
-  -d '{"model":"gpt-6-astra","reasoning":{"effort":"high"},"input":"比较三种数据备份方案，并说明各自如何验证可恢复。"}'</pre>
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gpt-6.3-astra",
+    "reasoning": {"effort": "high"},
+    "input": "比较每晚备份和每小时快照两种方案。我们最多能接受丢失一小时的数据。哪个方案符合要求？如何测试？"
+  }'</pre>
+<p>从返回消息的 <code>output_text</code> 块中读取答案。检查建议的测试是否能测出恢复的数据距今有多久。</p>
 
-<h2 id="reasoning-effort">推理强度</h2>
-<p>Responses 使用 <code>reasoning.effort</code>；Chat Completions 使用 <code>reasoning_effort</code>。这些字段只对支持它的模型生效。各协议的取值和限制见 <a href="/api/docs/guides/responses/#reasoning">Responses 指南</a>与 <a href="/api/docs/guides/chat-completions/#reasoning">Chat Completions 指南</a>。</p>
+<h2 id="reasoning-effort">设置推理强度</h2>
+<p>推理强度引导模型决定分析任务的深度。使用对应 API 的字段。</p>
+<table>
+<thead><tr><th>API</th><th>字段</th></tr></thead>
+<tbody>
+<tr><td><a href="/api/docs/guides/responses/#reasoning">Responses</a></td><td><code>reasoning.effort</code></td></tr>
+<tr><td><a href="/api/docs/guides/chat-completions/#reasoning">Chat Completions</a></td><td><code>reasoning_effort</code></td></tr>
+<tr><td><a href="/api/docs/guides/messages/#thinking">Messages</a></td><td><code>thinking</code> 和 <code>output_config.effort</code></td></tr>
+</tbody>
+</table>
 
-<h2 id="reasoning-mode">选择推理模式</h2>
-<p>从模型默认行为开始，只有代表性测试显示质量收益时才提高强度。遇到需快速回答的请求，可用较低强度或更快的模型；不要假定其他平台的模式和取值与本站相同。</p>
+<h2 id="reasoning-mode">选择强度档位</h2>
+<p>先使用模型默认值。如果响应时间很重要，试试 <code>low</code>。如果模型漏掉了约束，试试 <code>high</code>。用相同的测试用例比较这两档。</p>
 
-<h2 id="how-reasoning-works">推理的工作原理</h2>
-<p>模型可能先消耗一部分输出预算完成内部推理，再给出可见答案。不要依赖内部推理文本：应用应以最终答案、可验证的结论和工具结果为准。</p>
+<h2 id="how-reasoning-works">推理 token 的工作方式</h2>
+<p>推理 token 和可见答案共用输出预算。如果模型将全部预算用于推理，您可能还没看到文本就已经产生了输出费用。</p>
 
 <h2 id="controlling-costs">控制成本</h2>
-<p>让输入涵盖必要的规则、约束和相关数据，去掉无关上下文。用 <code>max_output_tokens</code> 限制 Responses 的输出预算，并给复杂任务留出空间；用量和费用在<a href="/api/docs/guides/usage/">用量记录</a>与<a href="/api/docs/pricing/">价格页</a>核对。</p>
+<p>在 Responses 中设置 <code>max_output_tokens</code>。如果 <code>status</code> 为 <code>incomplete</code> 且 <code>incomplete_details.reason</code> 为 <code>max_output_tokens</code>，降低推理强度或提高上限。</p>
+<p>比较各次运行的 <code>usage.output_tokens</code>。在<a href="/api/docs/guides/usage/">用量记录</a>和<a href="/api/docs/pricing/">模型价格</a>中核对费用。</p>
 
-<h2 id="preserve-reasoning-across-calls">跨调用管理上下文</h2>
-<p>网关不保存服务端会话。把对话历史以及需要保留的函数调用和函数结果放进下一轮 <code>input</code>；不要用 <code>previous_response_id</code> 代替历史。见<a href="/api/docs/guides/responses/#multi-turn">多轮对话</a>和<a href="/api/docs/guides/responses/#tools">函数调用往返</a>。</p>
+<h2 id="preserve-reasoning-across-calls">在请求之间传递上下文</h2>
+<p>在下一次请求的 <code>input</code> 中发送相关消息。带上每个<a href="/api/docs/guides/responses/#tools">函数调用及其结果</a>。通过 HTTP 进行<a href="/api/docs/guides/responses/#multi-turn">多轮对话</a>时，在本地保留历史，以便在没有 <code>previous_response_id</code> 时继续对话。</p>
 
-<h2 id="change-reasoning-mid-conversation">在对话中调整推理强度</h2>
-<p>下一次请求可以在带上历史的同时选择新的 <code>reasoning.effort</code>。不要依赖未在 API 参考中列出的会话更新字段。</p>
+<h2 id="change-reasoning-mid-conversation">在不同轮次间调整强度</h2>
+<p>在每次请求中设置 <code>reasoning.effort</code>。例如，比较恢复方案时用 <code>high</code>，将选定的方案整理成检查清单时用 <code>low</code>。</p>
 
-<h2 id="reasoning-summaries">推理摘要</h2>
-<p>模型返回公开的推理文本时，Responses 响应可在 <code>reasoning</code> 输出项中提供摘要；该输出项不一定存在。正文仍从消息中的 <code>output_text</code> 读取。</p>
+<h2 id="reasoning-summaries">读取推理摘要</h2>
+<p>部分模型在 <code>output</code> 中返回 <code>reasoning</code> 项。从它的 <code>summary</code> 数组中读取 <code>summary_text</code> 块。即使没有摘要，您的应用也可以使用答案。</p>
 
 <span id="phase-parameter"></span>
-<h2 id="advice-on-prompting">提示词编写建议</h2>
-<p>明确目标、已知条件和成功标准；要得到验证材料时，要求列出假设、测试结果或依据，而不是要求展示内部思考。</p>
+<h2 id="advice-on-prompting">要求提供依据</h2>
+<p>说明要做的决定、约束和所需的依据。以备份为例，可以问一次快照失败会有什么影响，以及运维人员如何发现问题。</p>
 
-<h2 id="use-case-examples">应用场景示例</h2>
-<ul><li>为大型变更做规划：要求分步列出依赖、风险和每一步的验证方式。</li><li>分析复杂数据：要求标明数据缺口，并解释结论依据。</li><li>阅读代码：让模型指出可观察的错误和最小回归测试，而不是只给猜测。</li></ul>
-<p>更多例子见<a href="/api/docs/guides/reasoning-best-practices/">推理最佳实践</a>。</p>
+<h2 id="use-case-examples">提示词示例</h2>
+<ul>
+<li><strong>规划：</strong>哪些迁移步骤可以并行执行？列出阻碍其余各步的依赖项。</li>
+<li><strong>数据分析：</strong>哪些缺失记录可能改变这个结论？标出受影响的行。</li>
+<li><strong>代码审查：</strong>给出能复现此错误的最小输入和一个回归测试。</li>
+</ul>
+<p>参阅<a href="/api/docs/guides/reasoning-best-practices/">推理最佳实践</a>和<a href="/api/docs/guides/code-generation/">代码生成</a>。</p>
 
 <!-- local-reference -->
 <!-- 原中文参考稿保留供编辑核对，不参与构建。 -->

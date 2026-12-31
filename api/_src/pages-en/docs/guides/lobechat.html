@@ -1,0 +1,42 @@
+---
+title: LobeChat
+description: Connect LobeChat to NexusVAI using an OpenAI-compatible Base URL.
+tab: coding
+---
+<p>In LobeChat, use the <strong>OpenAI</strong> or <strong>Custom OpenAI</strong> section to set the address for model requests.</p>
+
+<h2 id="prerequisites">What you need</h2>
+<ul>
+<li>Access to LobeChat.</li>
+<li>A <a href="/api/console/keys/">NexusVAI API key</a>.</li>
+</ul>
+
+<h2 id="configure">Configure LobeChat</h2>
+<ol>
+<li>Select your avatar in the lower left and open <strong>Settings → Language Models</strong>.</li>
+<li>Expand <strong>OpenAI</strong> or <strong>Custom OpenAI</strong> and turn it on.</li>
+<li>Enter your key and the following Base URL.</li>
+</ol>
+<table>
+<thead><tr><th>Setting</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>API Key</td><td><code>cancri_sk_...</code></td></tr>
+<tr><td>API Proxy Address / Base URL</td><td><code>https://cn.nexusvai.xyz/v1</code></td></tr>
+</tbody>
+</table>
+
+<h2 id="verify">Verify the connection</h2>
+<p>Select a NexusVAI model and send a short message. After you receive a reply, use <a href="/api/docs/guides/coding-tools/#verify"><code>GET /v1/balance</code></a> to check the model ID and charge.</p>
+
+<h2 id="troubleshooting">Troubleshoot</h2>
+<ul>
+<li><strong>Only the default OpenAI models appear.</strong> Enter a model ID manually, such as <code>deepseek-v4.1-flash</code>.</li>
+<li><code>404 model_not_found</code>: Check the ID against <code>GET /v1/models</code>.</li>
+<li><code>421 relay_path_not_supported</code>: Include the final <code>/v1</code> in <strong>API Proxy Address</strong>.</li>
+</ul>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/models/" title="Model catalog">Find a model ID to enter in LobeChat.</card>
+<card href="/api/docs/guides/client-faq/" title="Client FAQ" icon="cube">Check the request path or API key.</card>
+</cards>

@@ -1,7 +1,7 @@
 ---
 title: 列出模型
 fullTitle: 列出模型（GET /v1/models）| NexusVAI Developers
-description: 列出当前可以通过 API 调用的模型 ID，返回 OpenAI 兼容格式；Anthropic 客户端会收到 Anthropic 格式。
+description: 查找文本生成模型的 ID 和输出上限。
 layout: wide
 tab: reference
 transform: true
@@ -26,9 +26,7 @@ js: /api/assets/reference.js
 <div class="stldocs-method-content-column _contentColumn_1btwc_16">
 
 <div class="stldocs-method-description _description_1btwc_20"><div class="ref-prose">
-<p>列出当前可以通过 API 调用的模型。返回的 <code>id</code> 就是请求中 <code>model</code> 的取值，三个文本生成端点共用这一份列表。模型的价格、上下文长度与能力见<a href="/api/docs/models/">模型目录</a>。</p>
-<p>这个端点不校验密钥、不计费。列表只包含 API 可用的文本模型；图像与视频模型、只在桌面端开放的模型不在其中。</p>
-<callout type="info"><p><code>GET /v1/models</code> 能返回结果，不代表推理接口可用：API 维护期间（<code>503 api_paused</code>）它仍可读取。要确认密钥有效，请调用 <a href="/api/reference/balance/">GET /v1/balance</a>。</p></callout>
+<p>列出 Chat Completions、Responses 和 Messages 可用的公开模型。在请求中将 <code>model</code> 设为列表中的 <code>id</code>。此端点免费，无需 API 密钥。</p>
 </div></div>
 
 <div class="stldocs-method-info _info_1btwc_39">
@@ -38,17 +36,17 @@ js: /api/assets/reference.js
 <div class="stldocs-method-parameters _properties_1btwc_61" data-stldocs-property-group="headers"><div class="stldocs-properties _properties_mjoyi_119">
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="header-authorization">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">Authorization</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span><span class="ref-flag" data-flag="optional">可选</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>可以照常携带，网关不会校验。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>作为 Bearer token 发送的 API 密钥。此端点忽略该请求头。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="header-anthropic-version">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">anthropic-version</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span><span class="ref-flag" data-flag="optional">可选</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>带上这个请求头（或 <code>User-Agent</code> 中含 <code>anthropic</code> / <code>claude</code>）时返回 <a href="#returns-anthropic">Anthropic 格式</a>。Anthropic SDK 与 Claude Code 会自动带上。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>API 版本，例如 <code>2023-06-01</code>。值非空或 <code>User-Agent</code> 含 <code>anthropic</code> 或 <code>claude</code> 时，返回 <a href="#returns-anthropic">Anthropic 格式</a>。</p></div>
 </div></div>
 </div></div>
 </div>
 
 <div class="_section_1btwc_47" id="returns">
-<h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>返回</span><button type="button" class="_Button_6dmow_1 ml-auto appearance-none border-0 bg-transparent" data-color="secondary" data-variant="ghost" data-size="sm" aria-expanded="false" data-reference-property-toggle="returns"><span class="_ButtonInner_6dmow_4"><span data-reference-expand-label="true"><span class="inline-flex items-center gap-1"><span>展开</span><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 7a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 1 1-2 0V8h-3a1 1 0 0 1-1-1Zm-5 5a1 1 0 0 1 1 1v3h3a1 1 0 1 1 0 2H7a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1Z" clip-rule="evenodd"></path></svg></span></span><span data-reference-collapse-label="true" hidden=""><span class="inline-flex items-center gap-1"><span>收起</span><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 14a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 1 1-2 0v-3H6a1 1 0 0 1-1-1Zm9-9a1 1 0 0 1 1 1v3h3a1 1 0 1 1 0 2h-4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"></path></svg></span></span></span></button></h5>
+<h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>返回（OpenAI 格式）</span><button type="button" class="_Button_6dmow_1 ml-auto appearance-none border-0 bg-transparent" data-color="secondary" data-variant="ghost" data-size="sm" aria-expanded="false" data-reference-property-toggle="returns"><span class="_ButtonInner_6dmow_4"><span data-reference-expand-label="true"><span class="inline-flex items-center gap-1"><span>展开</span><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 7a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 1 1-2 0V8h-3a1 1 0 0 1-1-1Zm-5 5a1 1 0 0 1 1 1v3h3a1 1 0 1 1 0 2H7a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1Z" clip-rule="evenodd"></path></svg></span></span><span data-reference-collapse-label="true" hidden=""><span class="inline-flex items-center gap-1"><span>收起</span><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 14a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 1 1-2 0v-3H6a1 1 0 0 1-1-1Zm9-9a1 1 0 0 1 1 1v3h3a1 1 0 1 1 0 2h-4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"></path></svg></span></span></span></button></h5>
 <div class="stldocs-method-returns _properties_1btwc_61" data-stldocs-property-group="returns"><div class="stldocs-properties _properties_mjoyi_119">
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-object">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">object</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-string">"list"</span></span></div>
@@ -57,27 +55,27 @@ js: /api/assets/reference.js
 <details class="stldocs-expander _disclosure_mjoyi_138">
 <summary class="stldocs-expander-summary _summary_mjoyi_12"><span class="stldocs-expander-summary-icon _icon_mjoyi_143" aria-hidden="true"></span><div class="stldocs-expander-summary-content _summaryContent_mjoyi_12"><div class="stldocs-property-info _info_mjoyi_16" id="returns-data">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">data</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-array">array of </span><span class="stldocs-type-plain">object</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>可用的模型，一次全部返回，没有分页。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>一次返回所有可用模型。部分条目包含用于菜单的 <code>display_name</code>。</p></div>
 </div></div></summary>
 <div class="stldocs-expander-content _disclosureContent_mjoyi_189"><div class="stldocs-property-children _children_mjoyi_192"><div class="stldocs-properties _properties_mjoyi_119">
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-data-id">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">id</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>模型 ID，大小写与连字符必须原样使用。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>模型 ID。保留原有的大小写和连字符。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-data-object">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">object</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-string">"model"</span></span></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-data-created">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">created</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">integer</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>固定值，不代表模型的发布或上架时间。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>占位用的 Unix 时间戳，单位为秒。仅用于兼容 API。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-data-owned_by">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">owned_by</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>通常为 <code>cancri</code>。不要用它判断模型厂商。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>目录中的所有者标签，通常为 <code>cancri</code>。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-data-max_output_tokens">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">max_output_tokens</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">integer</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>NexusVAI 扩展字段：该模型单次输出的上限。请求没有设置输出上限时，网关按这个值补上 <code>max_tokens</code>。目录中没有这个数时省略。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>模型的输出 token 上限，有值时返回。Chat Completions 和 Messages 用此值作为 <code>max_tokens</code> 的默认值。</p></div>
 </div></div>
 </div></div></div>
 </details>
@@ -90,18 +88,19 @@ js: /api/assets/reference.js
 <div class="stldocs-method-returns _properties_1btwc_61" data-stldocs-property-group="returns-anthropic"><div class="stldocs-properties _properties_mjoyi_119">
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="anthropic-data">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">data</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-array">array of </span><span class="stldocs-type-plain">object</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>每项包含 <code>type: "model"</code>、<code>id</code>、<code>display_name</code>（与 <code>id</code> 相同）与 <code>created_at</code>（ISO 8601 时间，同样是固定值）。不包含 <code>max_output_tokens</code>。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>每个模型包含 <code>type: "model"</code>、<code>id</code>、<code>display_name</code>（默认为 <code>id</code>）和 <code>created_at</code>（占位用的 ISO 8601 时间戳）。如需 <code>max_output_tokens</code>，请使用 OpenAI 格式。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="anthropic-has_more">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">has_more</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">boolean</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>始终为 <code>false</code>。分页参数（<code>limit</code>、<code>before_id</code>、<code>after_id</code>）会被忽略。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>始终为 <code>false</code>。API 忽略 <code>limit</code>、<code>before_id</code> 和 <code>after_id</code>。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="anthropic-first_id">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">first_id</span></span><span class="stldocs-text-punctuation"> / </span><span class="stldocs-text-identifier">last_id</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string or null</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>列表中第一个与最后一个模型的 ID。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>第一个和最后一个模型的 ID，列表为空时为 <code>null</code>。</p></div>
 </div></div>
 </div></div>
-<p class="ref-section-foot">目录中的模型会上下架，列表可能要几分钟后才反映变化。<code>GET /v1/models/{id}</code> 不存在，会返回 <code>404</code>。</p>
+<p class="ref-section-foot">目录变化可能要几分钟后才会显示。要查找单个模型，请按 ID 筛选 <code>data</code>。<code>GET /v1/models/{id}</code> 返回 <code>404</code>。</p>
+<p class="ref-section-foot">出现 <code>503 api_paused</code> 时，仍可读取列表。要验证密钥，请调用 <a href="/api/reference/balance/">GET /v1/balance</a>。价格、上下文窗口和模型能力见<a href="/api/docs/models/">模型目录</a>。</p>
 </div>
 
 </div>
@@ -109,7 +108,7 @@ js: /api/assets/reference.js
 
 <div class="stldocs-method-example _example_1btwc_28 not-content">
 <div class="stldocs-snippet-multi" data-ref-examples>
-<div class="_root_1v3qb_1"><div role="radiogroup" class="_SegmentedControl_16x8u_1 _options_1v3qb_8" data-size="xl" aria-label="请求示例"><div class="_SegmentedControlThumb_16x8u_226" data-ref-thumb></div><button type="button" role="radio" aria-checked="true" data-state="on" class="_SegmentedControlOption_16x8u_142" data-ref-example="0"><span class="relative">OpenAI 格式</span></button><button type="button" role="radio" aria-checked="false" data-state="off" tabindex="-1" class="_SegmentedControlOption_16x8u_142" data-ref-example="1"><span class="relative">Anthropic 格式</span></button></div></div>
+<div class="_root_1v3qb_1"><div role="radiogroup" class="_SegmentedControl_16x8u_1 _options_1v3qb_8" data-size="xl" aria-label="请求示例"><div class="_SegmentedControlThumb_16x8u_226" data-ref-thumb></div><button type="button" role="radio" aria-checked="true" data-state="on" class="_SegmentedControlOption_16x8u_142" data-ref-example="0"><span class="relative">OpenAI</span></button><button type="button" role="radio" aria-checked="false" data-state="off" tabindex="-1" class="_SegmentedControlOption_16x8u_142" data-ref-example="1"><span class="relative">Anthropic</span></button></div></div>
 <div class="stldocs-snippet-multi-content">
 
 <div class="stldocs-snippet-multi-pane" data-ref-pane="0">
@@ -143,18 +142,18 @@ for await (const model of client.models.list()) {
   "object": "list",
   "data": [
     {
-      "id": "deepseek-v4-flash",
+      "id": "deepseek-v4.1-flash",
       "object": "model",
       "created": 1740000000,
       "owned_by": "cancri",
-      "max_output_tokens": 32000
+      "max_output_tokens": 32768
     },
     {
-      "id": "gpt-6-astra",
+      "id": "gpt-6.3-astra",
       "object": "model",
       "created": 1740000000,
       "owned_by": "cancri",
-      "max_output_tokens": 32000
+      "max_output_tokens": 128000
     }
   ]
 }</pre>
@@ -163,7 +162,7 @@ for await (const model of client.models.list()) {
 
 <div class="stldocs-snippet-multi-pane" data-ref-pane="1" hidden>
 <div class="ref-snippet-head" data-method="GET">
-<code-tabs title="列出模型（Anthropic 格式）">
+<code-tabs title="列出模型（Anthropic）">
 <pre data-lang="bash" data-label="cURL">curl https://cn.nexusvai.xyz/v1/models \
   -H "anthropic-version: 2023-06-01"</pre>
 <pre data-lang="python" data-label="Python">import os
@@ -193,20 +192,20 @@ for await (const model of client.models.list()) {
   "data": [
     {
       "type": "model",
-      "id": "deepseek-v4-flash",
-      "display_name": "deepseek-v4-flash",
+      "id": "deepseek-v4.1-flash",
+      "display_name": "deepseek-v4.1-flash",
       "created_at": "2025-02-19T21:20:00.000Z"
     },
     {
       "type": "model",
-      "id": "claude-sonnet-5-5",
-      "display_name": "claude-sonnet-5-5",
+      "id": "claude-sonnet-5-6",
+      "display_name": "claude-sonnet-5-6",
       "created_at": "2025-02-19T21:20:00.000Z"
     }
   ],
   "has_more": false,
-  "first_id": "deepseek-v4-flash",
-  "last_id": "claude-sonnet-5-5"
+  "first_id": "deepseek-v4.1-flash",
+  "last_id": "claude-sonnet-5-6"
 }</pre>
 </div>
 </div>
@@ -216,23 +215,23 @@ for await (const model of client.models.list()) {
 </div>
 
 <div class="stldocs-method-response-column _responses_1btwc_72">
-<h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>返回示例</span></h5>
+<h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>响应示例</span></h5>
 <pre data-lang="json" data-title="响应示例">{
   "object": "list",
   "data": [
     {
-      "id": "deepseek-v4-flash",
+      "id": "deepseek-v4.1-flash",
       "object": "model",
       "created": 1740000000,
       "owned_by": "cancri",
-      "max_output_tokens": 32000
+      "max_output_tokens": 32768
     },
     {
-      "id": "gpt-6-astra",
+      "id": "gpt-6.3-astra",
       "object": "model",
       "created": 1740000000,
       "owned_by": "cancri",
-      "max_output_tokens": 32000
+      "max_output_tokens": 128000
     }
   ]
 }</pre>

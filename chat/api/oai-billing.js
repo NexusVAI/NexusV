@@ -5,17 +5,20 @@
 
   var GW = (window.__SUPABASE_URL__ || "https://chat.nexusvai.xyz") + "/functions/v1/chat-gateway";
   var sb = null;
+  var locale = window.NexusLang ? window.NexusLang.locale() : "zh-CN";
+  function pick(zh, en) { return window.NexusLang ? window.NexusLang.pick(zh, en) : zh; }
+  function tr(text) { return window.NexusLang ? window.NexusLang.t(text) : text; }
 
   function $(id) { return document.getElementById(id); }
   function fmtCny(n) {
     var v = Number(n);
     if (!Number.isFinite(v)) return "¥—";
-    return "¥" + v.toFixed(2);
+    return "¥" + v.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
   function fmtDate(s) {
     var d = new Date(s);
     if (isNaN(d.getTime())) return "—";
-    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    return d.toLocaleDateString(locale);
   }
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -54,12 +57,7 @@
 
   // ── 侧边栏本地化 + 用户芯片（与 oai-console-data.js 同步）──
   function detectLang() {
-    try {
-      var saved = localStorage.getItem("lang");
-      if (saved === "zh" || saved === "en") return saved;
-    } catch (e) {}
-    var nav = (navigator.language || navigator.userLanguage || "en").toLowerCase();
-    return nav.indexOf("zh") >= 0 ? "zh" : "en";
+    return window.NexusLang ? window.NexusLang.get() : "zh";
   }
 
   function findTextNodes(text, root) {
@@ -67,7 +65,7 @@
     var walker = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT, null);
     while (walker.nextNode()) {
       var n = walker.currentNode;
-      if (n.nodeValue && n.nodeValue.trim() === text) out.push(n);
+      if (n.nodeValue && n.nodeValue.trim() === text && !n.parentElement.closest("[data-no-i18n]")) out.push(n);
     }
     return out;
   }
@@ -77,12 +75,12 @@
   }
 
   function applyPageLocale() {
-    var lang = detectLang();
-    document.documentElement.lang = lang === "zh" ? "zh-CN" : "en-US";
-    if (lang !== "zh") return;
+    if (detectLang() !== "zh") return;
+    document.documentElement.lang = "zh-CN";
     [
       ["Home", "首页"],
       ["API Keys", "API 密钥"],
+      ["API keys", "API 密钥"],
       ["Usage", "用量"],
       ["Logs", "日志"],
       ["Billing", "账单"],
@@ -101,16 +99,16 @@
       return;
     }
     var email = (user && user.email) || "";
-    var name = email.split("@")[0] || "User";
-    var initial = name.charAt(0).toUpperCase() || "U";
-    // 与 oai-console-data.js 同款：两种文案都替换，结果不依赖 applyPageLocale 的先后
-    replaceAllText("Personal", email || name);
-    replaceAllText("个人", email || name);
-    document.querySelectorAll("span, div").forEach(function (node) {
-      if (node.childNodes.length === 1 && node.textContent === "P") {
-        node.textContent = initial;
-      }
-    });
+    var name = document.querySelector("._8xLvG ._6UBrL");
+    var initial = document.querySelector("._8xLvG .bJhsr");
+    if (name) {
+      name.setAttribute("data-no-i18n", "");
+      name.textContent = email || tr("用户");
+    }
+    if (initial) {
+      initial.setAttribute("data-no-i18n", "");
+      initial.textContent = email.charAt(0).toUpperCase() || "U";
+    }
   }
 
   // ── Tabs（hash 记忆：#plan / #api / #bills）──
@@ -178,7 +176,8 @@
     var d = Math.floor(ms / 86400000);
     var h = Math.floor((ms % 86400000) / 3600000);
     var m = Math.floor((ms % 3600000) / 60000);
-    return d > 0 ? d + " 天 " + h + " 小时" : h > 0 ? h + " 小时 " + m + " 分钟" : m + " 分钟";
+    return pick(d > 0 ? d + " 天 " + h + " 小时" : h > 0 ? h + " 小时 " + m + " 分钟" : m + " 分钟",
+      d > 0 ? d + "d " + h + "h" : h > 0 ? h + "h " + m + "m" : m + "m");
   }
 
   function setConvertMsg(text, kind) {
@@ -212,22 +211,22 @@
       var credit = q ? Number(q.credit_cny) || 0 : 0;
       var enough = Number.isFinite(bal) && bal >= price;
       var label = activeCode === p.plan_code ? "用余额续费" : (q && q.is_upgrade ? "折价升级" : "用余额换购");
-      var meta = "月度额度 " + fmtCny(p.allowance_cny) + " · " + p.duration_days + " 天";
-      if (Number(p.burn_multiplier) > 1) meta += " · 套餐内 ×" + Number(p.burn_multiplier) + " 计扣";
-      if (credit > 0) meta += " · 已折抵旧套餐剩余 " + fmtCny(credit);
-      if (!enough && Number.isFinite(bal)) meta += " · 还差 " + fmtCny(price - bal) + "，可充值凑单";
-      if (isDowngrade) meta += " · 有效期内不可换低档";
+      var meta = pick("月度额度 ", "Monthly limit: ") + fmtCny(p.allowance_cny) + " · " + p.duration_days + pick(" 天", " days");
+      if (Number(p.burn_multiplier) > 1) meta += pick(" · 套餐内 ×" + Number(p.burn_multiplier) + " 计扣", " · Charged at " + Number(p.burn_multiplier) + "×");
+      if (credit > 0) meta += pick(" · 旧套餐折抵 ", " · Plan credit: ") + fmtCny(credit);
+      if (!enough && Number.isFinite(bal)) meta += pick(" · 还需充值 ", " · Top up another ") + fmtCny(price - bal);
+      if (isDowngrade) meta += pick(" · 有效期内不可换低档", " · Downgrade after expiry");
       var priceHtml = price < listPrice
         ? fmtCny(price) + ' <s style="opacity:.55;font-weight:400">' + fmtCny(listPrice) + "</s>"
         : fmtCny(price);
-      return '<div class="convert-plan-row"><div><div class="convert-plan-name">' + esc(p.display_name || p.plan_code) +
-        " 套餐 · " + priceHtml + '</div><div class="convert-plan-meta">' + esc(meta) + "</div></div>" +
+      return '<div class="convert-plan-row"><div><div class="convert-plan-name">' + esc(tr(p.display_name || p.plan_code)) +
+        pick(" 套餐 · ", " plan · ") + priceHtml + '</div><div class="convert-plan-meta">' + esc(meta) + "</div></div>" +
         '<button type="button" class="convert-btn" data-plan="' + esc(p.plan_code) + '" data-price="' + price + '"' +
         ((enough && !isDowngrade) ? "" : " disabled") + ">" + label + "</button></div>";
     }).join("");
     card.innerHTML =
-      '<div class="convert-title"><span class="convert-badge">限时</span>API 余额换购套餐<span style="font-weight:400;font-size:13px;color:var(--color-text-secondary)">· 剩余 ' + esc(countdown) + "</span></div>" +
-      '<div class="convert-desc">限时窗口内，钱包余额可等值换购订阅套餐：扣除对应套餐价，剩余余额继续用于 API 按量；余额不足可先<a href="' + SHOP_URL + '" target="_blank" rel="noopener">买张充值卡</a>凑单。</div>' +
+      '<div class="convert-title"><span class="convert-badge">限时</span>API 余额换购套餐<span style="font-weight:400;font-size:13px;color:var(--color-text-secondary)">· ' + esc(pick("剩余 " + countdown, countdown + " left")) + "</span></div>" +
+      '<div class="convert-desc">用 API 余额购买套餐，剩余余额可继续用于 API 调用。 <a href="' + SHOP_URL + '" target="_blank" rel="noopener">购买充值卡</a></div>' +
       '<div class="convert-plans">' + rows + "</div>" +
       '<div class="convert-msg" id="convert-msg"></div>';
     card.hidden = false;
@@ -244,15 +243,18 @@
     var price = Number(btn.dataset.price);
     var p = null;
     convertState.catalog.forEach(function (x) { if (x.plan_code === planCode) p = x; });
-    var name = p ? (p.display_name || planCode) : planCode;
+    var name = tr(p ? (p.display_name || planCode) : planCode);
     var isUp = p && p.quote && p.quote.is_upgrade;
-    if (!window.confirm("确认用钱包余额换购 " + name + " 套餐？将扣除 " + fmtCny(price) + (isUp ? "（升级价已按旧套餐剩余天数折抵）" : "") + "，剩余余额继续用于 API 按量。")) return;
+    if (!window.confirm(pick(
+      "确认从钱包扣除 " + fmtCny(price) + " 购买 " + name + " 套餐？" + (isUp ? "升级价已折抵旧套餐剩余天数。" : "") + "剩余余额可继续用于 API 调用。",
+      "Use " + fmtCny(price) + " from your wallet to buy the " + name + " plan? " + (isUp ? "The price includes credit for unused days. " : "") + "You can still use the remaining balance for API calls."
+    ))) return;
     btn.disabled = true;
     setConvertMsg("正在换购…", "");
     try {
       var res = await callGateway("buy_plan_v4_with_wallet", { plan_code: planCode });
       var balCny = Number(res.balance_micro) / 1000000;
-      setConvertMsg("换购成功！套餐已生效，钱包剩余 " + fmtCny(balCny) + "。", "ok");
+      setConvertMsg(pick("套餐已生效，钱包剩余 ", "Plan active. Wallet balance: ") + fmtCny(balCny), "ok");
       try {
         var results = await Promise.allSettled([callGateway("plan_v4_status", {}), callGateway("list_my_orders", {})]);
         if (results[0].status === "fulfilled") { renderPlan(results[0].value); applyConvertStatus(results[0].value); }
@@ -262,7 +264,7 @@
       btn.disabled = false;
       var code = e && e.body && (e.body.code || e.body.error);
       var msg = (e && e.body && e.body.message) || "换购失败，请稍后重试。";
-      if (code === "insufficient_balance") msg = "钱包余额不足，可先充值凑单后再换购。";
+      if (code === "insufficient_balance") msg = "余额不足，请先充值。";
       if (code === "convert_window_closed") msg = "限时换购窗口已结束。";
       setConvertMsg(msg, "err");
     }
@@ -285,9 +287,9 @@
     if (metaEl) {
       if (wallet) {
         var bits = [];
-        if (Number(wallet.debt_cny) > 0) bits.push("欠费 " + fmtCny(wallet.debt_cny));
-        bits.push("累计充值 " + fmtCny(wallet.cumulative_recharge_cny));
-        bits.push("限速档 Tier " + (wallet.tier || 0));
+        if (Number(wallet.debt_cny) > 0) bits.push(pick("欠费 ", "Due: ") + fmtCny(wallet.debt_cny));
+        bits.push(pick("累计充值 ", "Total top-ups: ") + fmtCny(wallet.cumulative_recharge_cny));
+        bits.push(pick("限速档 Tier ", "Rate limit tier ") + (wallet.tier || 0));
         metaEl.textContent = bits.join(" · ");
       } else {
         metaEl.textContent = "余额加载失败，请刷新重试。";
@@ -310,7 +312,7 @@
   var lastOrders = null;
 
   function fmtGift(micro) {
-    return "¥" + (Math.floor(Number(micro) / 10000) / 100).toFixed(2);
+    return fmtCny(Math.floor(Number(micro) / 10000) / 100);
   }
 
   function renderGift(data) {
@@ -325,8 +327,8 @@
     $("billing-gift-amount").textContent = fmtGift(data.amount_micro);
     if (can) note.textContent = "近 3 天消耗返 30%，12 月 25 日截止，只能领一次";
     else if (!data.claimed) note.textContent = "近 3 天没有可返还的消耗";
-    else if (data.expired_at) note.textContent = data.expired_micro > 0 ? "已过期，清除未用完的 " + fmtGift(data.expired_micro) : "已用完";
-    else note.textContent = data.left_micro > 0 ? "已领取，剩余 " + fmtGift(data.left_micro) + "，1 月 1 日 0 点过期" : "已领取，已用完";
+    else if (data.expired_at) note.textContent = data.expired_micro > 0 ? pick("已过期，清除未用完的 ", "Expired. Unused credit removed: ") + fmtGift(data.expired_micro) : "已用完";
+    else note.textContent = data.left_micro > 0 ? pick("已领取，剩余 ", "Claimed. Remaining: ") + fmtGift(data.left_micro) + pick("，1 月 1 日 0 点过期", " · Expires Jan 1 at 00:00 (UTC+8)") : "已领取，已用完";
     if (lastOrders) renderBills(lastOrders);
   }
 
@@ -354,7 +356,7 @@
 
   function fmtMinute(s) {
     var d = new Date(s);
-    return (d.getMonth() + 1) + " 月 " + d.getDate() + " 日 " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    return d.toLocaleString(locale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   }
 
   function renderTeamGift(data) {
@@ -366,10 +368,13 @@
     btn.hidden = !can;
     btn.disabled = false;
     $("team-gift-amount").textContent = fmtGift(data.claimed && !data.expired ? data.left_micro : data.amount_micro);
-    if (can) note.textContent = "近 3 天 team 分组消耗返 30%，" + fmtMinute(data.ends_at) + " 截止，只能领一次";
-    else if (!data.claimed) note.textContent = "近 3 天没有可返还的 team 分组消耗";
-    else if (data.expired) note.textContent = data.left_micro > 0 ? "已过期，未用完 " + fmtGift(data.left_micro) : "已用完";
-    else note.textContent = data.left_micro > 0 ? "剩余可用，共领取 " + fmtGift(data.amount_micro) + "，" + fmtMinute(data.expires_at) + " 过期" : "已领取 " + fmtGift(data.amount_micro) + "，已用完";
+    if (can) note.textContent = pick("近 3 天 team 分组消耗返 30%，" + fmtMinute(data.ends_at) + " 截止，只能领一次",
+      "Claim 30% back on the last 3 days of team group usage. One claim by " + fmtMinute(data.ends_at) + ".");
+    else if (!data.claimed) note.textContent = "近 3 天没有可返还的 team 分组消耗。";
+    else if (data.expired) note.textContent = data.left_micro > 0 ? pick("已过期，未用完 ", "Expired. Unused: ") + fmtGift(data.left_micro) : "已用完";
+    else note.textContent = data.left_micro > 0 ? pick("剩余可用，共领取 " + fmtGift(data.amount_micro) + "，" + fmtMinute(data.expires_at) + " 过期",
+      "Remaining credit · Claimed " + fmtGift(data.amount_micro) + " · Expires " + fmtMinute(data.expires_at))
+      : pick("已领取 " + fmtGift(data.amount_micro) + "，已用完", "Claimed " + fmtGift(data.amount_micro) + " · Used up");
     hideSpentGift();
     if (lastOrders) renderBills(lastOrders);
   }
@@ -388,7 +393,7 @@
         renderTeamGift(await callGateway("gift_team_claim", {}));
       } catch (e) {
         btn.disabled = false;
-        $("team-gift-note").textContent = (e && e.body && e.body.message) || "没有领取成功，请重试，不会重复发放";
+        $("team-gift-note").textContent = (e && e.body && e.body.message) || "领取失败，请重试。";
       }
     });
   }
@@ -404,7 +409,7 @@
       } catch (e) {
         btn.disabled = false;
         var known = e && e.body && e.body.message;
-        $("billing-gift-note").textContent = known || "没有领取成功，请重试，不会重复发放";
+        $("billing-gift-note").textContent = known || "领取失败，请重试。";
         return;
       }
       window.dispatchEvent(new CustomEvent("cancri-holiday-gift-claimed", { detail: "billing" }));
@@ -424,12 +429,13 @@
     var ctaEl = $("plan-cta");
     if (plan && plan.active) {
       var label = plan.display_name || { go: "Go", plus: "Plus", pro: "Pro" }[plan.plan_code] || plan.plan_code || "";
-      if (nameEl) nameEl.textContent = label + " 套餐";
+      if (nameEl) nameEl.textContent = tr(label) + pick(" 套餐", " plan");
       var total = Number(plan.allowance_cny);
       var remain = Number(plan.remaining_cny);
       if (remainEl) remainEl.textContent = fmtCny(remain);
-      var multNote = Number(plan.burn_multiplier) > 1 ? " · 套餐内按模型定价 ×" + Number(plan.burn_multiplier) + " 计扣" : "";
-      if (metaEl) metaEl.textContent = "月度额度 " + fmtCny(total) + "（已用 " + fmtCny(plan.used_cny) + "）· 有效期至 " + fmtDate(plan.period_end) + multNote;
+      var multNote = Number(plan.burn_multiplier) > 1 ? pick(" · 套餐内按模型定价 ×" + Number(plan.burn_multiplier) + " 计扣", " · Charged at " + Number(plan.burn_multiplier) + "× the model price") : "";
+      if (metaEl) metaEl.textContent = pick("月度额度 " + fmtCny(total) + "（已用 " + fmtCny(plan.used_cny) + "）· 有效期至 ",
+        "Monthly limit: " + fmtCny(total) + " (" + fmtCny(plan.used_cny) + " used) · Expires ") + fmtDate(plan.period_end) + multNote;
       if (ctaEl) { var s = ctaEl.querySelector(".NBPKZ"); (s || ctaEl).textContent = "续费 / 升级套餐"; }
     } else {
       if (nameEl) nameEl.textContent = "未订阅";
@@ -463,7 +469,7 @@
         amountHtml: fmtCny(o.amount_cny),
         status: o.status || "pending",
         statusLabel: o.status_label || o.status || "pending",
-        note: o.admin_note ? esc(o.admin_note) : "—",
+        note: o.admin_note ? '<span data-no-i18n>' + esc(o.admin_note) + '</span>' : "—",
       });
     });
     cards.forEach(function (c) {
@@ -473,7 +479,7 @@
       var paid = Number(c.paid_cny);
       var amountHtml = fmtCny(face);
       if (isFinite(paid) && isFinite(face) && paid > face) {
-        amountHtml += '<span style="color:var(--color-text-tertiary);font-size:12px"> （实付 ' + fmtCny(paid) + "）</span>";
+        amountHtml += '<span style="color:var(--color-text-tertiary);font-size:12px">' + pick(" （实付 " + fmtCny(paid) + "）", " (paid " + fmtCny(paid) + ")") + '</span>';
       }
       items.push({
         at: c.redeemed_at,
@@ -483,7 +489,7 @@
         amountHtml: amountHtml,
         status: c.refunded ? "rejected" : "activated",
         statusLabel: c.refunded ? "已退款待处理" : "已到账",
-        note: c.trade_no ? "发卡单号 " + esc(c.trade_no) : "—",
+        note: c.trade_no ? pick("发卡单号 ", "Order ") + '<span data-no-i18n>' + esc(c.trade_no) + '</span>' : "—",
       });
     });
     // 2026-11-30：管理员在后台给钱包加 / 减的额度。网关只下发时间与金额（不含操作人）。
@@ -499,7 +505,7 @@
         amountHtml: (plus ? "" : "-") + fmtCny(Math.abs(micro) / 1000000),
         status: plus ? "activated" : "deducted",
         statusLabel: plus ? "已到账" : "已扣减",
-        note: "管理员调整 有疑问请右下角进社群咨询",
+        note: "如有疑问，请联系社区。",
       });
     });
 
@@ -517,7 +523,7 @@
     if (teamGift && teamGift.claimed) items.push({
       at: teamGift.claimed_at, date: fmtDate(teamGift.claimed_at), kind: "赠金", spec: "team 分组赠金",
       amountHtml: fmtGift(teamGift.amount_micro), status: "activated", statusLabel: "已到账",
-      note: "仅用于 team 分组，" + fmtMinute(teamGift.expires_at) + " 过期",
+      note: pick("仅用于 team 分组，" + fmtMinute(teamGift.expires_at) + " 过期", "Team group only · Expires " + fmtMinute(teamGift.expires_at)),
     });
 
     if (!items.length) {
@@ -530,10 +536,10 @@
     });
     if (metaEl) {
       var parts = [];
-      if (cards.length) parts.push(cards.length + " 笔卡密兑换");
-      if (adjustments.length) parts.push(adjustments.length + " 笔管理员调整");
-      metaEl.textContent = "共 " + items.length + " 条记录"
-        + (parts.length ? "（含 " + parts.join("、") + "）" : "");
+      if (cards.length) parts.push(pick(cards.length.toLocaleString(locale) + " 笔卡密兑换", "Cards redeemed: " + cards.length.toLocaleString(locale)));
+      if (adjustments.length) parts.push(pick(adjustments.length.toLocaleString(locale) + " 笔管理员调整", "Adjustments: " + adjustments.length.toLocaleString(locale)));
+      metaEl.textContent = pick("共 " + items.length.toLocaleString(locale) + " 条记录" + (parts.length ? "（含 " + parts.join("、") + "）" : ""),
+        ["Transactions: " + items.length.toLocaleString(locale)].concat(parts).join(" · "));
     }
     var rows = items.map(function (it) {
       return "<tr><td>" + esc(it.date) + "</td><td>" + esc(it.kind) + "</td><td>" + esc(it.spec) +
@@ -610,7 +616,7 @@
     if (!input || !btn) return;
     var code = normalizeCardCode(input.value);
     if (!code) {
-      setRedeemMsg("卡密格式不对。正确格式形如 CANCRI-PRO-XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX（中间是卡种，如 PRO / PLUS / GO / W100）。", "err");
+      setRedeemMsg("卡密格式不正确。示例：CANCRI-PRO-XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX。", "err");
       return;
     }
     input.value = code;
@@ -620,9 +626,9 @@
     try {
       var res = await callGateway("redeem_card", { code: code });
       if (res && res.already) {
-        setRedeemMsg("这张卡你已经兑换过了，额度早就到账了。", "ok");
+        setRedeemMsg("此卡已兑换，额度已到账。", "ok");
       } else if (res && res.kind === "plan") {
-        setRedeemMsg("套餐已开通，有效期 30 天。下方「套餐」页签可以看到最新状态。", "ok");
+        setRedeemMsg("套餐已开通，有效期 30 天。", "ok");
       } else {
         var face = Number(res && res.face_cny);
         // 2026-09-25：限时加赠由 cancri_card_redeem 在同一事务里发放，结果随 result 带回。
@@ -630,16 +636,14 @@
         // 2026-09-27：每人每天只能参与一次，当天再兑只入主额度，result 带 promo_skipped。
         var skipped = res && res.result && res.result.promo_skipped === "daily_limit";
         var bonusText = isFinite(bonus) && bonus > 0
-          ? "，" + ((res.result.promo_name) || "活动") + "另加赠 " + fmtCny(bonus)
+          ? pick("，" + (res.result.promo_name || "活动") + "另加赠 " + fmtCny(bonus), " Bonus: " + fmtCny(bonus) + ".")
           : skipped
-            ? "（" + ((res.result.promo_name) || "活动") + "每天限参与一次，你今天已参与过，本次不加赠）"
+            ? pick("（今日加赠已达上限）", " You've already received today's bonus.")
             : "";
-        setRedeemMsg(
-          isFinite(face) && face > 0
-            ? "兑换成功，" + fmtCny(face) + " 已进入 API 额度余额" + bonusText + "。"
-            : "兑换成功，额度已到账" + bonusText + "。",
-          "ok",
-        );
+        var credited = isFinite(face) && face > 0
+          ? pick("兑换成功，" + fmtCny(face) + " 已进入 API 额度余额", "Added " + fmtCny(face) + " to your API balance.")
+          : pick("兑换成功，额度已到账", "Card redeemed. Credit added.");
+        setRedeemMsg(credited + bonusText + pick("。", ""), "ok");
       }
       input.value = "";
       await refreshAfterRedeem();

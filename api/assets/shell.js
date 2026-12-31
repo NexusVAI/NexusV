@@ -8,6 +8,8 @@
   var root = doc.documentElement;
   var qs = function (sel, el) { return (el || doc).querySelector(sel); };
   var qsa = function (sel, el) { return Array.prototype.slice.call((el || doc).querySelectorAll(sel)); };
+  var en = root.getAttribute("data-lang-page") === "en";
+  var tr = function (zh, english) { return en ? english : zh; };
 
   // OpenAI's CSS (html{overflow-y:auto} + html,body{height:100%} + body.overflow-x-hidden) makes <body>
   // the scroll container, so window scroll events and window.scrollY never move.
@@ -112,7 +114,7 @@
     drawer.classList.toggle("open", open);
     drawerBtn.classList.toggle("open", open);
     drawerBtn.setAttribute("aria-expanded", String(open));
-    drawerBtn.setAttribute("aria-label", open ? "关闭菜单" : "打开菜单");
+    drawerBtn.setAttribute("aria-label", open ? tr("关闭菜单", "Close menu") : tr("打开菜单", "Open menu"));
   }
   if (drawerBtn) drawerBtn.addEventListener("click", function () { setDrawer(!drawer.classList.contains("open")); });
   if (drawer) {
@@ -137,7 +139,7 @@
 
   function loadIndex() {
     if (!indexPromise) {
-      indexPromise = fetch("/api/assets/search-index.json", { cache: "no-cache" })
+      indexPromise = fetch(en ? "/api/assets/search-index.en.json" : "/api/assets/search-index.json", { cache: "no-cache" })
         .then(function (r) { return r.ok ? r.json() : []; })
         .catch(function () { return []; })
         .then(function (data) { return Array.isArray(data) ? data : []; });
@@ -217,7 +219,7 @@
       resultsBox.hidden = false;
       activeHit = -1;
       if (!hits.length) {
-        resultsBox.innerHTML = '<p class="px-3 py-6 text-sm text-secondary">没有找到与「' + escapeHtml(q.trim()) + '」相关的内容。</p>';
+        resultsBox.innerHTML = '<p class="px-3 py-6 text-sm text-secondary">' + tr("没有找到与「" + escapeHtml(q.trim()) + "」相关的内容。", "No results for “" + escapeHtml(q.trim()) + "”.") + "</p>";
         return;
       }
       resultsBox.innerHTML = hits.map(function (h) {
@@ -396,7 +398,7 @@
       var checkIcon = qs('[data-copy-icon="check"]', btn);
       var status = qs("[data-copy-status]", sample);
       if (copyIcon && checkIcon) { copyIcon.hidden = true; checkIcon.hidden = false; }
-      if (status) status.textContent = "已复制";
+      if (status) status.textContent = tr("已复制", "Copied");
       clearTimeout(btn.__t);
       btn.__t = setTimeout(function () {
         if (copyIcon && checkIcon) { copyIcon.hidden = false; checkIcon.hidden = true; }
@@ -412,17 +414,17 @@
     var article = qs("#mainContent") || qs("main");
     var h1 = qs("main h1");
     var text = (h1 ? "# " + h1.textContent.trim() + "\n\n" : "") + (article ? article.innerText.trim() : "");
-    copyText(text + "\n\n来源：" + location.href).then(function () {
+    copyText(text + tr("\n\n来源：", "\n\nSource: ") + location.href).then(function () {
       qsa("[data-page-copy-action]").forEach(function (b) {
         b.setAttribute("data-copied", "true");
         var label = qs("[data-page-copy-label]", b);
-        if (label) label.textContent = "已复制";
+        if (label) label.textContent = tr("已复制", "Copied");
       });
       setTimeout(function () {
         qsa("[data-page-copy-action]").forEach(function (b) {
           b.removeAttribute("data-copied");
           var label = qs("[data-page-copy-label]", b);
-          if (label) label.textContent = "复制页面";
+          if (label) label.textContent = tr("复制页面", "Copy page");
         });
       }, 1300);
     }).catch(function () {});

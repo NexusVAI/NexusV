@@ -1,0 +1,70 @@
+---
+title: Claude Code
+description: Connect Claude Code to NexusVAI with two environment variables.
+tab: coding
+---
+<p>Claude Code sends prompts to the Messages API. Set the Base URL and API key in your terminal before you start a session.</p>
+
+<h2 id="prerequisites">What you need</h2>
+<ul>
+<li>Claude Code installed.</li>
+<li>A <a href="/api/console/keys/">NexusVAI API key</a>.</li>
+</ul>
+
+<h2 id="configure">Configure Claude Code</h2>
+<p>Open a terminal in your project directory. Replace <code>cancri_sk_...</code> with your key and run:</p>
+<code-tabs title="Start Claude Code">
+<pre data-lang="bash" data-label="macOS / Linux">export ANTHROPIC_BASE_URL="https://cn.nexusvai.xyz"
+export ANTHROPIC_API_KEY="cancri_sk_..."
+claude</pre>
+<pre data-lang="powershell" data-label="Windows PowerShell">$env:ANTHROPIC_BASE_URL = "https://cn.nexusvai.xyz"
+$env:ANTHROPIC_API_KEY = "cancri_sk_..."
+claude</pre>
+</code-tabs>
+<p>Leave <code>/v1</code> off <code>ANTHROPIC_BASE_URL</code>. Claude Code adds it to each request path.</p>
+
+<h3 id="auth-header">Choose an authentication method</h3>
+<p>Set one of these variables. Both accept your NexusVAI API key.</p>
+<table>
+<thead><tr><th>Variable</th><th>Request header</th></tr></thead>
+<tbody>
+<tr><td><code>ANTHROPIC_API_KEY</code> (used above)</td><td><code>x-api-key: cancri_sk_...</code></td></tr>
+<tr><td><code>ANTHROPIC_AUTH_TOKEN</code></td><td><code>Authorization: Bearer cancri_sk_...</code></td></tr>
+</tbody>
+</table>
+
+<h3 id="how-it-works">Requests from Claude Code</h3>
+<ul>
+<li><code>GET /v1/models</code> returns the model list in Anthropic format when Claude Code sends the <code>anthropic-version</code> header.</li>
+<li><code>/v1/messages/count_tokens</code> estimates the context length for free.</li>
+<li><code>/v1/messages</code> streams the reply.</li>
+</ul>
+
+<h3 id="choose-model">Choose a model</h3>
+<p>In your session, run <code>/model</code> and choose <code>claude-sonnet-5-6</code> or <code>claude-opus-5-6</code>. The NexusVAI Messages API also accepts IDs such as <code>gpt-6.3-astra</code> and <code>deepseek-v4.1-flash</code>. Claude Code may limit which IDs you can select.</p>
+<p>For Claude 5.5, use <code>claude-opus-5-5</code>, <code>claude-sonnet-5-5</code>, or <code>claude-haiku-5-5</code>. Opus and Sonnet also have quick variants: <code>claude-opus-5-5-quick</code> and <code>claude-sonnet-5-5-quick</code>. NexusVAI has retired the older dotted IDs and their Thinking variants.</p>
+
+<h2 id="verify">Verify the connection</h2>
+<p>Run <code>/status</code> and check that <strong>Anthropic base URL</strong> is <code>https://cn.nexusvai.xyz</code>. Send a short prompt. If you used <code>ANTHROPIC_API_KEY</code>, run this command in a shell with the same variable set:</p>
+<pre data-lang="bash" data-title="Check recent requests">curl "https://cn.nexusvai.xyz/v1/balance?limit=5" \
+  -H "x-api-key: $ANTHROPIC_API_KEY"</pre>
+<p>Find the request in <a href="/api/docs/guides/coding-tools/#verify"><code>recent_usage.data</code></a>. Its <code>model</code> field should match the ID you selected. If you used <code>ANTHROPIC_AUTH_TOKEN</code>, send <code>Authorization: Bearer $ANTHROPIC_AUTH_TOKEN</code> instead.</p>
+
+<h2 id="troubleshooting">Troubleshoot</h2>
+<table>
+<thead><tr><th>Problem</th><th>What to check</th></tr></thead>
+<tbody>
+<tr><td><code>404 Not found: /v1/v1/messages</code></td><td>Change <code>ANTHROPIC_BASE_URL</code> from <code>https://cn.nexusvai.xyz/v1</code> to <code>https://cn.nexusvai.xyz</code>.</td></tr>
+<tr><td><code>401 invalid_api_key</code></td><td>Check that the key is active in the console. Set it in the terminal where you start <code>claude</code>.</td></tr>
+<tr><td><code>404 not_found_error</code>: <code>The model '…' does not exist.</code></td><td>Copy the exact ID from <code>GET /v1/models</code>. Check whether the client appended a date.</td></tr>
+<tr><td>Model missing from the picker</td><td>Claude Code filters the list. Enter the model ID directly if your version supports it.</td></tr>
+<tr><td>No cache reads with <code>cache_control</code></td><td>Check <a href="/api/docs/guides/client-faq/#prompt-caching">model support and the prompt prefix</a>.</td></tr>
+</tbody>
+</table>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/messages/" title="Messages (Anthropic)">Check which fields you can send to /v1/messages.</card>
+<card href="/api/docs/guides/cc-switch/" title="CC Switch" icon="cube">Manage settings for Claude Code and Codex CLI together.</card>
+<card href="/api/docs/guides/client-faq/" title="Client FAQ">Check the request path, model ID, or API key.</card>
+</cards>

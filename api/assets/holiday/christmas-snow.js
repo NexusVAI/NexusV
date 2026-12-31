@@ -16,13 +16,22 @@
   sky.setAttribute('aria-hidden', 'true');
   const banner = document.createElement('section');
   banner.id = 'cancri-snow-choice';
-  banner.setAttribute('aria-label', '圣诞节外观');
+  const lang = window.NexusLang;
+  const pick = (zh, en) => lang ? lang.pick(zh, en) : zh;
   banner.innerHTML = `
-    <span class="snow-copy">已自动应用圣诞节外观</span>
+    <span class="snow-copy"></span>
     <div class="snow-actions">
-      <button type="button" data-snow="on">持续应用至 26 日</button>
-      <button type="button" data-snow="off">不喜欢，关掉</button>
+      <button type="button" data-snow="on"></button>
+      <button type="button" data-snow="off"></button>
     </div>`;
+  function updateLanguage() {
+    banner.setAttribute('aria-label', pick('圣诞节外观', 'Christmas theme'));
+    banner.querySelector('.snow-copy').textContent = pick('已自动应用圣诞节外观', 'Christmas theme is on');
+    banner.querySelector('[data-snow="on"]').textContent = pick('持续应用至 26 日', 'Keep until Dec 26');
+    banner.querySelector('[data-snow="off"]').textContent = pick('不喜欢，关掉', 'Turn off');
+  }
+  updateLanguage();
+  if (lang) lang.onChange(updateLanguage);
   const narrow = matchMedia('(max-width: 640px)');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const lifetime = new AbortController();

@@ -1,0 +1,44 @@
+---
+title: SillyTavern
+description: Use NexusVAI models in SillyTavern character chats.
+tab: coding
+---
+<p>SillyTavern connects to the Chat Completions API through a custom source. Once connected, you can select a model for your character.</p>
+
+<h2 id="prerequisites">What you need</h2>
+<ul>
+<li>SillyTavern running with its web interface open.</li>
+<li>A <a href="/api/console/keys/">NexusVAI API key</a>.</li>
+</ul>
+
+<h2 id="configure">Configure SillyTavern</h2>
+<ol>
+<li>Open <strong>API Connections</strong> using the plug icon at the top of the page.</li>
+<li>Set <strong>API</strong> to <strong>Chat Completion</strong>.</li>
+<li>Set <strong>Chat Completion Source</strong> to <strong>Custom (OpenAI-compatible)</strong>.</li>
+<li>Enter the endpoint and your key, then select <strong>Connect</strong>.</li>
+</ol>
+<table>
+<thead><tr><th>Setting</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Custom Endpoint</td><td><code>https://cn.nexusvai.xyz/v1</code></td></tr>
+<tr><td>API Key</td><td><code>cancri_sk_...</code></td></tr>
+</tbody>
+</table>
+<p>Open <strong>Model</strong> and choose <code>deepseek-v4.1-flash</code>, <code>gpt-6.3-astra</code>, or <code>claude-opus-5-6</code>. You can adjust the prompt preset when you switch models.</p>
+
+<h2 id="verify">Verify the connection</h2>
+<p>Send a message to a character and wait for a reply. To check the model and charge, find the request in <a href="/api/docs/guides/coding-tools/#verify"><code>GET /v1/balance</code></a>.</p>
+
+<h2 id="troubleshooting">Troubleshoot</h2>
+<ul>
+<li><strong>Connect fails.</strong> Set <strong>Custom Endpoint</strong> to <code>https://cn.nexusvai.xyz/v1</code>. SillyTavern appends <code>/chat/completions</code>.</li>
+<li><strong>Sending a message returns <code>401</code>.</strong> Check that your key is active in the console.</li>
+<li><code>404 model_not_found</code>: Reconnect and choose a model from the list returned by <code>GET /v1/models</code>.</li>
+</ul>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/models/" title="Model catalog">Compare models and prices.</card>
+<card href="/api/docs/guides/client-faq/" title="Client FAQ" icon="cube">Check model IDs and API keys.</card>
+</cards>

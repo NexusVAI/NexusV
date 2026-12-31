@@ -10,6 +10,9 @@
   if (!M || !root) return;
 
   var esc = M.esc;
+  var tr = M.tr;
+  var label = M.catalogLabel;
+  var unit = tr("每百万 token", "Per million tokens");
   var body = root.querySelector("[data-pricing-body]");
   var skeleton = body.innerHTML;
   var COLLAPSE_AT = 6;
@@ -33,16 +36,16 @@
     var p = M.priceOf(m);
     var cells =
       p.kind === "token" ? [M.yenFixed(p.input), M.yenFixed(p.output), M.yenFixed(p.cached)]
-        : p.kind === "free" ? ["免费", "免费", "—"]
-          : p.kind === "call" ? [M.yenFixed(p.call) + " / 次", "—", "—"]
+        : p.kind === "free" ? [label("免费"), label("免费"), "—"]
+          : p.kind === "call" ? [M.yenFixed(p.call) + tr(" / 次", " / call"), "—", "—"]
             : [M.priceText(m), "—", "—"];
-    var tag = opts.tag === false ? "" : M.variantOf(m);
+    var tag = opts.tag === false ? "" : label(M.variantOf(m));
     return (
       "<tr" + (opts.anchor ? ' id="price-' + esc(m.id) + '" class="models-anchor"' : "") + (opts.member ? " data-member" : "") + (opts.hidden ? " hidden" : "") + ">" +
       '<td><span class="mp-cell">' + M.brandLogo(m, "link") + '<a href="' + esc(M.detailUrl(m.id)) + '">' + esc(m.id) + "</a>" +
       (tag ? '<span class="models-tag">' + esc(tag) + "</span>" : "") +
-      (p.kind === "free" ? M.badge("免费", "success") : "") +
-      (m.available === false ? M.badge("暂不可用", "warning") : "") +
+      (p.kind === "free" ? M.badge(label("免费"), "success") : "") +
+      (m.available === false ? M.badge(label("暂不可用"), "warning") : "") +
       "</span></td><td>" + esc(cells[0]) + "</td><td>" + esc(cells[1]) + '</td><td class="mp-cache">' + esc(cells[2]) + "</td></tr>"
     );
   }
@@ -50,8 +53,8 @@
   function tokenTable(rowsHtml) {
     return (
       '<div class="mp-scroll"><table class="mp-table"><colgroup><col style="width:40%" /><col style="width:18%" /><col style="width:18%" /><col style="width:24%" /></colgroup>' +
-      '<thead><tr class="mp-caption"><th colspan="3"></th><th scope="colgroup" class="mp-cache"><div>提示缓存</div></th></tr>' +
-      '<tr><th scope="col">模型</th><th scope="col">输入</th><th scope="col">输出</th><th scope="col" class="mp-cache">缓存命中</th></tr></thead>' +
+      '<thead><tr class="mp-caption"><th colspan="3"></th><th scope="colgroup" class="mp-cache"><div>' + tr("提示缓存", "Prompt caching") + '</div></th></tr>' +
+      '<tr><th scope="col">' + tr("模型", "Model") + '</th><th scope="col">' + label("输入") + '</th><th scope="col">' + label("输出") + '</th><th scope="col" class="mp-cache">' + label("缓存命中") + '</th></tr></thead>' +
       "<tbody>" + rowsHtml + "</tbody></table></div>"
     );
   }
@@ -59,7 +62,7 @@
   function moreButton(open, count) {
     return (
       '<div class="mp-more"><button type="button" class="_Button_6dmow_1" data-color="primary" data-variant="outline" data-pill="" data-size="md" data-table-toggle aria-expanded="' + open + '">' +
-      '<span class="_ButtonInner_6dmow_4"><span style="align-items:center;display:inline-flex;gap:0.375rem"><span>' + (open ? "收起" : "全部模型（" + count + "）") + "</span>" +
+      '<span class="_ButtonInner_6dmow_4"><span style="align-items:center;display:inline-flex;gap:0.375rem"><span>' + (open ? tr("收起", "Show less") : tr("全部模型（" + count + "）", "All models (" + count + ")")) + "</span>" +
       M.icon.chevronDown("") + "</span></span></button></div>"
     );
   }
@@ -83,10 +86,10 @@
     };
     return (
       '<div class="pricing-context-selector not-prose" style="display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:20px;margin-bottom:20px">' +
-      '<span style="color:var(--color-text-secondary);font-size:14px;line-height:20px;white-space:nowrap">分组</span>' +
-      '<div role="radiogroup" dir="ltr" class="_SegmentedControl_16x8u_1" data-size="md" aria-label="分组" data-segmented>' +
+      '<span style="color:var(--color-text-secondary);font-size:14px;line-height:20px;white-space:nowrap">' + tr("分组", "Groups") + '</span>' +
+      '<div role="radiogroup" dir="ltr" class="_SegmentedControl_16x8u_1" data-size="md" aria-label="' + tr("分组", "Groups") + '" data-segmented>' +
       '<div class="_SegmentedControlThumb_16x8u_226" data-segmented-thumb></div>' +
-      opt("rep", "默认分组", true) + opt("all", "全部分组", false) +
+      opt("rep", tr("默认分组", "Default groups"), true) + opt("all", tr("全部分组", "All groups"), false) +
       "</div></div>"
     );
   }
@@ -109,17 +112,16 @@
         });
       });
       html +=
-        heading("flagship", "旗舰模型", "", !sections++) +
+        heading("flagship", tr("旗舰模型", "Flagship models"), "", !sections++) +
         (hasMembers ? segmented() : "") +
-        meta("每百万 token 价格。") +
+        meta(unit) +
         '<div class="not-prose" data-pricing-table>' + tokenTable(frows) + "</div>";
     }
 
     var free = cat.free();
     if (free.length) {
       html +=
-        heading("free-models", "免费模型", "不扣余额，调用计入免费额度。", !sections++) +
-        meta("每百万 token 价格。") +
+        heading("free-models", tr("免费模型", "Free models"), tr("请求计入免费额度，不扣余额。", "Requests count toward your free quota without using your balance."), !sections++) +
         '<div class="not-prose" data-pricing-table>' + tokenTable(free.map(function (m) { return tokenRow(m, {}); }).join("")) + "</div>";
     }
 
@@ -129,8 +131,8 @@
         return tokenRow(m, { anchor: true, hidden: i >= COLLAPSE_AT });
       }).join("");
       html +=
-        heading("vendor-" + v.brand.toLowerCase().replace(/\s+/g, "-"), v.label, lines.length + " 个 Model ID。", !sections++) +
-        meta("每百万 token 价格；按次计费的行标明每次价格。") +
+        heading("vendor-" + v.brand.toLowerCase().replace(/\s+/g, "-"), v.label, "", !sections++) +
+        meta(unit) +
         '<div class="not-prose" data-pricing-table>' + tokenTable(rows) + (lines.length > COLLAPSE_AT ? moreButton(false, lines.length) : "") + "</div>";
     });
 
@@ -139,15 +141,14 @@
     });
     if (perCall.length) {
       html +=
-        heading("per-call", "按次计费", "每次成功的请求按固定价格扣费，与 token 数量无关。", !sections++) +
-        meta("每次请求价格。") +
+        heading("per-call", tr("按次计费", "Per-request pricing"), tr("每次请求成功收取固定费用。", "You pay a fixed price for each successful request."), !sections++) +
         '<div class="not-prose" data-pricing-table><div class="mp-scroll"><table class="mp-table"><colgroup><col style="width:40%" /><col style="width:30%" /><col style="width:30%" /></colgroup>' +
-        '<thead><tr><th scope="col">模型</th><th scope="col">厂商</th><th scope="col">每次请求</th></tr></thead><tbody>' +
+        '<thead><tr><th scope="col">' + tr("模型", "Model") + '</th><th scope="col">' + tr("厂商", "Provider") + '</th><th scope="col">' + tr("每次请求", "Per request") + '</th></tr></thead><tbody>' +
         perCall.map(function (m) {
-          var tag = M.variantOf(m);
+          var tag = label(M.variantOf(m));
           return (
             '<tr><td><span class="mp-cell">' + M.brandLogo(m, "link") + '<a href="' + esc(M.detailUrl(m.id)) + '">' + esc(m.id) + "</a>" + (tag ? '<span class="models-tag">' + esc(tag) + "</span>" : "") + "</span></td>" +
-            "<td>" + esc(M.brandLabel(m.brand || "其他")) + "</td><td>" + esc(M.yenFixed(M.priceOf(m).call)) + "</td></tr>"
+            "<td>" + esc(M.brandLabel(M.brandOf(m))) + "</td><td>" + esc(M.yenFixed(M.priceOf(m).call)) + "</td></tr>"
           );
         }).join("") +
         "</tbody></table></div></div>";
@@ -322,9 +323,9 @@
   function showError(err) {
     body.removeAttribute("aria-busy");
     body.innerHTML =
-      '<div class="models-state not-prose" role="alert"><div class="text-base font-semibold text-emphasis">暂时无法加载价格</div>' +
-      '<div class="text-sm text-secondary">' + esc(M.errorText(err)) + "。价格来自实时的模型目录，请检查网络后重试。</div>" +
-      '<button type="button" class="_Button_6dmow_1" data-color="primary" data-variant="solid" data-pill="" data-size="md" data-pricing-retry><span class="_ButtonInner_6dmow_4">重试</span></button></div>';
+      '<div class="models-state not-prose" role="alert"><div class="text-base font-semibold text-emphasis">' + tr("无法加载价格", "Couldn’t load prices") + '</div>' +
+      '<div class="text-sm text-secondary">' + esc(M.errorText(err)) + "</div>" +
+      '<button type="button" class="_Button_6dmow_1" data-color="primary" data-variant="solid" data-pill="" data-size="md" data-pricing-retry><span class="_ButtonInner_6dmow_4">' + tr("重试", "Retry") + '</span></button></div>';
     buildToc();
   }
 

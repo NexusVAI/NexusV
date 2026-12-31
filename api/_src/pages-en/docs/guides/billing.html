@@ -1,0 +1,68 @@
+---
+title: Billing
+description: Estimate API charges, check cache prices, and see when you pay for interrupted requests.
+---
+<p>NexusVAI bills API requests in CNY. Personal keys draw from your API balance. <a href="/api/docs/guides/teams/">Team keys</a> draw from the team balance.</p>
+
+<h2 id="pricing">Pricing units</h2>
+<table>
+<thead><tr><th>Pricing model</th><th>Charge</th></tr></thead>
+<tbody>
+<tr><td>Per token</td><td>Input and output have separate prices per million tokens. Cache reads typically cost 0.1× the input price.</td></tr>
+<tr><td>Per request</td><td>One fixed price per call, regardless of cache hits.</td></tr>
+</tbody>
+</table>
+<p>Chat Completions, Messages, and Responses use the same <a href="/api/docs/pricing/">model prices</a>. Check the <a href="/api/docs/models/">model card</a> for the rates that apply to your model ID.</p>
+
+<h2 id="prededuction">Authorization and settlement</h2>
+<ol>
+<li>Before sending a request to the model, NexusVAI reserves the estimated cost of the input and output. For per-request models, it reserves the fixed price.</li>
+<li>If your balance can’t cover the estimate, the API returns <code>402 insufficient_balance</code> with <code>x-should-retry: false</code>. The request stops without a charge. Top up before retrying.</li>
+<li>After the request, NexusVAI bills actual <code>usage</code> and releases any excess or collects the difference. Check <a href="/api/docs/guides/usage/"><code>GET /v1/balance</code></a> for any shortfall in <code>debt</code>.</li>
+</ol>
+<p>To reduce the reservation, set <code>max_tokens</code>, <code>max_completion_tokens</code> (Chat Completions), or <code>max_output_tokens</code> (Responses). If you omit the limit, the API estimates output at the model’s published maximum. It uses 4,000 tokens if no maximum is published, and for some models on Responses. The estimate uses at least 1,500 input and 256 output tokens.</p>
+
+<h2 id="what-gets-charged">Which requests incur charges?</h2>
+<table>
+<thead><tr><th>Outcome</th><th>Charge</th></tr></thead>
+<tbody>
+<tr><td>Successful request</td><td>Actual usage or the fixed price</td></tr>
+<tr><td>Other HTTP 4xx or 5xx</td><td>None. NexusVAI releases the full reservation.</td></tr>
+<tr><td><code>502 invalid_tool_call</code> on Messages or Responses</td><td>Input tokens and the output generated before the error</td></tr>
+<tr><td><code>model_temporary_failure</code> or <code>upstream_stream_interrupted</code> in a stream</td><td>None if the stream fails before settlement. Check <code>cost</code> in <a href="/api/docs/guides/usage/#query-balance"><code>recent_usage</code></a>.</td></tr>
+<tr><td><code>stream_incomplete_billed</code></td><td>Tokens used before interruption</td></tr>
+<tr><td>You disconnect less than 2 seconds after dispatch, before the model starts responding</td><td>None</td></tr>
+<tr><td>You disconnect after 2 seconds or more, before the model starts responding</td><td>Estimated input tokens. Native Messages requests below differ.</td></tr>
+<tr><td>You stop a stream</td><td>Input tokens and the output generated so far</td></tr>
+<tr><td>You disconnect from a non-streaming Messages request to standard Claude 5.5, Claude 5.6, or Claude Fable 5.2 after 2 seconds, or once the model starts responding</td><td>Generation continues. You pay for the full usage.</td></tr>
+</tbody>
+</table>
+
+<h2 id="prompt-caching">Prompt caching</h2>
+<p>Keep system prompts, tool definitions, and long documents at the beginning. Put changing content last. A cache hit requires an identical prefix that meets the model’s minimum length and hasn’t expired. Editing the prefix can incur new write charges from the first change onward.</p>
+<table>
+<thead><tr><th>Model</th><th>Input / output per million tokens</th><th>Cache rates relative to input</th></tr></thead>
+<tbody>
+<tr><td>Claude 5.5 standard</td><td><a href="/api/docs/models/detail/?model=claude-opus-5-5">Opus</a> ¥3 / ¥15<br><a href="/api/docs/models/detail/?model=claude-sonnet-5-5">Sonnet</a> ¥1.5 / ¥7.5<br><a href="/api/docs/models/detail/?model=claude-haiku-5-5">Haiku</a> ¥0.075 / ¥0.375</td><td>Cache reads cost 0.1×. One-hour writes cost 2×. Other writes, including 5-minute writes, cost 1.25×.</td></tr>
+<tr><td>Claude 5.5 quick</td><td><a href="/api/docs/models/detail/?model=claude-opus-5-5-quick">Opus</a> ¥0.4 / ¥2<br><a href="/api/docs/models/detail/?model=claude-sonnet-5-5-quick">Sonnet</a> ¥0.2 / ¥1</td><td>Cache reads cost 0.1×. Writes cost 1.65× (¥0.66 for Opus, ¥0.33 for Sonnet per million tokens). Quick doesn’t guarantee one-hour writes.</td></tr>
+<tr><td>Grok 4.5, 4.6, and 4.7</td><td>Below 200,000 input tokens: ¥0.29 / ¥0.89<br>From 200,000: ¥0.58 / ¥1.78 for the whole request</td><td>Cache reads cost 0.15× on 4.5 and 0.25× on 4.6 and 4.7.</td></tr>
+</tbody>
+</table>
+<p>Above 100,000 input tokens, Haiku 5.5 charges the higher rates for the whole request: ¥0.375 per million input tokens and ¥1.875 per million output tokens. Cache rates use the applicable input tier.</p>
+<p>Messages accepts <code>cache_control</code> on standard Claude 5.5, Claude 5.6, and Claude Fable 5.2. If you omit it, the API sets one-hour cache breakpoints automatically. Other models ignore the field. Each write token uses one rate. A one-hour write doesn’t guarantee a full hour of retention.</p>
+<p>For models that report timed cache writes on Responses, 30-minute writes cost 1.25× the input price and 12-hour writes cost 2.5×. See <a href="/api/docs/guides/usage/#response-usage">usage fields</a> for the cache counts each API returns.</p>
+
+<h2 id="free-and-unpriced">Free and unpriced models</h2>
+<p>Free models cost ¥0. <a href="/api/docs/guides/rate-limits/">Rate limits</a> and a <a href="/api/docs/guides/free-tier/">free quota</a> of 100,000,000 tokens per 24 hours apply unless exempt. Unpriced models return <code>402 model_not_priced</code>. Choose another model.</p>
+
+<h2 id="api-balance-and-plans">API balance and plans</h2>
+<p>API requests can’t use plan credit. When an active plan runs out of credit, NexusV Chat and Cancri Code charge the excess to your personal API balance. See <a href="/api/docs/guides/desktop-tool-pricing/">Desktop tool pricing</a>.</p>
+
+<h2 id="top-up">Top up your balance</h2>
+<p>Buy a top-up card in <a href="/api/console/billing/">Billing</a> and redeem its code. Funds arrive immediately. Keep using your existing keys. Your <a href="/api/docs/guides/rate-limits/#tiers">rate limit tier</a> rises as you reach each top-up threshold. Vouchers and promotional credits don’t count.</p>
+
+<h2 id="check-balance">Check your charges</h2>
+<p>Use <code>GET /v1/balance</code> for your balance, debt, key limits, and recent charges. Check <a href="/api/console/usage/">Usage</a> for spending across keys.</p>
+
+<h2 id="next-steps">Related guides</h2>
+<p><a href="/api/docs/pricing/">Pricing</a> · <a href="/api/docs/guides/usage/">Balance and usage</a> · <a href="/api/docs/guides/rate-limits/">Rate limits</a></p>

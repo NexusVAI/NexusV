@@ -1,0 +1,60 @@
+---
+title: Audio and speech
+description: Ask questions about a recording with Responses or build a live conversation with GPT-Live.
+tab: models
+lead: false
+---
+<p>Send an audio clip to the Responses API for a text answer. For a conversation, use <a href="/api/docs/guides/realtime/">GPT-Live</a> to stream microphone audio and receive spoken replies and transcripts over a WebSocket.</p>
+
+<h2 id="choose-another-audio-workflow">Choose an audio workflow</h2>
+<span id="choose-a-workflow"></span>
+<span id="choose-an-api"></span>
+<span id="audio-modalities"></span>
+<span id="common-speech-tasks"></span>
+<span id="streaming-and-latency"></span>
+<span id="request-based-apis-and-realtime-sessions"></span>
+<table>
+<thead><tr><th>Task</th><th>Where to start</th></tr></thead>
+<tbody>
+<tr><td>Summarize a recording or ask about a detail</td><td>Send a clip and a question to <a href="#audio-input">Responses</a>.</td></tr>
+<tr><td>Let callers interrupt a spoken reply</td><td>Follow <a href="/api/docs/guides/realtime-api-intro/">Get started with realtime</a>.</td></tr>
+<tr><td>Add voice to a text agent</td><td>Use <a href="#add-audio-to-your-existing-application">client delegation</a>.</td></tr>
+<tr><td>Show live captions</td><td>Read <a href="/api/docs/guides/realtime-events/#server-events">transcript events</a> for both speakers.</td></tr>
+<tr><td>Transcribe a file, translate speech, or synthesize speech</td><td>NexusVAI has no <a href="/api/reference/#endpoints">standalone endpoints</a> for these tasks.</td></tr>
+</tbody>
+</table>
+
+<h2 id="audio-input">Ask about a recording</h2>
+<p>Use <code>gpt-6.3-astra</code> or <code>gpt-6.3-astra-team</code>. Put <code>input_audio</code> in a <code>user</code> message. The Team model also accepts audio in tool results.</p>
+<p>Replace <code>...</code> with the Base64-encoded WAV file, or run the <a href="/api/docs/guides/responses/#audio-input">Python example</a>. To include images from a video, see <a href="/api/docs/guides/responses/#video-input">Video input</a>.</p>
+<pre data-lang="json" data-title="POST /v1/responses">{
+  "model": "gpt-6.3-astra",
+  "store": false,
+  "input": [{
+    "role": "user",
+    "content": [
+      { "type": "input_audio", "audio_url": "data:audio/wav;base64,..." },
+      { "type": "input_text", "text": "Summarize this recording in one sentence." }
+    ]
+  }]
+}</pre>
+<p>The API returns text. Set <code>stream: true</code> to receive text as server-sent events (SSE). Read the final <code>usage</code> once. It already includes audio.</p>
+<table>
+<thead><tr><th>Input</th><th>Requirements</th></tr></thead>
+<tbody>
+<tr><td><code>audio_url</code></td><td>Inline Base64 data URL only. Remote URLs, <code>file_id</code>, and nested Chat Completions audio objects are unsupported.</td></tr>
+<tr><td>Formats</td><td>PCM WAV (<code>audio/wav</code>), MP3 (<code>audio/mpeg</code>), or single-track, audio-only WebM Opus (<code>audio/webm</code>).</td></tr>
+<tr><td>Size per clip</td><td>50 MiB for the entire data URL, including the prefix and Base64 text.</td></tr>
+<tr><td>Clips per request</td><td>16 for <code>gpt-6.3-astra</code>, 128 for <code>gpt-6.3-astra-team</code>. Total duration: up to 20 minutes.</td></tr>
+<tr><td>Request size</td><td>64 MiB (67108864 bytes) for the complete UTF-8 JSON body.</td></tr>
+</tbody>
+</table>
+
+<h2 id="build-with-voice">Test a voice conversation</h2>
+<p>Decide when callers can interrupt and which tasks require your backend. Run the <a href="/api/docs/guides/realtime-connect/#quickstart">audio example</a>. Check playback latency, transcription in noisy rooms, and whether the backend completes each task.</p>
+
+<h2 id="choose-a-connection">Connect to GPT-Live</h2>
+<p>Open a WebSocket to <code>chat.nexusvai.xyz</code>. NexusVAI doesn't support WebRTC or SIP. See <a href="/api/docs/guides/realtime-connect/">Connect and authenticate</a> for the handshake.</p>
+
+<h2 id="add-audio-to-your-existing-application">Add voice to your agent</h2>
+<p>Use <a href="/api/docs/guides/realtime-sessions/#voice-only">client delegation</a> to keep your existing text and tool workflow. Your app can display both transcripts and decide whether to save them. See <a href="/api/docs/guides/realtime-billing/">Billing and limits</a> for session costs.</p>

@@ -1,94 +1,89 @@
 ---
 title: 从其他平台迁移
-description: 从 OpenAI、Anthropic 或其他 OpenAI 兼容服务切换到 NexusVAI，通常只需改 Base URL、密钥和模型 ID。
+description: 将 OpenAI 或 Anthropic 客户端切换到 NexusVAI，并测试接入结果。
 ---
-<p>NexusVAI 兼容 OpenAI 与 Anthropic 的请求格式，所以从 OpenAI 官方、Anthropic 官方、One API / New API 或其他兼容服务迁移时，一般不需要改业务代码。这篇指南列出需要替换的三项配置、迁移后要检查的地方，以及与原平台的差异。</p>
+<p>保留原来的 SDK 和请求格式。更换 Base URL、API 密钥和模型 ID。如果您的应用使用托管工具或保存对话状态，先查看<a href="#differences">功能差异</a>。</p>
 
-<h2 id="what-to-change">需要替换的配置</h2>
+<h2 id="what-to-change">更新设置</h2>
 <ol>
-<li><strong>Base URL。</strong>OpenAI 协议的 SDK 和工具填 <code>https://cn.nexusvai.xyz/v1</code>；Anthropic 协议的 SDK 和工具（Anthropic SDK、Claude Code）填 <code>https://cn.nexusvai.xyz</code>，不带 <code>/v1</code>。</li>
-<li><strong>API 密钥。</strong>换成以 <code>cancri_sk_</code> 开头的 NexusVAI 密钥，在<a href="/api/console/keys/">控制台</a>创建，无需审核。</li>
-<li><strong>模型 ID。</strong>换成 NexusVAI 的模型 ID，取值见<a href="/api/docs/models/">模型</a>或 <code>GET /v1/models</code>。不要沿用原平台的型号快照（如 <code>gpt-4o</code>、<code>claude-3-5-sonnet-20241022</code>）或其他服务的自定义别名。</li>
+<li>将客户端的 Base URL 设为<a href="#config-mapping">与 SDK 对应的地址</a>。有些客户端将它称为 <strong>API Host</strong> 或 <strong>OpenAI API Base</strong>。</li>
+<li><a href="/api/console/keys/">创建 API 密钥</a>，将以 <code>cancri_sk_</code> 开头的完整密钥保存到 <code>CANCRI_API_KEY</code>。</li>
+<li>将原来的模型名称或别名替换为<a href="/api/docs/models/">模型目录</a>或 <code>GET /v1/models</code> 中的 ID。</li>
 </ol>
-<p>请求体不用改：OpenAI 兼容客户端照常发送 <code>model</code>、<code>messages</code> 等字段，Anthropic 兼容客户端照常发送 <code>model</code>、<code>max_tokens</code>、<code>messages</code>。</p>
-<callout type="warning"><p><strong>只能使用 API 密钥。</strong>网页登录会话不能代替 <code>cancri_sk_</code> 密钥。不要把浏览器 Cookie 或登录令牌填进客户端。</p></callout>
 
-<h2 id="config-mapping">配置对照</h2>
-<p>在客户端里找到「Base URL」「API Host」或「OpenAI API Base」之类的字段，按下表替换：</p>
+<h2 id="config-mapping">Base URL 和模型 ID</h2>
 <table>
-<thead><tr><th>原配置</th><th>NexusVAI 配置</th></tr></thead>
+<thead><tr><th>当前配置</th><th>NexusVAI Base URL</th><th>模型 ID 示例</th></tr></thead>
 <tbody>
-<tr><td>OpenAI 官方 <code>https://api.openai.com/v1</code></td><td>Base URL 改为 <code>https://cn.nexusvai.xyz/v1</code>；密钥改为 <code>cancri_sk_...</code>；模型改为 NexusVAI 模型 ID，如 <code>gpt-6-astra</code></td></tr>
-<tr><td>One API / New API 等 OpenAI 兼容服务</td><td>把整个地址替换为 <code>https://cn.nexusvai.xyz/v1</code>；密钥与模型 ID 同上</td></tr>
-<tr><td>Anthropic 官方 <code>https://api.anthropic.com</code></td><td>Base URL 改为 <code>https://cn.nexusvai.xyz</code>（不带 <code>/v1</code>）；模型改为如 <code>claude-sonnet-5-5</code></td></tr>
-<tr><td>环境变量 <code>OPENAI_BASE_URL</code> / <code>ANTHROPIC_BASE_URL</code></td><td>Codex、Claude Code、Aider 等命令行工具优先读取环境变量，按上面的地址设置即可</td></tr>
+<tr><td>OpenAI（<code>https://api.openai.com/v1</code>）</td><td><code>https://cn.nexusvai.xyz/v1</code></td><td><code>gpt-6.3-astra</code></td></tr>
+<tr><td>One API、New API 或其他兼容 OpenAI 的客户端</td><td><code>https://cn.nexusvai.xyz/v1</code></td><td><code>deepseek-v4.1-flash</code></td></tr>
+<tr><td>Anthropic（<code>https://api.anthropic.com</code>）</td><td><code>https://cn.nexusvai.xyz</code></td><td><code>claude-sonnet-5-6</code></td></tr>
 </tbody>
 </table>
+<p>如果应用使用环境变量，更新 <code>OPENAI_BASE_URL</code> 或 <code>ANTHROPIC_BASE_URL</code>，以及对应的 <a href="/api/docs/libraries/">SDK 密钥变量</a>。</p>
 
-<h2 id="code-changes">代码改动示例</h2>
-<p>以官方 SDK 为例，只有创建客户端的几行需要改：</p>
-<code-tabs title="切换客户端配置">
+<h2 id="code-changes">更新 Python 客户端</h2>
+<p>创建客户端时传入新设置。示例保留 <code>messages</code>，更换 <code>model</code>。</p>
+<code-tabs title="测试新客户端">
 <pre data-lang="python" data-label="OpenAI SDK">import os
 from openai import OpenAI
 
-# 之前：client = OpenAI()
 client = OpenAI(
     base_url="https://cn.nexusvai.xyz/v1",
     api_key=os.environ["CANCRI_API_KEY"],
 )
-
 response = client.chat.completions.create(
-    model="gpt-6-astra",  # 之前：gpt-4o
-    messages=[{"role": "user", "content": "你好"}],
-)</pre>
+    model="gpt-6.3-astra",
+    messages=[{"role": "user", "content": "回复 OK。"}],
+)
+print(response.choices[0].message.content, response.usage)</pre>
 <pre data-lang="python" data-label="Anthropic SDK">import os
 from anthropic import Anthropic
 
-# 之前：client = Anthropic()
 client = Anthropic(
     base_url="https://cn.nexusvai.xyz",
     api_key=os.environ["CANCRI_API_KEY"],
 )
-
 message = client.messages.create(
-    model="claude-sonnet-5-5",  # 换成 NexusVAI 模型 ID
+    model="claude-sonnet-5-6",
     max_tokens=1024,
-    messages=[{"role": "user", "content": "你好"}],
-)</pre>
+    messages=[{"role": "user", "content": "回复 OK。"}],
+)
+print(message.content, message.usage)</pre>
 </code-tabs>
 
-<h2 id="tools-and-ides">在编程工具与 IDE 中配置</h2>
-<p>常见工具都提供自定义 Base URL 的入口：</p>
-<ul>
-<li><strong>Cursor</strong>：Settings → Models → Override OpenAI Base URL。</li>
-<li><strong>Cline、Continue</strong>：扩展设置中的 OpenAI Compatible 选项，或 Continue 的配置文件。</li>
-<li><strong>Cherry Studio、Chatbox、LobeChat、SillyTavern</strong>：提供商选择 OpenAI 兼容。</li>
-<li><strong>Claude Code、Codex CLI、Aider、OpenCode、OpenClaw</strong>：通过环境变量或配置文件设置。</li>
-</ul>
-<p>逐个工具的步骤见<a href="/api/docs/guides/coding-tools/">编程工具</a>。</p>
-<callout type="info"><p>部分 IDE（如 Cursor）的 Agent 与行内补全可能走厂商自己的服务，自定义 Base URL 通常只对对话生效。如果某个功能仍在请求原来的地址，可以改用命令行智能体或编辑器扩展。</p></callout>
+<h2 id="tools-and-ides">配置编程工具和编辑器</h2>
+<table>
+<thead><tr><th>客户端</th><th>修改位置</th></tr></thead>
+<tbody>
+<tr><td><a href="/api/docs/guides/cursor/">Cursor</a></td><td>Settings → Models → Override OpenAI Base URL</td></tr>
+<tr><td>Cline、Continue</td><td>扩展设置中的 OpenAI Compatible，或 Continue 配置文件</td></tr>
+<tr><td>Cherry Studio、Chatbox、LobeChat、SillyTavern</td><td>兼容 OpenAI 的提供商设置</td></tr>
+<tr><td>Claude Code、Codex CLI、Aider、OpenCode、OpenClaw</td><td>环境变量或工具的<a href="/api/docs/guides/coding-tools/">配置文件</a></td></tr>
+</tbody>
+</table>
+<p>有些编辑器只对聊天使用自定义 Base URL。请单独检查智能体模式和行内补全。</p>
 
-<h2 id="differences">与原平台的差异</h2>
+<h2 id="differences">功能差异</h2>
 <ul>
-<li><strong>托管工具与文件。</strong>不支持 OpenAI 的托管工具（网页搜索、文件检索、代码解释器、computer use）、文件与向量库；自定义函数工具可以使用，部分模型支持。</li>
-<li><strong>Responses 没有服务端状态。</strong><code>previous_response_id</code>、<code>store</code> 不生效，多轮对话需要每次带上完整历史。见 <a href="/api/docs/guides/responses/">Responses 指南</a>。</li>
-<li><strong>Messages 的思考内容与缓存。</strong>Claude 5.5、5.6 和 Fable 5.2 可能返回带签名的 <code>thinking</code> 块，并接受 <code>cache_control</code>。其他模型的推理内容以普通 <code>text</code> 块返回，<code>cache_control</code> 不生效。见 <a href="/api/docs/guides/messages/">Messages 指南</a>。</li>
-<li><strong>usage 只给计数。</strong>响应中的 <code>usage</code> 不包含缓存命中的 token 数；缓存折扣已体现在扣费里。</li>
-<li><strong>图像与视频生成不对 API 开放。</strong>调用 <code>/v1/images/generations</code> 或 <code>/v1/videos/generations</code> 返回 <code>403 endpoint_disabled</code>。</li>
-<li><strong>速率限制按账户计算。</strong>网页、桌面端、Bot 与 API 共用一组 RPM 和 TPM，见<a href="/api/docs/guides/rate-limits/">速率限制</a>。</li>
+<li><strong>工具和文件。</strong>在支持函数调用的模型上使用自定义函数。部分模型通过 Responses 支持 <code>web_search</code>。托管工具、文件和向量库的支持情况见<a href="/api/docs/guides/conventions/#supported-features">支持的功能</a>。</li>
+<li><strong>Responses。</strong>每次发送 HTTP 请求时，在 <code>input</code> 中传入<a href="/api/docs/guides/responses/#multi-turn">对话历史</a>。不同模型对 <code>store</code> 和 <code>previous_response_id</code> 的支持情况不同。</li>
+<li><strong>Messages。</strong>Claude 5.5 标准版、Claude 5.6 和 Fable 5.2 接受 <code>cache_control</code>，并可能返回带签名的 <code>thinking</code> 块。其他模型忽略 <code>cache_control</code>。GPT Team 模型在未签名的 <code>thinking</code> 块中返回推理摘要。其余模型以 <code>text</code> 块返回可见的推理内容。</li>
+<li><strong>用量。</strong>各协议通过各自的 <code>usage</code> 字段报告<a href="/api/docs/guides/usage/#response-usage">缓存读取量</a>。</li>
+<li><strong>媒体生成。</strong><code>/v1/images/generations</code> 和 <code>/v1/videos/generations</code> 返回 <code>403 endpoint_disabled</code>。</li>
+<li><strong>速率限制。</strong>您的网页、桌面端、Bot 和 API 请求共用<a href="/api/docs/guides/rate-limits/">账户限额</a>。</li>
 </ul>
 
-<h2 id="checklist">迁移后检查</h2>
+<h2 id="checklist">测试迁移结果</h2>
 <ol>
-<li>调用 <code>GET /v1/balance</code>（不计费），确认 Base URL 与密钥有效。</li>
-<li>用一个模型 ID 发送最短的请求，确认返回 200 且带有 <code>usage</code>。</li>
-<li>如果你的应用用到流式输出或工具调用，分别测试一次，确认请求发往 NexusVAI。</li>
-<li>遇到 <code>401 invalid_api_key</code>、<code>404 model_not_found</code> 或 <code>403 endpoint_disabled</code> 时，对照<a href="/api/docs/guides/error-codes/">错误码</a>排查。</li>
+<li>调用 <a href="/api/docs/quickstart/#check-key"><code>GET /v1/balance</code></a> 免费验证地址和密钥。收到 <code>401 invalid_api_key</code> 时，检查应用加载的密钥。</li>
+<li>运行示例。检查是否收到 HTTP <code>200</code>、回复和 <code>usage</code>。收到 <code>404 model_not_found</code> 时，逐字核对模型 ID。</li>
+<li>如果应用使用流式输出和工具调用，分别测试这些功能。在<a href="/api/console/logs/">日志</a>中查找对应的请求。</li>
 </ol>
 
 <h2 id="next-steps">下一步</h2>
 <cards>
-<card href="/api/docs/guides/conventions/" title="使用约定" icon="bolt">接入前需要知道的几条约定与功能边界。</card>
-<card href="/api/docs/libraries/" title="SDK 与兼容性" icon="cube">官方 SDK、框架与工具的配置方式。</card>
-<card href="/api/docs/models/" title="浏览模型" icon="bolt">找到替换原型号的 NexusVAI 模型 ID。</card>
+<card href="/api/docs/guides/conventions/" title="使用约定" icon="bolt">查看请求限制和响应字段。</card>
+<card href="/api/docs/libraries/" title="SDK 与兼容性" icon="cube">通过环境变量配置客户端。</card>
+<card href="/api/docs/guides/error-codes/" title="错误码" icon="bolt">排查请求失败的原因。</card>
 </cards>

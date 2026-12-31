@@ -1,0 +1,32 @@
+---
+title: Trusted Access
+description: Apply for Trusted Access and check which limits still apply to your personal account.
+tab: production
+---
+<p>If you’re building a product with NexusVAI, you can <a href="/api/trusted-access/">apply for Trusted Access</a> before launch. Benefits start when the application page shows that access is active. <a href="/api/docs/guides/teams/">Teams</a> don’t inherit them.</p>
+
+<h2 id="benefits">Personal account benefits</h2>
+<table>
+<thead><tr><th>Area</th><th>While Trusted Access is active</th></tr></thead>
+<tbody>
+<tr><td>Model requests</td><td>No account limits on requests per minute (RPM) or tokens per minute (TPM). This covers web, desktop, bots, <a href="/api/docs/guides/chat-completions/">Chat Completions</a>, <a href="/api/docs/guides/responses/">Responses</a>, and <a href="/api/docs/guides/messages/">Messages</a>.</td></tr>
+<tr><td>Content blocks</td><td>Blocks on personal requests don’t trigger a 24-hour Claude suspension or an automatic account ban. Existing restrictions stay in effect. <a href="/api/docs/guides/content-safety/#first-message-review">First-message review</a> can still block a request.</td></tr>
+<tr><td>Multiple IP addresses</td><td>Changing networks alone won’t trigger an automatic penalty. Manual review and other safeguards still apply.</td></tr>
+</tbody>
+</table>
+
+<h2 id="limits">Limits that still apply</h2>
+<ul>
+<li><a href="/api/docs/guides/rate-limits/#key-rpm">Per-key limits</a> and usage caps. A key with a 20 RPM limit can still return <code>429</code>.</li>
+<li><a href="/api/docs/guides/free-tier/">Free quotas</a>, <a href="/api/docs/guides/billing/">billing</a>, and model capacity limits.</li>
+<li>Separate limits on <a href="/api/docs/guides/rate-limits/#other-limits">balance queries and token counting</a>.</li>
+</ul>
+
+<h2 id="apply">Apply and check your status</h2>
+<ol>
+<li>Sign in on the <a href="/api/trusted-access/">application page</a>. Check that the read-only email address belongs to the account you want to use.</li>
+<li>Enter your WeChat ID, reason for applying, product scale, and goals. Your website and team role are optional. Leave out passwords, API keys, and other credentials.</li>
+<li>Submit once. Return to the same page or open <strong>Trusted Access</strong> in the <a href="/api/console/">console</a> account menu. A blue badge appears beside your account when access becomes active.</li>
+</ol>
+<p>If NexusVAI declines your application or revokes access, you can update your details and reapply. Standard account limits resume when access ends.</p>
+<p><a href="/api/docs/guides/rate-limits/">Rate limits</a> · <a href="/api/docs/guides/content-safety/">Content safety</a></p>

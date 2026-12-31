@@ -1,0 +1,137 @@
+---
+title: Quickstart
+description: Send your first Chat Completions request with Python, Node.js, or cURL.
+---
+<p>Use one request to generate a Git branch name and a second to stream a release note. The examples use <code>deepseek-v4.1-flash</code>, a <a href="/api/docs/pricing/">paid model</a>. To try them without a balance, use a <a href="/api/docs/models/#free-models">free model ID</a> for <code>model</code> in both requests.</p>
+
+<h2 id="create-key">Create an API key</h2>
+<ol>
+<li>Sign in to NexusVAI and open <a href="/api/console/keys/">API keys</a>.</li>
+<li>Select <strong>Create new secret key</strong>, then <strong>Create</strong>.</li>
+<li>Copy the full key, starting with <code>cancri_sk_</code>. The console shows it only once.</li>
+</ol>
+<p>Replace <code>cancri_sk_...</code> with your key and run this command in your terminal. Use the same terminal for the rest of the quickstart.</p>
+<code-tabs title="Set your API key">
+<pre data-lang="bash" data-label="macOS / Linux">export CANCRI_API_KEY="cancri_sk_..."</pre>
+<pre data-lang="powershell" data-label="Windows PowerShell">$env:CANCRI_API_KEY = "cancri_sk_..."</pre>
+</code-tabs>
+
+<h2 id="install-sdk">Install the OpenAI SDK</h2>
+<p>Install the SDK for Python or Node.js. If your Python command is <code>python3</code> or <code>py</code>, use it in place of <code>python</code> below. For cURL in Bash, skip to <a href="#first-request">your first request</a>.</p>
+<code-tabs title="Install the SDK">
+<pre data-lang="bash" data-label="Python">python -m pip install openai</pre>
+<pre data-lang="bash" data-label="Node.js">npm install openai</pre>
+</code-tabs>
+
+<h2 id="first-request">Send your first request</h2>
+<p>Save the Python example as <code>quickstart.py</code> or the Node.js example as <code>quickstart.mjs</code>. Run <code>python quickstart.py</code> or <code>node quickstart.mjs</code>. For cURL, run the command directly.</p>
+<code-tabs title="Generate a branch name">
+<pre data-lang="python" data-label="Python">import os
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://cn.nexusvai.xyz/v1",
+    api_key=os.environ["CANCRI_API_KEY"],
+)
+
+response = client.chat.completions.create(
+    model="deepseek-v4.1-flash",
+    messages=[
+        {"role": "system", "content": "Return only a Git branch name."},
+        {"role": "user", "content": "Prevent duplicate emails when a client retries a request."},
+    ],
+)
+print(response.choices[0].message.content)</pre>
+<pre data-lang="javascript" data-label="Node.js">import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: "https://cn.nexusvai.xyz/v1",
+  apiKey: process.env.CANCRI_API_KEY,
+});
+
+const response = await client.chat.completions.create({
+  model: "deepseek-v4.1-flash",
+  messages: [
+    { role: "system", content: "Return only a Git branch name." },
+    { role: "user", content: "Prevent duplicate emails when a client retries a request." },
+  ],
+});
+console.log(response.choices[0].message.content);</pre>
+<pre data-lang="bash" data-label="cURL">curl https://cn.nexusvai.xyz/v1/chat/completions \
+  -H "Authorization: Bearer $CANCRI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "deepseek-v4.1-flash",
+    "messages": [
+      {"role": "system", "content": "Return only a Git branch name."},
+      {"role": "user", "content": "Prevent duplicate emails when a client retries a request."}
+    ]
+  }'</pre>
+</code-tabs>
+<p>The SDK examples print the reply. cURL prints the full JSON response. Look for the branch name in <code>choices[0].message.content</code> and the token counts in <code>usage</code>.</p>
+<pre data-lang="json" data-title="Example response (excerpt)">{
+  "model": "deepseek-v4.1-flash",
+  "choices": [
+    {
+      "message": { "role": "assistant", "content": "fix/duplicate-emails" },
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": { "prompt_tokens": 28, "completion_tokens": 19, "total_tokens": 47 }
+}</pre>
+
+<h2 id="streaming">Stream the reply</h2>
+<p>Set <code>stream</code> to <code>true</code> to read the release note as the model writes it. In the SDK examples, keep the client and replace the request and print statement with the code below.</p>
+<code-tabs title="Stream a release note">
+<pre data-lang="python" data-label="Python">stream = client.chat.completions.create(
+    model="deepseek-v4.1-flash",
+    messages=[
+        {"role": "system", "content": "Write a one-sentence release note."},
+        {"role": "user", "content": "Retries no longer send duplicate emails."},
+    ],
+    stream=True,
+)
+for chunk in stream:
+    if chunk.choices and chunk.choices[0].delta.content:
+        print(chunk.choices[0].delta.content, end="", flush=True)</pre>
+<pre data-lang="javascript" data-label="Node.js">const stream = await client.chat.completions.create({
+  model: "deepseek-v4.1-flash",
+  messages: [
+    { role: "system", content: "Write a one-sentence release note." },
+    { role: "user", content: "Retries no longer send duplicate emails." },
+  ],
+  stream: true,
+});
+for await (const chunk of stream) {
+  process.stdout.write(chunk.choices[0]?.delta?.content ?? "");
+}</pre>
+<pre data-lang="bash" data-label="cURL">curl -N https://cn.nexusvai.xyz/v1/chat/completions \
+  -H "Authorization: Bearer $CANCRI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "deepseek-v4.1-flash",
+    "messages": [
+      {"role": "system", "content": "Write a one-sentence release note."},
+      {"role": "user", "content": "Retries no longer send duplicate emails."}
+    ],
+    "stream": true
+  }'</pre>
+</code-tabs>
+<p>Read each piece of text from <code>choices[0].delta.content</code>. The final <code>usage</code> chunk can have an empty <code>choices</code> array. Check the array first to avoid a Python <code>IndexError</code>.</p>
+
+<h2 id="check-key">Check your key and balance</h2>
+<p>Call <code>GET /v1/balance</code> to verify your key and read your balance for free.</p>
+<code-tabs title="Check your balance">
+<pre data-lang="bash" data-label="cURL">curl https://cn.nexusvai.xyz/v1/balance \
+  -H "Authorization: Bearer $CANCRI_API_KEY"</pre>
+<pre data-lang="powershell" data-label="Windows PowerShell">Invoke-RestMethod https://cn.nexusvai.xyz/v1/balance `
+  -Headers @{ Authorization = "Bearer $env:CANCRI_API_KEY" }</pre>
+</code-tabs>
+<p>If you get <code>401 invalid_api_key</code>, check that <code>CANCRI_API_KEY</code> contains the full key and that the key is active. For <code>402 insufficient_balance</code>, <a href="/api/console/billing/">add funds</a> or switch to a free model.</p>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/chat-completions/" title="Chat Completions" icon="bolt">Add another turn to the conversation or call a function.</card>
+<card href="/api/docs/guides/messages/" title="Messages" icon="cube">Send a request with the Anthropic SDK.</card>
+<card href="/api/docs/models/" title="Model catalog" icon="bolt">Copy a model ID here or list IDs with <code>GET /v1/models</code>.</card>
+</cards>

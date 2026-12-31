@@ -3,6 +3,7 @@
 
   const bar = document.querySelector('.api-keys-filter-bar');
   if (!bar) return;
+  const pick = (zh, en) => window.NexusLang ? window.NexusLang.pick(zh, en) : zh;
 
   // cancri-code/tasks/_codex-icons/svg: lucide/Copy.svg, lucide/Check.svg, custom/app-initial-255.svg
   const copyIcon = `<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -50,7 +51,7 @@
       <button type="button" class="key-endpoint-test">${boltIcon}<span aria-live="polite"></span></button>`;
 
     const copy = box.querySelector('.key-endpoint-copy');
-    const copyLabel = `复制 ${brand} 接口地址`;
+    const copyLabel = pick(`复制 ${brand} 接口地址`, `Copy ${brand} endpoint`);
     label(copy, copyLabel);
     let reset;
     copy.addEventListener('click', async () => {
@@ -59,14 +60,14 @@
         await navigator.clipboard.writeText(url);
         copy.innerHTML = checkIcon;
         copy.dataset.band = 'green';
-        label(copy, '已复制');
+        label(copy, pick('已复制', 'Copied'));
       } catch {
         // Leave the full address selected for manual copy if clipboard access is denied.
         const selection = window.getSelection();
         selection.selectAllChildren(box.querySelector('.key-endpoint-url'));
         copy.textContent = '!';
         copy.dataset.band = 'red';
-        label(copy, '复制失败，已选中地址，请手动复制');
+        label(copy, pick('复制失败，已选中地址，请手动复制', "Couldn't copy. Copy the selected URL manually."));
       }
       reset = setTimeout(() => {
         copy.innerHTML = copyIcon;
@@ -77,23 +78,24 @@
 
     const test = box.querySelector('.key-endpoint-test');
     const reading = test.querySelector('span');
-    label(test, `测试 ${brand} 网关延迟`);
+    label(test, pick(`测试 ${brand} 网关延迟`, `Test ${brand} gateway latency`));
     test.addEventListener('click', async () => {
       if (test.disabled) return;
       test.disabled = true;
       delete test.dataset.band;
-      label(test, `正在测试 ${brand} 网关延迟`);
+      label(test, pick(`正在测试 ${brand} 网关延迟`, `Testing ${brand} gateway latency…`));
       try {
         await probe(url);
         await probe(url);
         const ms = await probe(url);
         reading.textContent = `${ms} ms`;
         test.dataset.band = latencyBand(ms);
-        label(test, `${brand} 网关延迟 ${ms} ms，点击重新测速`);
+        label(test, pick(`${brand} 网关延迟 ${ms} ms，点击重新测速`, `${brand} gateway latency: ${ms} ms. Click to retest.`));
       } catch (error) {
-        reading.textContent = error.name === 'TimeoutError' ? '超时' : '失败';
+        const timeout = error.name === 'TimeoutError';
+        reading.textContent = timeout ? pick('超时', 'Timeout') : pick('失败', 'Failed');
         test.dataset.band = 'red';
-        label(test, `${brand} 测速${reading.textContent}，点击重试`);
+        label(test, pick(`${brand} 测速${reading.textContent}，点击重试`, `${brand} latency test ${timeout ? 'timed out' : 'failed'}. Click to retry.`));
       } finally {
         test.disabled = false;
       }

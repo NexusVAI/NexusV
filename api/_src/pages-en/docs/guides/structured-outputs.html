@@ -1,0 +1,83 @@
+---
+title: Structured outputs
+description: Define a JSON Schema for a model reply and validate the result in your application.
+tab: models
+lead: false
+js: /api/assets/model-guide.js
+---
+<p>Use structured outputs to turn text into records your application can read. For example, extract a passenger’s name and destination from a booking request.</p>
+
+<h3 id="supported-models">Choose a model</h3>
+<p>Support for JSON Schema and strict validation varies by <a href="/api/docs/models/">model</a>. Test your schema with typical requests and with inputs that lack a required value.</p>
+
+<h3 id="structured-outputs-vs-json-mode">Choose an output format</h3>
+<table>
+<thead><tr><th>Format</th><th>Use it when</th></tr></thead>
+<tbody>
+<tr><td><code>json_schema</code></td><td>You need specific fields, types, or allowed values.</td></tr>
+<tr><td><a href="#json-mode"><code>json_object</code></a></td><td>You need a JSON object and can accept different fields.</td></tr>
+</tbody>
+</table>
+
+<h2 id="examples">Extract a booking</h2>
+<p>Select an API at the top of the page. Both examples ask for the same two fields.</p>
+<div data-content-mode-switch data-group="api-mode" data-id="responses" data-ids='["responses"]'>
+<h2 id="how-to-use">Set text.format in Responses</h2>
+<p>Place <code>name</code>, <code>strict</code>, and <code>schema</code> directly in <a href="/api/reference/responses/#body-text"><code>text.format</code></a>.</p>
+<pre data-lang="json" data-title="POST /v1/responses">{
+  "model": "gpt-6.3-astra",
+  "input": "Extract the passenger and destination: Sam needs a ticket from Leeds to York.",
+  "text": {"format": {
+    "type": "json_schema",
+    "name": "booking",
+    "strict": true,
+    "schema": {
+      "type": "object",
+      "properties": {"passenger": {"type": "string"}, "destination": {"type": "string"}},
+      "required": ["passenger", "destination"],
+      "additionalProperties": false
+    }
+  }}
+}</pre>
+<p>Check that <code>status</code> is <code>"completed"</code> and that the message contains no <code>refusal</code> blocks. Then parse the SDK’s <code>response.output_text</code> as JSON.</p>
+<h2 id="function-calling-vs-response-format">When to use a function</h2>
+<p>Use <code>text.format</code> to extract the booking details. Use a <a href="/api/docs/guides/responses/#tools">function call</a> to look up train times. Validate the arguments before running the function.</p>
+</div>
+<div data-content-mode-switch data-group="api-mode" data-id="chat" data-ids='["chat"]' hidden>
+<h2 id="how-to-use-1">Set response_format in Chat Completions</h2>
+<p>Nest <code>name</code>, <code>strict</code>, and <code>schema</code> under <a href="/api/reference/chat-completions/#body-response_format"><code>response_format.json_schema</code></a>.</p>
+<pre data-lang="json" data-title="POST /v1/chat/completions">{
+  "model": "gpt-6.3-astra",
+  "messages": [{"role": "user", "content": "Extract the passenger and destination: Sam needs a ticket from Leeds to York."}],
+  "response_format": {"type": "json_schema", "json_schema": {
+    "name": "booking",
+    "strict": true,
+    "schema": {
+      "type": "object",
+      "properties": {"passenger": {"type": "string"}, "destination": {"type": "string"}},
+      "required": ["passenger", "destination"],
+      "additionalProperties": false
+    }
+  }}
+}</pre>
+<p>Check that <code>finish_reason</code> is <code>"stop"</code> and that <code>message.refusal</code> is empty. Then parse <code>choices[0].message.content</code> as JSON.</p>
+<h2 id="function-calling-vs-response-format-1">When to use a function</h2>
+<p>Use <code>response_format</code> to extract the booking details. Use a <a href="/api/docs/guides/chat-completions/#tool-calling">function call</a> to look up train times. Validate the arguments before running the function.</p>
+</div>
+
+<h2 id="streaming">Read a stream</h2>
+<p>Collect the text fragments and wait for the response to finish. Check for errors or truncation before parsing the JSON. See <a href="/api/docs/guides/responses/#streaming">Responses events</a> or <a href="/api/docs/guides/chat-completions/#streaming">Chat Completions chunks</a>.</p>
+
+<h2 id="supported-schemas">Validate the result</h2>
+<p>Start with an <code>object</code>. Define each field in <code>properties</code>, list mandatory fields in <code>required</code>, and use <code>additionalProperties: false</code> to exclude extra fields.</p>
+<pre data-lang="json" data-title="Expected result">{"passenger": "Sam", "destination": "York"}</pre>
+<p>Check both the schema and the data. A result with <code>"destination": "Leeds"</code> fits this schema but names the departure city. Handle parsing and validation failures before passing a record to another service.</p>
+
+<h3 id="some-type-specific-keywords-are-not-yet-supported">Model-specific constraints</h3>
+<p>Test enums, nulls, and nested objects on your chosen model. Enforce business rules such as valid travel dates and station pairs in your application.</p>
+
+<h2 id="json-mode">Use JSON mode</h2>
+<p>Set <code>text.format</code> or <code>response_format</code> to <code>{"type":"json_object"}</code> and explicitly ask for JSON in the prompt. Check which fields the object contains before reading them.</p>
+
+<h2 id="resources">Related guides</h2>
+<p><a href="/api/docs/guides/prompt-generation/#schemas">Draft a JSON Schema</a> or <a href="/api/docs/guides/responses/#structured-output">extract a departure time with Responses</a>.</p>

@@ -1,0 +1,291 @@
+---
+title: Realtime session
+fullTitle: Realtime session (WebSocket) | NexusVAI Developers
+description: Open a WebSocket to stream audio and receive spoken replies and transcripts from gpt-live-1.
+layout: wide
+tab: reference
+transform: true
+css: /api/assets/oai/primitives.css, /api/assets/reference.css
+js: /api/assets/reference.js
+---
+<div class="ref-root">
+<div class="ref-renderer">
+
+<div class="stl-page-nav-container">
+<nav aria-label="Breadcrumb" class="_breadcrumbs_8beoj_1"><div class="_item_8beoj_9"><a class="_link_8beoj_15" href="/api/reference/">API reference</a></div><svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="_separator_8beoj_28"><path fill-rule="evenodd" d="M8.293 4.293a1 1 0 0 1 1.414 0l7 7a1 1 0 0 1 0 1.414l-7 7a1 1 0 0 1-1.414-1.414L14.586 12 8.293 5.707a1 1 0 0 1 0-1.414Z" clip-rule="evenodd"></path></svg><div class="_item_8beoj_9"><span class="_label_8beoj_16">Realtime voice</span></div></nav>
+<button type="button" class="page-copy-action" data-page-copy-action="" data-astro-cid-zl22b5wc=""><span class="page-copy-action__icon page-copy-action__icon--copy" aria-hidden="true" data-astro-cid-zl22b5wc=""><svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M8 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2V4Zm2 2h4a2 2 0 0 1 2 2v6h2V4h-8v2ZM6 8v12h8V8H6Z" clip-rule="evenodd"></path></svg></span><span class="page-copy-action__icon page-copy-action__icon--check" aria-hidden="true" data-astro-cid-zl22b5wc=""><svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M18.063 5.674a1 1 0 0 1 .263 1.39l-7.5 11a1 1 0 0 1-1.533.143l-4.5-4.5a1 1 0 1 1 1.414-1.414l3.647 3.647 6.82-10.003a1 1 0 0 1 1.39-.263Z" clip-rule="evenodd"></path></svg></span><span data-page-copy-label="" data-astro-cid-zl22b5wc="">Copy page</span></button>
+</div>
+
+<div class="stldocs-method _method_1btwc_3 stldocs-method-double-pane">
+<div class="stldocs-method-header _header_1yhgz_1 _pageHeader_1yhgz_20">
+<h1 class="stldocs-method-title text-emphasis heading-2xl">Realtime session</h1>
+<div class="stldocs-method-route _route_1yhgz_28"><div class="_Badge_10t5o_1 not-content font-mono shrink-0" data-color="discovery" data-size="sm" data-variant="soft"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M14.447 7.106a1 1 0 0 1 .447 1.341l-4 8a1 1 0 1 1-1.788-.894l4-8a1 1 0 0 1 1.341-.447ZM6.6 7.2a1 1 0 0 1 .2 1.4L4.25 12l2.55 3.4a1 1 0 0 1-1.6 1.2l-3-4a1 1 0 0 1 0-1.2l3-4a1 1 0 0 1 1.4-.2Zm10.8 0a1 1 0 0 1 1.4.2l3 4a1 1 0 0 1 0 1.2l-3 4a1 1 0 0 1-1.6-1.2l2.55-3.4-2.55-3.4a1 1 0 0 1 .2-1.4Z" clip-rule="evenodd"></path></svg><span>WS</span></div><span class="stldocs-method-route-endpoint _endpoint_1yhgz_35">wss://chat.nexusvai.xyz/functions/v1/api-gateway/v1/live/sessions</span></div>
+</div>
+
+<div class="stldocs-method-body _body_1btwc_10" id="mainContent">
+<div class="stldocs-method-content-column _contentColumn_1btwc_16">
+
+<div class="stldocs-method-description _description_1btwc_20"><div class="ref-prose">
+<p>Upgrade a <code>GET</code> request to WebSocket. <code>gpt-live-1</code> can listen and speak at the same time. The connection carries Live events for audio and both speakers' transcripts. See <a href="/api/docs/guides/realtime/">GPT-Live overview</a>.</p>
+<p>The handshake checks your API key, account status, and rate limits. If a check fails, you receive an HTTP error. After a successful handshake, send <code>session.start</code> within 20 seconds.</p>
+<callout type="warning"><p>Use <code>chat.nexusvai.xyz</code> for voice sessions. This endpoint returns <code>426 websocket_required</code> on <code>cn.nexusvai.xyz</code>. A WebRTC <code>POST</code> returns <code>400 live_webrtc_not_supported</code>.</p></callout>
+</div></div>
+
+<div class="stldocs-method-info _info_1btwc_39">
+
+<div class="_section_1btwc_47" id="handshake">
+<h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>Handshake headers</span></h5>
+<div class="stldocs-method-parameters _properties_1btwc_61" data-stldocs-property-group="handshake"><div class="stldocs-properties _properties_mjoyi_119">
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="header-authorization">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">Authorization</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span><span class="ref-flag" data-flag="optional">Optional</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Use <code>Bearer cancri_sk_…</code> on your server. You can also pass the key in <code>x-api-key</code>. Provide at least one of the three authentication methods.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="header-sec-websocket-protocol">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">Sec-WebSocket-Protocol</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span><span class="ref-flag" data-flag="optional">Optional</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Browsers can't set custom WebSocket headers. For local testing, offer <code>openai-insecure-api-key.cancri_sk_…</code> or its alias <code>cancri-key.cancri_sk_…</code> alongside <code>cancri-live</code>. The server selects <code>cancri-live</code> to keep the key out of the response headers.</p></div>
+</div></div>
+</div></div>
+<p class="ref-section-foot">If your key has a model allowlist, include <code>gpt-live-1</code>. Use a key without a model group. Keep production keys on your server.</p>
+</div>
+
+<div class="_section_1btwc_47" id="session-start">
+<h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>First event: session.start</span><button type="button" class="_Button_6dmow_1 ml-auto appearance-none border-0 bg-transparent" data-color="secondary" data-variant="ghost" data-size="sm" aria-expanded="false" data-reference-property-toggle="session"><span class="_ButtonInner_6dmow_4"><span data-reference-expand-label="true"><span class="inline-flex items-center gap-1"><span>Expand</span><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 7a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 1 1-2 0V8h-3a1 1 0 0 1-1-1Zm-5 5a1 1 0 0 1 1 1v3h3a1 1 0 1 1 0 2H7a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1Z" clip-rule="evenodd"></path></svg></span></span><span data-reference-collapse-label="true" hidden=""><span class="inline-flex items-center gap-1"><span>Collapse</span><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 14a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 1 1-2 0v-3H6a1 1 0 0 1-1-1Zm9-9a1 1 0 0 1 1 1v3h3a1 1 0 1 1 0 2h-4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"></path></svg></span></span></span></button></h5>
+<p class="ref-section-lead">Send this event once, before any others. An unknown field in <code>session</code> returns <code>unknown_parameter</code> and closes the connection.</p>
+<div class="stldocs-method-parameters _properties_1btwc_61" data-stldocs-property-group="session"><div class="stldocs-properties _properties_mjoyi_119">
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="start-type">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">type</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-string">"session.start"</span></span><span class="ref-flag" data-flag="required">Required</span></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4">
+<details class="stldocs-expander _disclosure_mjoyi_138">
+<summary class="stldocs-expander-summary _summary_mjoyi_12"><span class="stldocs-expander-summary-icon _icon_mjoyi_143" aria-hidden="true"></span><div class="stldocs-expander-summary-content _summaryContent_mjoyi_12"><div class="stldocs-property-info _info_mjoyi_16" id="start-session">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">session</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">object</span></span><span class="ref-flag" data-flag="required">Required</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Settings for this conversation.</p></div>
+</div></div></summary>
+<div class="stldocs-expander-content _disclosureContent_mjoyi_189"><div class="stldocs-property-children _children_mjoyi_192"><div class="stldocs-properties _properties_mjoyi_119">
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="start-session-model">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">model</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-string">"gpt-live-1"</span></span><span class="ref-flag" data-flag="optional">Optional</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Defaults to <code>gpt-live-1</code>, the only supported voice model.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="start-session-instructions">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">instructions</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span><span class="ref-flag" data-flag="optional">Optional</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Set the assistant's tone, role, and language in up to 64,000 characters. Your instructions replace the defaults.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="start-session-audio">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">audio</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">object</span></span><span class="ref-flag" data-flag="optional">Optional</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p><code>format</code> defaults to <code>{"type": "audio/pcm", "rate": 24000}</code>. Mono, little-endian 16-bit PCM also supports <code>rate: 16000</code>. For phone audio, use <code>audio/pcmu</code> or <code>audio/pcma</code> with <code>rate: 8000</code>. Set <code>output.voice</code> to a voice name such as <code>marin</code>.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="start-session-input">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">input</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-array">array of </span><span class="stldocs-type-plain">object</span></span><span class="ref-flag" data-flag="optional">Optional</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Up to 128 prior messages. Set <code>role</code> to <code>developer</code>, <code>user</code>, or <code>assistant</code>.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="start-session-delegation">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">delegation</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">object</span></span><span class="ref-flag" data-flag="optional">Optional</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Omit this object to use GPT-6-Luna. For another NexusVAI model, set <code>type: "responses"</code> and specify <code>responses.model</code>. For your own agent, set <code>type: "client"</code>. Set <code>acknowledgement_delay_ms</code> to an integer from 0 to 10000. See <a href="/api/docs/guides/realtime-sessions/">Sessions and backend modes</a>.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="start-session-store">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">store</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-string">false</span></span><span class="ref-flag" data-flag="optional">Optional</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Omit this field or set it to <code>false</code>.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="start-session-triggers">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">triggers</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">array</span></span><span class="ref-flag" data-flag="optional">Optional</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Omit this field or send an empty array. Decisions are unavailable.</p></div>
+</div></div>
+</div></div></div>
+</details>
+</div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="start-event_id">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">event_id</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span><span class="ref-flag" data-flag="optional">Optional</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Optional on every client event. Use up to 128 characters. For events rejected after startup, check <code>error.client_event_id</code> for this value.</p></div>
+</div></div>
+</div></div>
+</div>
+
+<div class="_section_1btwc_47" id="client-events">
+<h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>Client events</span></h5>
+<p class="ref-section-lead">Send JSON text frames. The server rejects binary frames and queues up to 200 events while the session starts.</p>
+<div class="stldocs-method-parameters _properties_1btwc_61" data-stldocs-property-group="client"><div class="stldocs-properties _properties_mjoyi_119">
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="client-input_audio">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">session.input_audio.append</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Stream microphone audio in 20–100 ms chunks, including silence. Set <code>audio</code> to a Base64 string of up to 2,000,000 characters per event.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="client-mute">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">session.input_audio.mute</span><span class="stldocs-text-punctuation"> / </span><span class="stldocs-text-identifier">.unmute</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Pause or resume audio input.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="client-update">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">session.update</span><span class="stldocs-text-punctuation"> · </span><span class="stldocs-text-identifier">response.item.create</span><span class="stldocs-text-punctuation"> · </span><span class="stldocs-text-identifier">response.create</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Only available with GPT-6-Luna. Use these events to update backend settings, submit a tool result, or resume generation.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="client-append">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">session.commentary.append</span><span class="stldocs-text-punctuation"> and related events</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Use <code>session.commentary.append</code> to return a result, <code>session.thinking.append</code> to add context, and <code>session.instructions.append</code> to add instructions. All three work in every mode.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="client-close">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">session.close</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>End the conversation. Wait for <code>session.closed</code> with the final duration and <code>cancri.billing.updated</code> with <code>final: true</code>.</p></div>
+</div></div>
+</div></div>
+</div>
+
+<div class="_section_1btwc_47" id="server-events">
+<h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>Server events</span></h5>
+<div class="stldocs-method-parameters _properties_1btwc_61" data-stldocs-property-group="server"><div class="stldocs-properties _properties_mjoyi_119">
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="server-started">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">session.started</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>The session is ready. Start streaming audio.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="server-audio">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">session.output_audio.delta</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Decode the Base64 string in <code>delta</code> and play it in the format specified by <code>audio.format</code>.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="server-transcript">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">session.input_transcript.delta</span><span class="stldocs-text-punctuation"> / </span><span class="stldocs-text-identifier">session.output_transcript.delta</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Append each text delta to the caller's or assistant's transcript.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="server-usage">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">session.usage.updated</span><span class="stldocs-text-punctuation"> / </span><span class="stldocs-text-identifier">session.closed</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Each <code>usage.seconds</code> value replaces the previous total. <code>session.closed</code> also includes the <code>reason</code> for closing.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="server-cancri">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">cancri.*</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Use these optional NexusVAI events to display status and costs: <code>cancri.session.created</code>, <code>cancri.billing.updated</code>, <code>cancri.session.closing</code>, and <code>cancri.delegation.completed</code>.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="server-error">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">error</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Read <code>type</code>, <code>code</code>, and <code>message</code> in the <code>error</code> object. It can also include <code>param</code> and <code>client_event_id</code>. See <a href="/api/docs/guides/realtime-errors/">Errors and troubleshooting</a> to check whether the session stays open.</p></div>
+</div></div>
+</div></div>
+<p class="ref-section-foot">See <a href="/api/docs/guides/realtime-events/">Events</a> for all fields. The snippets here open a billable session. Follow the <a href="/api/docs/guides/realtime-connect/#quickstart">connection examples</a> to stream audio and close the session.</p>
+</div>
+
+<div class="_section_1btwc_47" id="handshake-errors">
+<h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>Handshake errors</span></h5>
+<p class="ref-section-lead">A failed handshake returns a JSON error. Browsers trigger <code>onerror</code> and hide the HTTP status and body. Inspect the response with a server client or <code>curl</code>.</p>
+<div class="stldocs-method-parameters _properties_1btwc_61" data-stldocs-property-group="handshake-errors"><div class="stldocs-properties _properties_mjoyi_119">
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-live_webrtc_not_supported">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">live_webrtc_not_supported</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">400</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Replace the WebRTC <code>POST</code> with a WebSocket handshake.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-websocket_required">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">websocket_required</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">426</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>The request lacks a WebSocket upgrade or uses <code>cn.nexusvai.xyz</code>.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-invalid_api_key">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">invalid_api_key</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">401</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>The API key is missing, malformed, or revoked.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-model_not_in_whitelist">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">model_not_in_whitelist</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">403</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Add <code>gpt-live-1</code> to the key's allowlist. A key tied to a model group returns <code>model_not_in_group</code>. A suspended account returns <code>account_suspended</code>.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-key_quota">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">key_token_quota_exhausted</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">429</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>The key reached its total token limit. Reaching its total request limit returns <code>key_request_quota_exhausted</code>.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-live_rate_limited">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">live_rate_limited</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">429</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>You reached your tier's limit on new sessions per minute. Wait for the interval in <code>Retry-After</code>.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-live_concurrency_limit">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">live_concurrency_limit</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">429</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>You reached your concurrent session limit. Close a session and retry.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-live_capacity_exhausted">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">live_capacity_exhausted</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">503</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Voice capacity is full. Retry after the interval in <code>Retry-After</code>. The codes <code>service_unavailable</code> and <code>live_disabled</code> indicate temporary outages.</p></div>
+</div></div>
+</div></div>
+<p class="ref-section-foot">Session limit errors include <code>X-Cancri-Live-Tier</code>, <code>X-Cancri-Live-Max-Concurrent</code>, and <code>X-Cancri-Live-Max-Duration</code> (seconds). See <a href="/api/docs/guides/realtime-billing/">Billing and limits</a> for each tier.</p>
+</div>
+
+</div>
+</div>
+
+<div class="stldocs-method-example _example_1btwc_28 not-content">
+<div class="stldocs-snippet">
+<div class="ref-snippet-head" data-method="WS">
+<code-tabs title="Open a connection">
+<pre data-lang="javascript" data-label="Node.js">import WebSocket from "ws";
+
+const url = "wss://chat.nexusvai.xyz/functions/v1/api-gateway/v1/live/sessions";
+const ws = new WebSocket(url, {
+  headers: { Authorization: `Bearer ${process.env.CANCRI_API_KEY}` },
+});
+
+ws.on("open", () => {
+  ws.send(JSON.stringify({
+    type: "session.start",
+    session: {
+      model: "gpt-live-1",
+      instructions: "Keep spoken replies brief.",
+      audio: { format: { type: "audio/pcm", rate: 24000 }, output: { voice: "marin" } },
+    },
+  }));
+});
+
+ws.on("message", (buf) => {
+  const event = JSON.parse(buf.toString());
+  if (event.type === "session.started") {
+    // Start streaming session.input_audio.append events here.
+  }
+  if (event.type === "session.output_transcript.delta") process.stdout.write(event.delta);
+  if (event.type === "error") console.error(event.error);
+});</pre>
+<pre data-lang="python" data-label="Python">import asyncio, json, os
+import websockets
+
+URL = "wss://chat.nexusvai.xyz/functions/v1/api-gateway/v1/live/sessions"
+
+async def main():
+    headers = {"Authorization": f"Bearer {os.environ['CANCRI_API_KEY']}"}
+    async with websockets.connect(URL, additional_headers=headers, max_size=None) as ws:
+        await ws.send(json.dumps({
+            "type": "session.start",
+            "session": {"model": "gpt-live-1", "audio": {"format": {"type": "audio/pcm", "rate": 24000}}},
+        }))
+        async for raw in ws:
+            event = json.loads(raw)
+            if event["type"] == "session.output_transcript.delta":
+                print(event["delta"], end="", flush=True)
+            elif event["type"] == "error":
+                print("error", event["error"])
+
+asyncio.run(main())</pre>
+<pre data-lang="javascript" data-label="Browser">// Local testing only. Set KEY to a test key. Anyone who loads the page can see it.
+const url = "wss://chat.nexusvai.xyz/functions/v1/api-gateway/v1/live/sessions";
+const ws = new WebSocket(url, ["cancri-live", "openai-insecure-api-key." + KEY]);
+
+ws.onopen = () => ws.send(JSON.stringify({
+  type: "session.start",
+  session: { model: "gpt-live-1", audio: { format: { type: "audio/pcm", rate: 24000 } } },
+}));
+ws.onmessage = (e) => console.log(JSON.parse(e.data).type);</pre>
+</code-tabs>
+</div>
+<div class="ref-response ref-wrap">
+<pre data-lang="text" data-title="Example server events">{"type": "session.started", "session": {"id": "…"}}
+{"type": "cancri.session.created", "session_id": "live_9c93…", "mode": "official", "backend_model": "gpt-6-luna", "limits": {"max_duration_seconds": 1800, "idle_timeout_seconds": 90, "segment_seconds": 30}, "pricing": {"currency": "CNY", …}}
+{"type": "session.input_transcript.delta", "delta": "What's the weather in Shanghai today?"}
+{"type": "session.output_transcript.delta", "delta": "I'll check."}
+{"type": "session.output_audio.delta", "delta": "UklGR…"}
+{"type": "cancri.billing.updated", "final": false, "estimated": true, "seconds": 21, …}
+{"type": "session.closed", "reason": "…", "usage": {"seconds": 34}}</pre>
+</div>
+</div>
+</div>
+
+<div class="stldocs-method-response-column _responses_1btwc_72">
+<h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>Example server events</span></h5>
+<div class="ref-wrap">
+<pre data-lang="text" data-title="Example server events">{"type": "session.started", "session": {"id": "…"}}
+{"type": "cancri.session.created", "session_id": "live_9c93…", "mode": "official", "backend_model": "gpt-6-luna", "limits": {"max_duration_seconds": 1800, "idle_timeout_seconds": 90, "segment_seconds": 30}, "pricing": {"currency": "CNY", …}}
+{"type": "session.output_transcript.delta", "delta": "I'll check."}
+{"type": "session.closed", "reason": "…", "usage": {"seconds": 34}}</pre>
+</div>
+</div>
+
+</div>
+</div>
+
+</div>
+</div>

@@ -5,6 +5,7 @@
   "use strict";
 
   var doc = document;
+  var en = document.documentElement.getAttribute("data-lang-page") === "en";
   var qsa = function (sel, el) { return Array.prototype.slice.call((el || doc).querySelectorAll(sel)); };
 
   // ── 参数分区：展开 / 收起全部嵌套参数 ─────────────────────────────────
@@ -113,7 +114,7 @@
     a.setAttribute("data-variant", "outline");
     a.setAttribute("data-uniform", "");
     a.setAttribute("data-size", "sm");
-    a.setAttribute("aria-label", "此参数的链接");
+    a.setAttribute("aria-label", en ? "Link to this parameter" : "此参数的链接");
     a.innerHTML = '<span class="_ButtonInner_6dmow_4">' + LINK_SVG + "</span>";
     prop.appendChild(a);
   });

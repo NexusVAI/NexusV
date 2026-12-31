@@ -1,7 +1,7 @@
 ---
-title: 计算输入 token 数
-fullTitle: 计算输入 token 数（count_tokens）| NexusVAI Developers
-description: 估算一个 Anthropic Messages 请求的输入 token 数。不计费，Claude Code 会自动调用。
+title: 计算输入 token
+fullTitle: 计算输入 token（POST /v1/messages/count_tokens）| NexusVAI Developers
+description: 在发送 Messages 请求前估算输入 token 数。
 layout: wide
 tab: reference
 transform: true
@@ -18,7 +18,7 @@ js: /api/assets/reference.js
 
 <div class="stldocs-method _method_1btwc_3 stldocs-method-double-pane">
 <div class="stldocs-method-header _header_1yhgz_1 _pageHeader_1yhgz_20">
-<h1 class="stldocs-method-title text-emphasis heading-2xl">计算输入 token 数</h1>
+<h1 class="stldocs-method-title text-emphasis heading-2xl">计算输入 token</h1>
 <div class="stldocs-method-route _route_1yhgz_28"><div class="_Badge_10t5o_1 not-content font-mono shrink-0" data-color="info" data-size="sm" data-variant="soft"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.243 6.757a1 1 0 0 1 1 1v7.072a1 1 0 0 1-2 0v-4.657L8.464 16.95a1 1 0 0 1-1.414-1.414l6.778-6.779H9.172a1 1 0 0 1 0-2h7.07Z" clip-rule="evenodd"></path></svg><span>POST</span></div><span class="stldocs-method-route-endpoint _endpoint_1yhgz_35">/v1/messages/count_tokens</span></div>
 </div>
 
@@ -26,34 +26,33 @@ js: /api/assets/reference.js
 <div class="stldocs-method-content-column _contentColumn_1btwc_16">
 
 <div class="stldocs-method-description _description_1btwc_20"><div class="ref-prose">
-<p>估算一个 <a href="/api/reference/messages/">Messages</a> 请求会消耗多少输入 token。Claude Code 在发送消息前会自动调用它来管理上下文长度，你不需要手动配置。</p>
-<p>结果由网关在本地估算，不请求模型，所以与实际计费的 <code>input_tokens</code> 可能有出入，并且会略微偏大。调用不计费，也不计入 RPM 与 TPM。</p>
+<p>估算 <a href="/api/reference/messages/">Messages</a> 请求的输入 token 数，不生成回复。Claude Code 会自动调用此端点。计算 token 免费，速率限制单独计算。</p>
 </div></div>
 
 <div class="stldocs-method-info _info_1btwc_39">
 
 <div class="_section_1btwc_47" id="body">
 <h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>请求体</span></h5>
-<p class="ref-section-lead">与 <a href="/api/reference/messages/#body">Messages 请求体</a>相同，只有下面的字段参与估算。</p>
+<p class="ref-section-lead">发送 <a href="/api/reference/messages/#body">Messages 请求体</a>，并带上您的 API 密钥和 <code>anthropic-version: 2023-06-01</code>。您可以省略 <code>max_tokens</code>。</p>
 <div class="stldocs-method-parameters _properties_1btwc_61" data-stldocs-property-group="body"><div class="stldocs-properties _properties_mjoyi_119">
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-model">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">model</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span><span class="ref-flag" data-flag="optional">可选</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>不参与估算，也不校验，可以照常传入。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>模型 ID，使用 Anthropic SDK 时必填。所有模型使用相同的估算方法。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-messages">
-<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">messages</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-array">array of </span><span class="stldocs-type-plain">object</span></span><span class="ref-flag" data-flag="required">必填</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>统计 <code>text</code>、<code>tool_use</code>（名称与输入）、<code>tool_result</code> 中的文本。每张 <code>image</code> 按 250 个 token 计，每个 <code>document</code> 按 2,000 个字符计，每条消息另加 4 个 token。</p></div>
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">messages</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-array">array of </span><span class="stldocs-type-plain">object</span></span><span class="ref-flag" data-flag="required">SDK 必填</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>要统计的对话，包括 <code>text</code>、<code>tool_use</code> 的名称和输入，以及 <code>tool_result</code> 中的文本。估算时每条消息另加 4 个 token，每个 <code>image</code> 加 250 个 token，每个 <code>document</code> 加 2,000 个字符。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-system">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">system</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string or array</span></span><span class="ref-flag" data-flag="optional">可选</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>系统提示中的文本。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>系统提示，格式为字符串或文本块数组。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-tools">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">tools</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-array">array of </span><span class="stldocs-type-plain">object</span></span><span class="ref-flag" data-flag="optional">可选</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>工具的 <code>name</code>、<code>description</code> 与 <code>input_schema</code>，每个工具另加 8 个 token。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>要统计的工具定义。估算包括每个工具的 <code>name</code>、<code>description</code> 和 <code>input_schema</code>，每个工具另加 8 个 token。</p></div>
 </div></div>
 </div></div>
-<p class="ref-section-foot">文本按约 3.5 个字符折合 1 个 token 计算。与 Messages 的生成请求一样，完整 JSON 请求体按 UTF-8 编码后不超过 64 MiB（67108864 字节）。</p>
+<p class="ref-section-foot">API 将字符总数除以 3.5，再向上取整。UTF-8 编码的 JSON 请求体上限为 64 MiB（67108864 字节）。</p>
 </div>
 
 <div class="_section_1btwc_47" id="returns">
@@ -61,36 +60,37 @@ js: /api/assets/reference.js
 <div class="stldocs-method-returns _properties_1btwc_61" data-stldocs-property-group="returns"><div class="stldocs-properties _properties_mjoyi_119">
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-input_tokens">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">input_tokens</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">integer</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>估算的输入 token 数，最小为 1。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>估算的输入 token 数，最小值为 1。<code>usage.input_tokens</code> 中的实际数量可能不同。</p></div>
 </div></div>
 </div></div>
 </div>
 
 <div class="_section_1btwc_47" id="errors">
 <h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>错误</span></h5>
-<p class="ref-section-lead">错误使用 Anthropic 格式，只有 <code>error.type</code>，不含 <code>code</code>。</p>
+<p class="ref-section-lead">读取 Anthropic 格式错误响应中的 <code>error.type</code>。<code>request-id</code> 响应头标识本次请求。</p>
 <div class="stldocs-method-parameters _properties_1btwc_61" data-stldocs-property-group="errors"><div class="stldocs-properties _properties_mjoyi_119">
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-invalid_request_error">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">invalid_request_error</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">400</span><span class="stldocs-text-punctuation"> / </span><span class="stldocs-literal-numeric">413</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>请求体不是合法的 JSON 或 <code>Content-Length</code> 无效时返回 400；请求体超过 64 MiB（67108864 字节）时返回 413。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>缺少 <code>anthropic-version</code> 请求头、JSON 无效或 <code>Content-Length</code> 无效时返回 400。请求体超过 64 MiB 时返回 413。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-authentication_error">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">authentication_error</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">401</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>密钥缺失或无效。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>API 密钥缺失或无效。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-permission_error">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">permission_error</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">403</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>账户已被限制使用。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>账户已暂停使用。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-rate_limit_error">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">rate_limit_error</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">429</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>每个密钥每分钟最多调用 600 次，超出后带 <code>Retry-After: 60</code>。同一网络多次使用无效密钥时也会返回 429。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>超出每个密钥每分钟 600 次请求的默认上限时，响应带有 <code>Retry-After: 60</code>。同一网络多次认证失败也会返回 429。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-api_error">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">api_error</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">503</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>认证服务暂时不可用，可以重试。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>认证服务暂时不可用。请稍后重试。</p></div>
 </div></div>
 </div></div>
+<p class="ref-section-foot">参阅 <a href="/api/reference/#errors">API 错误</a>和 <a href="/api/docs/guides/messages/">Messages 指南</a>。</p>
 </div>
 
 </div>
@@ -99,15 +99,15 @@ js: /api/assets/reference.js
 <div class="stldocs-method-example _example_1btwc_28 not-content">
 <div class="stldocs-snippet">
 <div class="ref-snippet-head" data-method="POST">
-<code-tabs title="计算输入 token 数">
+<code-tabs title="计算输入 token">
 <pre data-lang="bash" data-label="cURL">curl https://cn.nexusvai.xyz/v1/messages/count_tokens \
   -H "Content-Type: application/json" \
   -H "x-api-key: $CANCRI_API_KEY" \
   -H "anthropic-version: 2023-06-01" \
   -d '{
-    "model": "claude-sonnet-5-5",
-    "system": "你是一个简洁的助手。",
-    "messages": [{"role": "user", "content": "用一句话解释什么是 RLS。"}]
+    "model": "claude-sonnet-5-6",
+    "system": "回答要简洁。",
+    "messages": [{"role": "user", "content": "什么是行级安全策略？"}]
   }'</pre>
 <pre data-lang="python" data-label="Python">import os
 from anthropic import Anthropic
@@ -118,9 +118,9 @@ client = Anthropic(
 )
 
 result = client.messages.count_tokens(
-    model="claude-sonnet-5-5",
-    system="你是一个简洁的助手。",
-    messages=[{"role": "user", "content": "用一句话解释什么是 RLS。"}],
+    model="claude-sonnet-5-6",
+    system="回答要简洁。",
+    messages=[{"role": "user", "content": "什么是行级安全策略？"}],
 )
 print(result.input_tokens)</pre>
 <pre data-lang="javascript" data-label="Node.js">import Anthropic from "@anthropic-ai/sdk";
@@ -131,25 +131,25 @@ const client = new Anthropic({
 });
 
 const result = await client.messages.countTokens({
-  model: "claude-sonnet-5-5",
-  system: "你是一个简洁的助手。",
-  messages: [{ role: "user", content: "用一句话解释什么是 RLS。" }],
+  model: "claude-sonnet-5-6",
+  system: "回答要简洁。",
+  messages: [{ role: "user", content: "什么是行级安全策略？" }],
 });
 console.log(result.input_tokens);</pre>
 </code-tabs>
 </div>
 <div class="ref-response">
 <pre data-lang="json" data-title="响应示例">{
-  "input_tokens": 11
+  "input_tokens": 9
 }</pre>
 </div>
 </div>
 </div>
 
 <div class="stldocs-method-response-column _responses_1btwc_72">
-<h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>返回示例</span></h5>
+<h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>响应示例</span></h5>
 <pre data-lang="json" data-title="响应示例">{
-  "input_tokens": 11
+  "input_tokens": 9
 }</pre>
 </div>
 

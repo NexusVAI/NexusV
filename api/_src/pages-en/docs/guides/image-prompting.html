@@ -1,0 +1,63 @@
+---
+title: Image prompting
+description: Write prompts for composition, lighting, text, and targeted image edits.
+tab: models
+lead: false
+---
+<p>Use these prompts in <a href="/chat/">NexusV Chat</a>; image generation and editing aren’t available through the public API.</p>
+
+<h2 id="overview">Start with the intended use</h2>
+<p>A magazine cover needs room for a headline. A product photo needs a clear view of the item. State that purpose before you describe the scene.</p>
+
+<h2 id="choose-a-model">Choose a model</h2>
+<p>Try the same prompt and reference image with the models in the image tool. For edits, compare how closely each result preserves the original details.</p>
+
+<h2 id="model-parameters">Set output options</h2>
+<p>Use the controls your model offers for resolution, quality, or transparency. Describe the layout and any required text in the prompt.</p>
+
+<h2 id="migrate-an-existing-workflow">Compare with your current workflow</h2>
+<p>Reuse your prompts, reference images, and budget. Track generation time and how often the results meet your requirements for spelling, proportions, and consistency.</p>
+
+<h2 id="prompting-fundamentals">Describe what should be visible</h2>
+<ul>
+<li>Place the subject in the frame and say where to leave space.</li>
+<li>Name materials, colors, and light sources.</li>
+<li>Put exact text in quotes and specify its size and position.</li>
+<li>When using several references, number them and give each one a role.</li>
+</ul>
+
+<h2 id="generate-images">Generate an image</h2>
+<h3 id="control-style-and-lighting">Control style and lighting</h3>
+<pre data-lang="text" data-title="Architectural photo">Wide-angle photo of a shallow indoor pool with wicker chairs.
+Sunlight from high windows casts long shadows on beige plaster walls.
+Keep the plaster texture visible. No people, signs, or text.</pre>
+<h3 id="render-exact-text">Specify exact text</h3>
+<p>“Center the headline ‘Weekend Workshop’ across the top. Leave the area below it blank.” Check the spelling in the result.</p>
+<h3 id="create-an-interface-preview">Preview an interface</h3>
+<p>Describe the screen size, visual hierarchy, and state. For example: “Show a mobile booking screen with the selected date above the available time slots.”</p>
+
+<h2 id="edit-images">Edit an image</h2>
+<p>Identify the area to change, then name the details to preserve.</p>
+<h3 id="transfer-a-visual-style">Transfer a style</h3>
+<p>“Keep the pool and camera angle from image 1. Use only the color palette and soft light from image 2.”</p>
+<h3 id="create-a-transparent-product-cutout">Isolate a product</h3>
+<p>If the tool supports transparency, try “Remove the background and preserve the fine strands around the wicker chair.” Check the edges against light and dark backgrounds.</p>
+
+<h2 id="refine-an-image-across-turns">Refine an image over several turns</h2>
+<p>Use the last version as a reference. Change one element at a time. If a region must stay pixel-perfect, composite it from the original in an image editor.</p>
+
+<h2 id="more-workflows">Adapt the prompt</h2>
+<p>For an infographic, give the reading order, title, data, and legend. For a product montage, specify relative sizes, angles, shadows, and labels to preserve.</p>
+
+<h2 id="run-a-complete-example">Try a two-turn edit</h2>
+<pre data-lang="text" data-title="First prompt">Create a portrait travel poster of an indoor pool.
+Place two wicker chairs on the right. Leave the top third empty.</pre>
+<pre data-lang="text" data-title="Follow-up">Add a folded blue towel to the chair nearest the pool.
+Keep both chairs, the lighting, and the empty space at the top.</pre>
+
+<h2 id="check-the-result">Check the result</h2>
+<p>Compare the images side by side. Is the towel on the right chair? Did the other chair move? Is there still room for the title?</p>
+<cards>
+<card href="/api/docs/guides/image-generation/#generate-images" title="Image generation">Try a magazine photo prompt.</card>
+<card href="/api/docs/guides/images-vision/" title="Images and vision" icon="cube">Ask a model about an existing image.</card>
+</cards>

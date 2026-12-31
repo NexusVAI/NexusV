@@ -1,6 +1,6 @@
 ---
 title: 价格
-description: NexusVAI API 所有模型的价格，以人民币计，按每百万 token 或按次计费。
+description: 比较 NexusVAI API 每百万 token 或每次请求的人民币价格。
 layout: wide
 tab: models
 css: /api/assets/models.css
@@ -24,7 +24,7 @@ js: /chat/cancri_config.js, /api/assets/models.js, /api/assets/models-pricing.js
           <div class="flex w-full items-start justify-between gap-4">
             <div class="flex min-w-0 flex-wrap items-center gap-3 flex-1"><h1 class="heading-xl md:heading-2xl min-w-0 max-w-full">价格</h1></div>
           </div>
-          <p class="text-lg text-secondary">所有价格以人民币（¥）计。按 token 计费的模型列出每百万 token 的输入、输出与缓存命中价格，按次计费的模型单独列出。</p>
+          <p class="text-lg text-secondary">除标明按次计费的模型外，价格均为每百万 token 的人民币（¥）单价。选择模型 ID，查看缓存写入和长上下文价格。</p>
         </header>
       </div>
       <article id="mainContent" class="prose prose-content dark:prose-invert max-w-none pt-4 pb-0">
@@ -42,24 +42,25 @@ js: /chat/cancri_config.js, /api/assets/models.js, /api/assets/models-pricing.js
           <div class="anchor-heading-wrapper">
             <h2 id="realtime" class="anchor-heading" data-name="realtime" data-anchor-id="realtime"><span>实时语音</span><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" class="anchor-heading-icon" role="presentation"><path d="M18.2929 5.7071C16.4743 3.88849 13.5257 3.88849 11.7071 5.7071L10.7071 6.7071C10.3166 7.09763 9.68341 7.09763 9.29289 6.7071C8.90236 6.31658 8.90236 5.68341 9.29289 5.29289L10.2929 4.29289C12.8926 1.69322 17.1074 1.69322 19.7071 4.29289C22.3068 6.89255 22.3068 11.1074 19.7071 13.7071L18.7071 14.7071C18.3166 15.0976 17.6834 15.0976 17.2929 14.7071C16.9024 14.3166 16.9024 13.6834 17.2929 13.2929L18.2929 12.2929C20.1115 10.4743 20.1115 7.52572 18.2929 5.7071ZM15.7071 8.29289C16.0976 8.68341 16.0976 9.31658 15.7071 9.7071L9.7071 15.7071C9.31658 16.0976 8.68341 16.0976 8.29289 15.7071C7.90236 15.3166 7.90236 14.6834 8.29289 14.2929L14.2929 8.29289C14.6834 7.90236 15.3166 7.90236 15.7071 8.29289ZM6.7071 9.29289C7.09763 9.68341 7.09763 10.3166 6.7071 10.7071L5.7071 11.7071C3.88849 13.5257 3.88849 16.4743 5.7071 18.2929C7.52572 20.1115 10.4743 20.1115 12.2929 18.2929L13.2929 17.2929C13.6834 16.9024 14.3166 16.9024 14.7071 17.2929C15.0976 17.6834 15.0976 18.3166 14.7071 18.7071L13.7071 19.7071C11.1074 22.3068 6.89255 22.3068 4.29289 19.7071C1.69322 17.1074 1.69322 12.8926 4.29289 10.2929L5.29289 9.29289C5.68341 8.90236 6.31658 8.90236 6.7071 9.29289Z" fill="currentColor"></path></svg></h2>
           </div>
-          <div class="pricing-switcher-subheading">GPT-Live 全双工实时语音。</div>
+          <div class="pricing-switcher-subheading">通过 WebSocket 使用 GPT-Live（<code>gpt-live-1</code>）</div>
         </div>
-        <p>GPT-Live（<code>gpt-live-1</code>）通过 WebSocket 接入，语音部分按秒计费，委派给后端模型的部分另行计费。具体价格与计费规则见<a href="/api/docs/guides/realtime-billing/">实时语音计费</a>。</p>
+        <p>语音会话按秒计费。委派给其他模型的调用另行计费。参见<a href="/api/docs/guides/realtime-billing/">实时语音价格</a>。</p>
 
         <div class="pricing-subsection pricing-section-heading mp-section">
           <div class="anchor-heading-wrapper">
-            <h2 id="billing-notes" class="anchor-heading" data-name="billing-notes" data-anchor-id="billing-notes"><span>计费说明</span><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" class="anchor-heading-icon" role="presentation"><path d="M18.2929 5.7071C16.4743 3.88849 13.5257 3.88849 11.7071 5.7071L10.7071 6.7071C10.3166 7.09763 9.68341 7.09763 9.29289 6.7071C8.90236 6.31658 8.90236 5.68341 9.29289 5.29289L10.2929 4.29289C12.8926 1.69322 17.1074 1.69322 19.7071 4.29289C22.3068 6.89255 22.3068 11.1074 19.7071 13.7071L18.7071 14.7071C18.3166 15.0976 17.6834 15.0976 17.2929 14.7071C16.9024 14.3166 16.9024 13.6834 17.2929 13.2929L18.2929 12.2929C20.1115 10.4743 20.1115 7.52572 18.2929 5.7071ZM15.7071 8.29289C16.0976 8.68341 16.0976 9.31658 15.7071 9.7071L9.7071 15.7071C9.31658 16.0976 8.68341 16.0976 8.29289 15.7071C7.90236 15.3166 7.90236 14.6834 8.29289 14.2929L14.2929 8.29289C14.6834 7.90236 15.3166 7.90236 15.7071 8.29289ZM6.7071 9.29289C7.09763 9.68341 7.09763 10.3166 6.7071 10.7071L5.7071 11.7071C3.88849 13.5257 3.88849 16.4743 5.7071 18.2929C7.52572 20.1115 10.4743 20.1115 12.2929 18.2929L13.2929 17.2929C13.6834 16.9024 14.3166 16.9024 14.7071 17.2929C15.0976 17.6834 15.0976 18.3166 14.7071 18.7071L13.7071 19.7071C11.1074 22.3068 6.89255 22.3068 4.29289 19.7071C1.69322 17.1074 1.69322 12.8926 4.29289 10.2929L5.29289 9.29289C5.68341 8.90236 6.31658 8.90236 6.7071 9.29289Z" fill="currentColor"></path></svg></h2>
+            <h2 id="billing-notes" class="anchor-heading" data-name="billing-notes" data-anchor-id="billing-notes"><span>计费</span><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" class="anchor-heading-icon" role="presentation"><path d="M18.2929 5.7071C16.4743 3.88849 13.5257 3.88849 11.7071 5.7071L10.7071 6.7071C10.3166 7.09763 9.68341 7.09763 9.29289 6.7071C8.90236 6.31658 8.90236 5.68341 9.29289 5.29289L10.2929 4.29289C12.8926 1.69322 17.1074 1.69322 19.7071 4.29289C22.3068 6.89255 22.3068 11.1074 19.7071 13.7071L18.7071 14.7071C18.3166 15.0976 17.6834 15.0976 17.2929 14.7071C16.9024 14.3166 16.9024 13.6834 17.2929 13.2929L18.2929 12.2929C20.1115 10.4743 20.1115 7.52572 18.2929 5.7071ZM15.7071 8.29289C16.0976 8.68341 16.0976 9.31658 15.7071 9.7071L9.7071 15.7071C9.31658 16.0976 8.68341 16.0976 8.29289 15.7071C7.90236 15.3166 7.90236 14.6834 8.29289 14.2929L14.2929 8.29289C14.6834 7.90236 15.3166 7.90236 15.7071 8.29289ZM6.7071 9.29289C7.09763 9.68341 7.09763 10.3166 6.7071 10.7071L5.7071 11.7071C3.88849 13.5257 3.88849 16.4743 5.7071 18.2929C7.52572 20.1115 10.4743 20.1115 12.2929 18.2929L13.2929 17.2929C13.6834 16.9024 14.3166 16.9024 14.7071 17.2929C15.0976 17.6834 15.0976 18.3166 14.7071 18.7071L13.7071 19.7071C11.1074 22.3068 6.89255 22.3068 4.29289 19.7071C1.69322 17.1074 1.69322 12.8926 4.29289 10.2929L5.29289 9.29289C5.68341 8.90236 6.31658 8.90236 6.7071 9.29289Z" fill="currentColor"></path></svg></h2>
           </div>
         </div>
         <ul>
-          <li>按 token 计费的模型分别对输入与输出计价，单位为每百万 token（1M tokens）。</li>
-          <li>缓存命中价以表中对应的 Model ID 为准：默认为输入单价的 1 折。Grok 4.5 为 1.5 折，Grok 4.6 / 4.7 为 2.5 折。三款 Grok 单次输入达到 200,000 token 时，整笔按长档计价，每百万 token 输入 ¥0.58、输出 ¥1.78。常规缓存写入按输入单价的 1.25 倍计费。详见<a href="/api/docs/guides/billing/#prompt-caching">提示缓存</a>。</li>
-          <li>Claude Opus、Sonnet 和 Haiku 5.5 的缓存读取按所在档输入单价的 0.1 倍计费，1 小时档写入按 2 倍计费，其余写入（含 5 分钟档）按 1.25 倍计费。同一写入 token 只按一档计费，不保证缓存保留整小时。Haiku 5.5 单次输入超过 100,000 token 时，整笔按长档计价，每百万 token 输入 ¥0.375、输出 ¥1.875。</li>
-          <li>按次计费的模型，每次成功的请求按固定价格扣费一次，与 token 数量无关。</li>
-          <li>扣费以响应中的 <code>usage</code> 为准。返回 4xx 或 5xx 的失败请求不扣费；未定价的模型不可调用，返回 <code>402 model_not_priced</code>。</li>
-          <li>标有「免费」的模型不扣余额，调用计入免费额度，并受速率限制约束，详见<a href="/api/docs/guides/free-tier/">免费模型与免费额度</a>。</li>
-          <li>API 调用从账户的 API 余额扣费，团队 API 密钥从团队余额扣费。充值与账单在<a href="/api/console/billing/">控制台</a>查看。</li>
-          <li>Cancri Code 的搜索、图片识别、语音输入与朗读单独计量，刊例价和套餐倍率见<a href="/api/docs/guides/desktop-tool-pricing/">桌面端工具计费</a>。</li>
+          <li><strong>按 token 计费。</strong>API 根据响应中的 <code>usage</code> 分别计算输入和输出费用。按次计费的模型每次请求成功收取固定费用。</li>
+          <li><strong><a href="/api/docs/guides/billing/#prompt-caching">提示缓存</a>。</strong>默认情况下，缓存读取按输入单价的 0.1 倍计费，写入按 1.25 倍计费。</li>
+          <li><strong>Grok。</strong>Grok 4.5 的缓存读取按输入单价的 0.15 倍计费，Grok 4.6 和 4.7 按 0.25 倍计费。单次输入达到 200,000 token 时，三款模型的整笔请求都按长档计费：每百万 token 输入 ¥0.58、输出 ¥1.78。</li>
+          <li><strong>Claude 5.5 标准版（Opus、Sonnet、Haiku）。</strong>缓存读取按所在档输入单价的 0.1 倍计费。1 小时档写入按 2 倍计费，其余写入（含 5 分钟档）按 1.25 倍计费。每个写入 token 只按一档计费。1 小时档不保证缓存保留整小时。Haiku 单次输入超过 100,000 token 时，整笔请求按长档计费：每百万 token 输入 ¥0.375、输出 ¥1.875。</li>
+          <li><strong>Claude 5.5 quick。</strong>每百万 token 输入 / 输出：Opus ¥0.4 / ¥2，Sonnet ¥0.2 / ¥1。缓存读取按输入单价的 0.1 倍计费。写入按 1.65 倍计费（每百万 token：Opus ¥0.66，Sonnet ¥0.33）。不承诺 1 小时档写入。</li>
+          <li><strong>错误。</strong>生成开始前被拒绝的请求不扣费。调用未定价的模型会返回 <code>402 model_not_priced</code>。如果 Messages 返回 <code>502 invalid_tool_call</code>，已生成的 token 仍可能计费。参见<a href="/api/docs/guides/billing/#what-gets-charged">哪些请求会扣费</a>。</li>
+          <li><strong><a href="/api/docs/guides/free-tier/">免费模型</a>。</strong>请求计入免费额度和速率限制，不扣余额。</li>
+          <li><strong>余额。</strong>个人 API 密钥使用您的 API 余额。团队密钥使用团队余额。<a href="/api/console/billing/">充值或查看账单</a>。</li>
+          <li><strong>Cancri Code。</strong>搜索、图片识别、语音输入和朗读单独计费。刊例价和套餐倍率见<a href="/api/docs/guides/desktop-tool-pricing/">桌面端工具计费</a>。</li>
         </ul>
       </article>
     </div>

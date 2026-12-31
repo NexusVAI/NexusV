@@ -1,10 +1,10 @@
 ---
 title: 音频与语音
-description: 用 Responses 根据音频片段生成文字回复，或用 GPT-Live 构建实时语音对话。
+description: 用 Responses 就录音提问，或用 GPT-Live 构建实时对话。
 tab: models
 lead: false
 ---
-<p>通过 <strong>NexusVAI API</strong> 的 <a href="/api/docs/guides/realtime/">GPT-Live</a>，应用可以在同一个会话里发送麦克风音频、接收模型回复，并获得双方的转写文本。实时语音使用 WebSocket。</p>
+<p>将音频片段发给 Responses API，获取文字回答。要进行对话，可用 <a href="/api/docs/guides/realtime/">GPT-Live</a> 通过 WebSocket 持续发送麦克风音频，接收语音回复和转写文本。</p>
 
 <h2 id="choose-another-audio-workflow">选择音频工作流</h2>
 <span id="choose-a-workflow"></span>
@@ -14,18 +14,19 @@ lead: false
 <span id="streaming-and-latency"></span>
 <span id="request-based-apis-and-realtime-sessions"></span>
 <table>
-<thead><tr><th>要做什么</th><th>如何接入</th></tr></thead>
+<thead><tr><th>任务</th><th>从哪里开始</th></tr></thead>
 <tbody>
-<tr><td>概括音频内容或就其中的细节提问</td><td>用 <a href="#audio-input">Responses</a> 发送音频片段和问题，接收文字回复。</td></tr>
-<tr><td>构建可打断的语音对话</td><td>从<a href="/api/docs/guides/realtime-api-intro/">实时 API 入门</a>开始。</td></tr>
-<tr><td>给现有文本智能体增加语音交互</td><td>使用 <a href="/api/docs/guides/voice-agents/#build-a-full-duplex-voice-agent">GPT-Live 客户端委托</a>，由你的应用处理后端任务。</td></tr>
-<tr><td>从对话中获取字幕或记录</td><td>读取语音会话的<a href="/api/docs/guides/realtime-events/">输入与输出转写事件</a>。这不是独立的文件转写接口。</td></tr>
-<tr><td>独立文件转写、语音翻译或文字转语音</td><td>这些作为独立服务未在 NexusVAI 公共 API 开放。接入前请核对<a href="/api/reference/#endpoints">端点列表</a>。</td></tr>
+<tr><td>概括录音内容或询问细节</td><td>将片段和问题发给 <a href="#audio-input">Responses</a>。</td></tr>
+<tr><td>允许用户打断语音回复</td><td>参阅<a href="/api/docs/guides/realtime-api-intro/">实时 API 入门</a>。</td></tr>
+<tr><td>为文本智能体添加语音交互</td><td>使用<a href="#add-audio-to-your-existing-application">客户端委派</a>。</td></tr>
+<tr><td>显示实时字幕</td><td>读取双方的<a href="/api/docs/guides/realtime-events/#server-events">转写事件</a>。</td></tr>
+<tr><td>转写文件、翻译语音或合成语音</td><td>NexusVAI 没有为这些任务提供<a href="/api/reference/#endpoints">独立端点</a>。</td></tr>
 </tbody>
 </table>
 
-<h2 id="audio-input">用音频片段提问</h2>
-<p>开放平台的 <code>POST /v1/responses</code> 在 <code>gpt-6.3-astra</code> 和 <code>gpt-6.3-astra-team</code> 上支持内联音频。<code>input_audio</code> 放在 <code>role: "user"</code> 的消息中，<code>gpt-6.3-astra-team</code> 还接受工具结果里的音频。要连同画面一起提问，见<a href="/api/docs/guides/responses/#video-input">视频输入</a>。将下面的 <code>...</code> 替换为 WAV 文件的 Base64 编码，或直接运行 <a href="/api/docs/guides/responses/#audio-input">Python 示例</a>。</p>
+<h2 id="audio-input">就录音提问</h2>
+<p>使用 <code>gpt-6.3-astra</code> 或 <code>gpt-6.3-astra-team</code>。将 <code>input_audio</code> 放在 <code>user</code> 消息中。Team 模型也接受工具结果中的音频。</p>
+<p>将 <code>...</code> 替换为 WAV 文件的 Base64 编码，或运行 <a href="/api/docs/guides/responses/#audio-input">Python 示例</a>。要同时传入视频画面，见<a href="/api/docs/guides/responses/#video-input">视频输入</a>。</p>
 <pre data-lang="json" data-title="POST /v1/responses">{
   "model": "gpt-6.3-astra",
   "store": false,
@@ -33,23 +34,27 @@ lead: false
     "role": "user",
     "content": [
       { "type": "input_audio", "audio_url": "data:audio/wav;base64,..." },
-      { "type": "input_text", "text": "请用一句话概括这段音频的内容。" }
+      { "type": "input_text", "text": "用一句话概括这段录音。" }
     ]
   }]
 }</pre>
-<p>支持 WAV PCM（<code>audio/wav</code>）、MP3（<code>audio/mpeg</code>）和纯音频 WebM Opus（<code>audio/webm</code>，仅限单音轨）。<code>audio_url</code> 只接受使用 Base64 编码的内联 data URL，不支持外网链接、<code>file_id</code> 或 Chat Completions 的嵌套格式。</p>
-<ul>
-<li>每段音频的完整 data URL（含前缀和 Base64 编码内容）不超过 50 MiB。请按编码后的长度计算，而不是原始文件大小。</li>
-<li>每次请求最多 16 段音频（<code>gpt-6.3-astra-team</code> 为 128 段），累计时长不超过 20 分钟。</li>
-<li>整个 JSON 请求体（含所有音频和其他字段）按 UTF-8 编码后不超过 64 MiB（67108864 字节）。</li>
-</ul>
-<p>设置 <code>stream: true</code> 可通过 SSE 接收增量文字，不会建立实时语音会话。用量以最终响应的 <code>usage</code> 为准，不要重复累加音频用量。</p>
+<p>API 返回文字。设置 <code>stream: true</code> 可通过服务器发送事件（SSE）接收文字。只读取一次最终的 <code>usage</code>。其中已包含音频用量。</p>
+<table>
+<thead><tr><th>输入</th><th>要求</th></tr></thead>
+<tbody>
+<tr><td><code>audio_url</code></td><td>只接受内联的 Base64 data URL。不支持外部 URL、<code>file_id</code> 和 Chat Completions 的嵌套音频对象。</td></tr>
+<tr><td>格式</td><td>PCM WAV（<code>audio/wav</code>）、MP3（<code>audio/mpeg</code>）或纯音频的单音轨 WebM Opus（<code>audio/webm</code>）。</td></tr>
+<tr><td>每段大小</td><td>完整 data URL 最多 50 MiB，含前缀和 Base64 文本。</td></tr>
+<tr><td>每次请求的片段数</td><td><code>gpt-6.3-astra</code> 最多 16 段，<code>gpt-6.3-astra-team</code> 最多 128 段。总时长最多 20 分钟。</td></tr>
+<tr><td>请求大小</td><td>完整的 UTF-8 JSON 请求体最多 64 MiB（67108864 字节）。</td></tr>
+</tbody>
+</table>
 
-<h2 id="build-with-voice">用语音构建</h2>
-<p>先明确用户何时能打断、什么任务需要交给应用后端、双方转写是否需要保存，再从<a href="/api/docs/guides/realtime-connect/#quickstart">连接示例</a>建立一次完整会话。做评估时，分别观察回复延迟、噪声下的转写和后端任务成功率。资源用量和费用见<a href="/api/docs/guides/realtime-billing/">计费与限制</a>。</p>
+<h2 id="build-with-voice">测试语音对话</h2>
+<p>确定用户何时可以打断，以及哪些任务需要交给后端。运行<a href="/api/docs/guides/realtime-connect/#quickstart">音频示例</a>。检查播放延迟、嘈杂环境下的转写，以及后端能否完成各项任务。</p>
 
-<h2 id="choose-a-connection">选择连接方式</h2>
-<p>用 WebSocket 访问 <code>chat.nexusvai.xyz</code> 的实时语音端点。NexusVAI 不提供 WebRTC 或 SIP 接入。握手方式和音频格式见<a href="/api/docs/guides/realtime-connect/">连接与认证</a>。</p>
+<h2 id="choose-a-connection">连接 GPT-Live</h2>
+<p>向 <code>chat.nexusvai.xyz</code> 建立 WebSocket 连接。NexusVAI 不支持 WebRTC 或 SIP。握手方式见<a href="/api/docs/guides/realtime-connect/">连接与认证</a>。</p>
 
-<h2 id="add-audio-to-your-existing-application">为现有应用添加音频</h2>
-<p>如果需要实时语音交互，保留你的文本和工具工作流，通过实时语音会话的客户端委托衔接。参数见<a href="/api/docs/guides/realtime-sessions/">会话与后端模式</a>。</p>
+<h2 id="add-audio-to-your-existing-application">为智能体添加语音交互</h2>
+<p>使用<a href="/api/docs/guides/realtime-sessions/#voice-only">客户端委派</a>保留现有的文本和工具工作流。您的应用可以显示双方的转写文本，并决定是否保存。会话费用见<a href="/api/docs/guides/realtime-billing/">计费与限制</a>。</p>

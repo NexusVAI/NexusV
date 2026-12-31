@@ -1,19 +1,19 @@
 ---
 title: 图像生成
-description: 在 NexusV 对话中生成或编辑图像，了解 NexusVAI 公共 API 的图像能力边界。
+description: 在 NexusV Chat 中生成图像或编辑参考图。
 tab: models
 lead: false
 css: /api/assets/oai/markdown.css, /api/assets/model-guides/widgets/gallery.css
 js: /api/assets/model-guides/widgets/boot.js
 ---
-<callout type="info"><p><strong>图像生成面向网页版，NexusVAI 公共 API 未开放。</strong>调用 <code>/v1/images/generations</code> 会返回 <code>403 endpoint_disabled</code>；Responses 也不执行图像生成工具。理解已有图片仍可使用<a href="/api/docs/guides/images-vision/">视觉输入</a>。</p></callout>
+<p>请在 <a href="/chat/">NexusV Chat</a> 中生成图像；通过公共 API 调用 <code>/v1/images/generations</code> 会返回 <code>403 endpoint_disabled</code>，Responses 也不执行 <code>image_generation</code> 工具。</p>
 
-<h2 id="overview">概览</h2>
-<p>在 <a href="/chat/">NexusV 对话</a>中选择可用的图像功能。以下图库只使用站内素材，示例提示词用于说明如何描述任务，不保证复现同一张图。</p>
+<h2 id="overview">选择起点</h2>
+<p>在 NexusV Chat 中打开图像工具。要生成新图像，先写一段描述；要编辑图像，上传您有权编辑的图片。</p>
 <div data-guide-widget="ImageGallery" data-props="{}" ssr="">
 <figure class="not-prose my-4">
-<img src="/api/assets/model-guides/img/f964ffd18d535bef0131.png" alt="阳光下的室内泳池，池边有藤椅" loading="lazy" class="max-h-72 w-auto rounded-lg">
-<figcaption>图像示例：阳光下的室内泳池。</figcaption>
+<img src="/api/assets/model-guides/img/f964ffd18d535bef0131.png" alt="阳光下的室内泳池旁摆着藤椅" loading="lazy" class="max-h-72 w-auto rounded-lg">
+<figcaption>阳光下的室内泳池。</figcaption>
 </figure>
 </div>
 
@@ -21,26 +21,33 @@ js: /api/assets/model-guides/widgets/boot.js
 <span id="responses-api"></span>
 <span id="choosing-the-right-api"></span>
 <h2 id="generate-images">生成图像</h2>
-<p>用一句话写清主体和场景，再补充光线、色调、构图和画面用途。例如：「为旅行杂志生成一张室内泳池的配图，暖米色墙面、藤椅和从高窗照进来的自然光，无人物和文字。」</p>
+<p>描述主体和图像用途。补充影响构图的细节，例如光线方向或标题需要的留白。</p>
+<pre data-lang="text" data-title="旅行杂志照片">为旅行杂志拍摄一张室内泳池照片。
+画面中要有暖米色墙面、藤椅和从高窗照进来的阳光。
+左上角给标题留白。不要出现人物或文字。</pre>
 
 <h2 id="edit-images">编辑图像</h2>
-<p>如果使用的网页功能支持图片编辑，上传参考图并具体说明改哪一处、保留哪些细节。多次调整时保留原图，用每次的结果与原始需求对照。</p>
-<h3 id="edit-an-image-using-a-mask">限定编辑区域</h3>
-<p>若使用的编辑工具支持蒙版，可将需要改变的局部标注出来。请求中仍需说明对象、改动和区域外必须保留的内容。</p>
+<p>如果工具支持编辑，上传参考图并说明哪些内容要保持不变。例如：「把藤椅换成木长椅。保留拍摄角度、泳池和阴影。」</p>
+<h3 id="edit-an-image-using-a-mask">选择区域</h3>
+<p>如果编辑器提供蒙版，标记椅子并描述替换内容。对照原图检查编辑区域的边缘。</p>
 
-<h2 id="customize-image-output">自定义图像输出</h2>
-<h3 id="size-and-quality-options">尺寸与质量选项</h3>
-<p>先确定横版、竖版或方形等构图，再选网页可用的分辨率和质量选项。导出前检查文字、边缘、主体比例和背景；更高分辨率不会自动解决构图或拼写错误。</p>
+<h2 id="customize-image-output">设置输出格式</h2>
+<h3 id="size-and-quality-options">尺寸和质量</h3>
+<p>按用途选择横版、竖版或方形构图。从模型提供的选项中选择分辨率和质量。</p>
 
-<h2 id="limitations">局限性</h2>
-<p>模型不保证精确拼写、像素级位置、固定人物特征或同一提示词的复现。重要细节请人工检查，所用参考图应有使用权限。</p>
+<h2 id="limitations">检查结果</h2>
+<p>导出前，检查文字拼写、物体位置和面部细节。每次生成的结果可能不同，请保留一份您想继续调整的版本。</p>
 
-<h2 id="cost-and-latency">费用与延迟</h2>
-<h3 id="calculating-costs">查看价格</h3>
-<p>网页图像功能和公共 API 分开计费，网页费用以使用界面为准。公共 API 的 token 费用可以用<a href="/api/docs/guides/image-cost-calculator/">模型 Token 费用计算器</a>估算，再核对<a href="/api/docs/pricing/">模型定价</a>。</p>
+<h2 id="cost-and-latency">费用和生成时间</h2>
+<h3 id="calculating-costs">在对话中查看价格</h3>
+<p>NexusV Chat 单独列出图像生成的价格。要比较模型，使用相同的提示词，记录每张可用图像的生成时间和费用。</p>
 
-<h2 id="earlier-gpt-image-models">模型可用性</h2>
-<p>以网页实际提供的选项为准，历史模型名或价格示例不表示当前仍开放。提示词的通用写法见<a href="/api/docs/guides/image-prompting/">图像提示词</a>。</p>
+<h2 id="earlier-gpt-image-models">查找可用模型</h2>
+<p>在 NexusV Chat 的模型选择器中查看您可以选择的图像模型。</p>
+<cards>
+<card href="/api/docs/guides/image-prompting/" title="图像提示词">控制构图和光线。</card>
+<card href="/api/docs/guides/images-vision/" title="图像与视觉" icon="cube">用 API 分析现有图像。</card>
+</cards>
 
 <!-- local-reference -->
 <!-- 原中文参考稿保留供编辑核对，不参与构建。 -->

@@ -1,63 +1,62 @@
 ---
 title: 客户端常见问题
-description: 排查编程工具和聊天客户端接入时常见的 Base URL、模型 ID、密钥、缓存与维护问题。
+description: 排查连接错误、模型缺失、API 密钥、提示缓存和用量限制问题。
 tab: coding
 ---
-<p>大多数接入问题出在三项配置上：Base URL、API 密钥和模型 ID。先按下面的错误信息对号入座；拿不准请求有没有到达 NexusVAI 时，用 <a href="/api/docs/guides/coding-tools/#verify"><code>GET /v1/balance</code></a> 查看这个 Key 最近的调用记录。</p>
+<p>先查看客户端返回的错误。要核对一次请求使用的模型和扣费金额，请用同一把密钥调用 <a href="/api/docs/guides/coding-tools/#verify"><code>GET /v1/balance</code></a>。</p>
 
-<h2 id="base-url-errors">Base URL 填写错误</h2>
-<p>OpenAI 兼容的工具填 <code>https://cn.nexusvai.xyz/v1</code>，Anthropic 兼容的工具（Claude Code、Anthropic SDK、OpenClaw 的 <code>anthropic-messages</code>）填 <code>https://cn.nexusvai.xyz</code>。填错时会看到：</p>
+<h2 id="base-url-errors">应该使用哪个 Base URL？</h2>
 <table>
-<thead><tr><th>错误</th><th>原因</th><th>解决方法</th></tr></thead>
+<thead><tr><th>错误</th><th>修改方法</th></tr></thead>
 <tbody>
-<tr><td><code>421 relay_path_not_supported</code></td><td>请求路径不在 <code>/v1/</code> 下，通常是 OpenAI 兼容工具的 Base URL 少了末尾的 <code>/v1</code>。</td><td>改成 <code>https://cn.nexusvai.xyz/v1</code>。</td></tr>
-<tr><td><code>404</code>，消息为 <code>Not found: /v1/v1/…</code></td><td>Base URL 多了一个 <code>/v1</code>，常见于 Anthropic 兼容工具。</td><td>Anthropic 兼容工具改成 <code>https://cn.nexusvai.xyz</code>。</td></tr>
-<tr><td><code>426 websocket_required</code></td><td>用 <code>cn.nexusvai.xyz</code> 连接实时语音。</td><td>实时语音改用 <code>chat.nexusvai.xyz</code>，见<a href="/api/docs/guides/realtime-connect/">连接与认证</a>。</td></tr>
+<tr><td><code>421 relay_path_not_supported</code></td><td>兼容 OpenAI 的客户端将 Base URL 设为 <code>https://cn.nexusvai.xyz/v1</code>。请求路径必须以 <code>/v1/</code> 开头。</td></tr>
+<tr><td><code>404 Not found: /v1/v1/…</code></td><td>去掉多余的 <code>/v1</code>。Claude Code、Anthropic SDK 和 OpenClaw 的 <code>anthropic-messages</code> 服务商使用 <code>https://cn.nexusvai.xyz</code>。</td></tr>
+<tr><td>实时语音返回 <code>426 websocket_required</code></td><td>与 <code>chat.nexusvai.xyz</code> 建立 WebSocket 连接。见<a href="/api/docs/guides/realtime-connect/">连接与认证</a>。</td></tr>
 </tbody>
 </table>
 
-<h2 id="model-not-found">模型不存在</h2>
-<p>OpenAI 兼容端点返回 <code>404 model_not_found</code>；Anthropic 兼容的 <code>/v1/messages</code> 返回 <code>404</code>，<code>type</code> 为 <code>not_found_error</code>。两者的消息都是 <code>The model '…' does not exist.</code>。</p>
+<h2 id="model-not-found">为什么 API 提示模型不存在？</h2>
+<p>Chat Completions 和 Responses 返回 <code>404 model_not_found</code>。在 <code>/v1/messages</code> 上，状态码为 <code>404</code>，<code>error.type</code> 为 <code>not_found_error</code>。两种错误的消息都是 <code>The model '…' does not exist.</code></p>
+<p>从 <a href="/api/docs/guides/coding-tools/#choose-model"><code>GET /v1/models</code></a> 复制一个 <code>id</code>，保留大小写和连字符。如果客户端添加日期或换成别名，请手动输入 ID，例如 <code>gpt-6.3-astra</code> 或 <code>claude-sonnet-5-6</code>。</p>
+
+<h2 id="invalid-key">为什么使用密钥时返回 401？</h2>
+<p>遇到 <code>401 invalid_api_key</code> 时，请检查以下几项：</p>
 <ul>
-<li>模型 ID 必须与 <code>GET /v1/models</code> 的返回值完全一致，包括大小写和连字符。</li>
-<li>部分客户端会自动改写模型名。遇到这种情况，在模型设置中手动填入 NexusVAI 的模型 ID，例如 <code>gpt-6-astra</code>、<code>claude-opus-5-5</code>。</li>
-<li>模型厂商带日期的原始版本号（例如 <code>claude-3-5-sonnet-20241022</code>）和其他服务的别名不可用。</li>
+<li>使用在<a href="/api/console/keys/">控制台</a>创建的、以 <code>cancri_sk_</code> 开头的密钥。浏览器 Cookie 和登录令牌仅用于网页版。</li>
+<li>如果工具读取环境变量，请在启动工具的终端中设置该变量。</li>
+<li>如果您撤销了密钥，请创建新密钥。</li>
 </ul>
 
-<h2 id="invalid-key">API 密钥无效</h2>
-<p>返回 <code>401 invalid_api_key</code> 时，按以下几点检查：</p>
-<ul>
-<li>Key 必须以 <code>cancri_sk_</code> 开头，在<a href="/api/console/keys/">控制台</a>创建。</li>
-<li>网页登录的会话、Cookie 或登录令牌不能代替 API 密钥。</li>
-<li>命令行工具从环境变量读取 Key 时，变量必须在启动工具的同一个终端里生效。</li>
-<li>已撤销的 Key 无法恢复，请创建新 Key。</li>
-</ul>
+<h2 id="prompt-caching">如何检查提示缓存？</h2>
+<p>如果客户端显示没有缓存命中，请检查响应中的 <code>usage</code> 对象。有些客户端查找的字段名不同。</p>
+<table>
+<thead><tr><th>API</th><th><code>usage</code> 中命中缓存的输入 token 数</th></tr></thead>
+<tbody>
+<tr><td>Chat Completions</td><td><code>prompt_tokens_details.cached_tokens</code></td></tr>
+<tr><td>Responses</td><td><code>input_tokens_details.cached_tokens</code></td></tr>
+<tr><td>Messages</td><td><code>cache_read_input_tokens</code></td></tr>
+</tbody>
+</table>
+<p>在缓存过期前重复使用相同的前缀。前缀必须达到模型要求的最低长度。如果写入量突增，请比较连续两次请求，找出第一处差异。修改系统提示、更改工具结果或压缩对话历史都可能触发新的写入。</p>
+<p>Messages 的 Claude 5.5 标准版、Claude 5.6 和 Fable 5.2 接受 <code>cache_control</code>。其他模型忽略它。对于支持该字段的模型，如果您省略该字段，NexusVAI 会为符合条件的内容请求 1 小时缓存。</p>
+<p>费用按实际读写量计算。缓存读取通常按输入单价的 10% 计费。5 分钟和 1 小时档写入费用见<a href="/api/docs/guides/billing/#prompt-caching">提示缓存计费</a>，模型单价见<a href="/api/docs/pricing/">价格</a>。</p>
 
-<h2 id="prompt-caching">提示缓存</h2>
-<p>NexusVAI 支持提示缓存。缓存命中（cache read）的输入 token 按该模型的缓存价格计费，通常为输入价格的 1 折，按每个请求的实际命中量结算。各模型的价格见<a href="/api/docs/pricing/">价格</a>。</p>
-<p>第三方检测工具显示「无缓存」，通常有两个原因：</p>
-<ul>
-<li><strong>字段格式不同。</strong>部分工具按 NewAPI、Sub2API 等服务的响应格式或日志字段判断缓存。NexusVAI 的字段位置和命名不同，工具读不到时会显示「无缓存」，但缓存仍然生效。</li>
-<li><strong>没有满足命中条件。</strong>缓存命中要求请求前缀完全一致、长度达到模型的最低要求，而且缓存只保留几分钟（Anthropic 默认约 5 分钟）。单次请求或前缀不断变化的检测请求不会命中。</li>
-</ul>
-<p>每个请求的缓存命中数在响应的 <code>usage</code> 里：Chat Completions 看 <code>prompt_tokens_details.cached_tokens</code>，Messages 看 <code>cache_read_input_tokens</code>，Responses 看 <code>input_tokens_details.cached_tokens</code>。Messages 端点的 Claude 5.5、5.6 和 Fable 5.2 接受 <code>cache_control</code>，其他模型忽略；费用都按实际命中和写入计算。</p>
-<p>长对话突然出现大额缓存写入，通常是请求的前缀变了，例如客户端压缩或改写了历史、修改了系统提示，或每轮在工具结果后追加会变化的内容。缓存过期或服务端缓存失效也会造成重写。排查时，对比前后两次请求的原始内容，找到第一处不同。见<a href="/api/docs/guides/billing/#prompt-caching">提示缓存计费</a>。</p>
+<h2 id="api-paused">为什么 API 暂停时还能列出模型？</h2>
+<p>API 暂停期间，<code>GET /v1/models</code> 仍然可用。模型请求返回 <code>503 api_paused</code>。等待 <code>Retry-After</code> 响应头指定的时间后再试。</p>
 
-<h2 id="api-paused">API 暂停服务</h2>
-<p>API 暂停服务期间（例如维护），<code>GET /v1/models</code> 仍可读取模型列表，其他接口返回 <code>503 api_paused</code> 并带 <code>Retry-After</code> 头。更换 Key 或客户端都无法解除，请等待恢复。</p>
+<h2 id="free-vs-paid">免费账户有哪些限制？</h2>
+<p>Tier 0 每分钟允许 150 次请求（RPM）和 5,000,000 个 token（TPM）。免费模型还共用每个账户每 24 小时滚动窗口 100,000,000 个 token 的<a href="/api/docs/guides/free-tier/">额度</a>。</p>
+<p>累计充值达到 ¥10 或开通套餐后，您的档位提升，免费模型额度限制随之解除。<a href="/api/docs/guides/rate-limits/">速率限制</a>仍然生效。</p>
 
-<h2 id="free-vs-paid">免费账户与已充值账户</h2>
-<p>未充值、也没有套餐的账户处于 Tier 0：150 RPM、5,000,000 TPM，免费模型还受免费额度限制（每个账户每 24 小时滚动窗口 1 亿 token）。累计充值达到 ¥10 或开通套餐后，档位提升，免费模型不再受免费额度限制。详见<a href="/api/docs/guides/rate-limits/">速率限制</a>。</p>
+<h2 id="images-videos">可以用 API 密钥生成图像或视频吗？</h2>
+<p>请使用网页版生成图像和视频。使用 <code>cancri_sk_</code> 密钥时，<code>/v1/images/generations</code> 和 <code>/v1/videos/generations</code> 返回 <code>403 endpoint_disabled</code>。</p>
 
-<h2 id="images-videos">图像与视频生成</h2>
-<p>API 不提供图像与视频生成。<code>/v1/images/generations</code> 与 <code>/v1/videos/generations</code> 只对网页版开放，使用 <code>cancri_sk_</code> 开头的 Key 调用会返回 <code>403 endpoint_disabled</code>。</p>
-
-<h2 id="leaked-key">API 密钥泄露</h2>
-<p>立即在<a href="/api/console/keys/">控制台的 API 密钥页</a>撤销这个 Key，然后创建新 Key，并更新所有客户端的配置。撤销立即生效，已撤销的 Key 无法恢复。</p>
+<h2 id="leaked-key">API 密钥泄露后怎么办？</h2>
+<p>在 <a href="/api/console/keys/">API 密钥</a>页撤销密钥。撤销立即生效，且无法恢复。创建新密钥，并更新所有使用旧密钥的客户端。</p>
 
 <h2 id="next-steps">下一步</h2>
 <cards>
-<card href="/api/docs/guides/error-codes/" title="错误码">HTTP 接口的完整错误码列表。</card>
-<card href="/api/docs/guides/rate-limits/" title="速率限制" icon="cube">各档位的 RPM、TPM 与升档方式。</card>
-<card href="/api/docs/guides/coding-tools/" title="编程工具概览">按协议填写 Base URL，并验证请求是否到达 NexusVAI。</card>
+<card href="/api/docs/guides/error-codes/" title="错误码">查找 HTTP 状态码或错误码。</card>
+<card href="/api/docs/guides/rate-limits/" title="速率限制" icon="cube">查看各档位的 RPM 和 TPM。</card>
+<card href="/api/docs/guides/coding-tools/" title="编程工具概览">查找您所用客户端的指南。</card>
 </cards>

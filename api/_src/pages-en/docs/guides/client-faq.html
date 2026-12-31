@@ -1,0 +1,62 @@
+---
+title: Client FAQ
+description: Troubleshoot connection errors, missing models, API keys, prompt caching, and usage limits.
+tab: coding
+---
+<p>Start with the error your client returned. To check which model handled a request and how much it cost, use <a href="/api/docs/guides/coding-tools/#verify"><code>GET /v1/balance</code></a> with the same key.</p>
+
+<h2 id="base-url-errors">Which Base URL should I use?</h2>
+<table>
+<thead><tr><th>Error</th><th>What to change</th></tr></thead>
+<tbody>
+<tr><td><code>421 relay_path_not_supported</code></td><td>For OpenAI-compatible clients, set the Base URL to <code>https://cn.nexusvai.xyz/v1</code>. The request path must start with <code>/v1/</code>.</td></tr>
+<tr><td><code>404 Not found: /v1/v1/…</code></td><td>Remove the extra <code>/v1</code>. Claude Code, the Anthropic SDK, and OpenClaw's <code>anthropic-messages</code> provider use <code>https://cn.nexusvai.xyz</code>.</td></tr>
+<tr><td><code>426 websocket_required</code> for realtime voice</td><td>Open a WebSocket connection to <code>chat.nexusvai.xyz</code>. See <a href="/api/docs/guides/realtime-connect/">Connect and authenticate</a>.</td></tr>
+</tbody>
+</table>
+
+<h2 id="model-not-found">Why does the API say the model doesn't exist?</h2>
+<p>Chat Completions and Responses return <code>404 model_not_found</code>. On <code>/v1/messages</code>, the status is <code>404</code> and <code>error.type</code> is <code>not_found_error</code>. Both use the message <code>The model '…' does not exist.</code></p>
+<p>Copy an <code>id</code> from <a href="/api/docs/guides/coding-tools/#choose-model"><code>GET /v1/models</code></a>, including capitalization and hyphens. If the client adds a date or substitutes an alias, enter the ID manually, such as <code>gpt-6.3-astra</code> or <code>claude-sonnet-5-6</code>.</p>
+
+<h2 id="invalid-key">Why does my key return 401?</h2>
+<p>For <code>401 invalid_api_key</code>, check the following:</p>
+<ul>
+<li>Use a key starting with <code>cancri_sk_</code> from the <a href="/api/console/keys/">console</a>. Browser cookies and sign-in tokens only work with the web app.</li>
+<li>If your tool reads an environment variable, set it in the terminal where you start the tool.</li>
+<li>If you revoked the key, create a new one.</li>
+</ul>
+
+<h2 id="prompt-caching">How do I check prompt caching?</h2>
+<p>If your client reports no cache hits, check the response's <code>usage</code> object. Some clients look for a different field name.</p>
+<table>
+<thead><tr><th>API</th><th>Cached input tokens in <code>usage</code></th></tr></thead>
+<tbody>
+<tr><td>Chat Completions</td><td><code>prompt_tokens_details.cached_tokens</code></td></tr>
+<tr><td>Responses</td><td><code>input_tokens_details.cached_tokens</code></td></tr>
+<tr><td>Messages</td><td><code>cache_read_input_tokens</code></td></tr>
+</tbody>
+</table>
+<p>Reuse the same prefix before the cache expires. It must meet the model's minimum length. If writes spike, compare two consecutive requests to find the first change. Editing the system prompt, changing tool results, or compressing the chat history can trigger a new write.</p>
+<p>Messages accepts <code>cache_control</code> for standard Claude 5.5, Claude 5.6, and Fable 5.2. Other models ignore it. On supported models, NexusVAI requests a 1-hour cache for eligible content when you omit the field.</p>
+<p>Charges reflect actual reads and writes. Cache reads usually cost 10% of the input rate. See <a href="/api/docs/guides/billing/#prompt-caching">prompt caching charges</a> for 5-minute and 1-hour writes and <a href="/api/docs/pricing/">pricing</a> for model rates.</p>
+
+<h2 id="api-paused">Why can I list models during a pause?</h2>
+<p>During an API pause, <code>GET /v1/models</code> remains available. Model requests return <code>503 api_paused</code>. Wait for the interval in the <code>Retry-After</code> header before trying again.</p>
+
+<h2 id="free-vs-paid">Which limits apply to a free account?</h2>
+<p>Tier 0 allows 150 requests per minute (RPM) and 5,000,000 tokens per minute (TPM). Free models also share a <a href="/api/docs/guides/free-tier/">quota</a> of 100,000,000 tokens per account in a rolling 24-hour window.</p>
+<p>When your total top-ups reach ¥10 or you activate a plan, your tier increases and the free model quota no longer applies. <a href="/api/docs/guides/rate-limits/">Rate limits</a> still apply.</p>
+
+<h2 id="images-videos">Can I generate images or videos with an API key?</h2>
+<p>Use the web app to generate images and videos. With a <code>cancri_sk_</code> key, <code>/v1/images/generations</code> and <code>/v1/videos/generations</code> return <code>403 endpoint_disabled</code>.</p>
+
+<h2 id="leaked-key">What if I exposed my API key?</h2>
+<p>Revoke the key on the <a href="/api/console/keys/">API keys</a> page. Revocation takes effect immediately and is permanent. Create a new key and update each client that used the old one.</p>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/error-codes/" title="Errors">Find an HTTP status or error code.</card>
+<card href="/api/docs/guides/rate-limits/" title="Rate limits" icon="cube">Check RPM and TPM by tier.</card>
+<card href="/api/docs/guides/coding-tools/" title="Coding tools overview">Find the guide for your client.</card>
+</cards>

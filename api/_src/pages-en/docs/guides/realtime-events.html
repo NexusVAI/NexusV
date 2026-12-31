@@ -1,0 +1,170 @@
+---
+title: Events
+description: Send audio, handle transcripts and delegations, and track the cost of a GPT-Live session.
+tab: realtime
+---
+<p>Send each event as a JSON text frame with a string <code>type</code>. The server rejects binary frames and unknown client events with <code>error</code>. A rejected event has no separate charge.</p>
+
+<h2 id="client-events">Client events</h2>
+<table>
+<thead><tr><th>Type</th><th>Fields</th><th>Action</th></tr></thead>
+<tbody>
+<tr><td><code>session.start</code></td><td><code>session</code></td><td>Send once as the first event. See <a href="/api/docs/guides/realtime-sessions/#session-start">session settings</a>.</td></tr>
+<tr><td><code>session.input_audio.append</code></td><td><code>audio</code></td><td>Stream Base64 audio in 20–100 ms chunks. Each event accepts up to 2,000,000 Base64 characters.</td></tr>
+<tr><td><code>session.input_audio.mute</code><br><code>session.input_audio.unmute</code></td><td>None</td><td>Pause or resume audio input.</td></tr>
+<tr><td><code>session.output_audio.fixture.play</code></td><td><code>audio</code></td><td>Play a prerecorded clip. NexusVAI checks the same Base64 length as for microphone audio.</td></tr>
+<tr><td><code>session.commentary.append</code><br><code>session.thinking.append</code><br><code>session.instructions.append</code></td><td><code>content</code>, <code>delegation_id</code></td><td>Add a result, context, or instructions. Use up to 8,000 characters per <code>content</code>. See <a href="/api/docs/guides/realtime-sessions/#voice-only">client delegation</a>.</td></tr>
+<tr><td><code>session.update</code></td><td><code>session.delegation.responses</code></td><td>Change GPT-6-Luna settings during the conversation.</td></tr>
+<tr><td><code>response.item.create</code></td><td><code>item</code></td><td>Return a <a href="/api/docs/guides/realtime-sessions/#function-calls">tool result</a> to GPT-6-Luna.</td></tr>
+<tr><td><code>response.create</code></td><td>None</td><td>Ask GPT-6-Luna to continue.</td></tr>
+<tr><td><code>session.close</code></td><td>None</td><td>End the conversation. Keep reading for <code>session.closed</code> and final billing.</td></tr>
+</tbody>
+</table>
+<p>The server rejects unknown fields in the <code>session</code> object at startup. After startup it ignores extra top-level fields and validates changes to backend settings.</p>
+
+<h3 id="event-id">Match an error to an event</h3>
+<p>You can add <code>event_id</code> to any client event. Use a string of up to 128 characters. For events rejected after startup, match <code>error.client_event_id</code> to the ID you sent.</p>
+
+<h2 id="server-events">Server events</h2>
+<table>
+<thead><tr><th>Type</th><th>What to read</th></tr></thead>
+<tbody>
+<tr><td><code>session.started</code></td><td>The session is ready. Save <code>session.id</code> and start sending audio.</td></tr>
+<tr><td><code>session.output_audio.delta</code></td><td>Decode <code>delta</code> from Base64 and play it using <code>audio.format</code>.</td></tr>
+<tr><td><code>session.input_transcript.delta</code></td><td>Append <code>delta</code> to the caller's transcript.</td></tr>
+<tr><td><code>session.output_transcript.delta</code></td><td>Append <code>delta</code> to the assistant's transcript.</td></tr>
+<tr><td><code>session.delegation.created</code></td><td>GPT-Live requested help. In <code>voice_only</code> mode, return your answer with the same delegation ID.</td></tr>
+<tr><td><code>session.commentary.appended</code> and related acknowledgements</td><td><code>client_event_id</code> matches the <code>event_id</code> on your append.</td></tr>
+<tr><td><code>response.event</code></td><td>With GPT-6-Luna, <code>event</code> contains a Responses stream event, such as a tool call or <code>response.completed</code> with usage.</td></tr>
+<tr><td><code>session.usage.updated</code></td><td><code>usage.seconds</code> is cumulative. Replace the previous value each time.</td></tr>
+<tr><td><code>session.closed</code></td><td><code>usage.seconds</code> gives the final duration.</td></tr>
+<tr><td><code>error</code></td><td>Read <code>error.code</code> and <code>error.message</code>.</td></tr>
+</tbody>
+</table>
+<p>Ignore server event types your client doesn't recognize.</p>
+
+<h3 id="error-event">Error event</h3>
+<p>NexusVAI error IDs start with <code>evt_cancri_</code>. In this example, the server rejects a change to <code>session.audio</code> and keeps the session open.</p>
+<pre data-lang="json" data-title="error">{
+  "type": "error",
+  "event_id": "evt_cancri_...",
+  "error": {
+    "type": "invalid_request_error",
+    "code": "immutable_field_update",
+    "message": "session.audio cannot be changed after start.",
+    "param": "session.audio",
+    "client_event_id": "update_1"
+  },
+  "client_event_id": "update_1"
+}</pre>
+<p>See <a href="/api/docs/guides/realtime-errors/#session-errors">Session errors</a> for the codes that close the connection.</p>
+
+<h2 id="cancri-events">NexusVAI events</h2>
+<table>
+<thead><tr><th>Type</th><th>When you receive it</th></tr></thead>
+<tbody>
+<tr><td><a href="#cancri-session-created"><code>cancri.session.created</code></a></td><td>Once, immediately after <code>session.started</code>.</td></tr>
+<tr><td><a href="#cancri-billing-updated"><code>cancri.billing.updated</code></a></td><td>About every 10 seconds and once at the end with <code>final: true</code>.</td></tr>
+<tr><td><a href="#cancri-session-closing"><code>cancri.session.closing</code></a></td><td>When the server is about to end a session.</td></tr>
+<tr><td><a href="#cancri-delegation-completed"><code>cancri.delegation.completed</code></a></td><td>When a request to a catalog model succeeds or fails.</td></tr>
+</tbody>
+</table>
+<p>You can ignore these extensions if you don't display session status or charges.</p>
+
+<h3 id="cancri-session-created">cancri.session.created</h3>
+<pre data-lang="json" data-title="cancri.session.created">{
+  "type": "cancri.session.created",
+  "session_id": "live_9c93...",
+  "upstream_session_id": "live_u7_...",
+  "mode": "official",
+  "backend_model": "gpt-6-luna",
+  "limits": { "max_duration_seconds": 1800, "idle_timeout_seconds": 90, "segment_seconds": 30 },
+  "pricing": {
+    "currency": "CNY",
+    "voice_per_second": 0.009,
+    "backend_input_per_million": 1.2,
+    "backend_cached_input_per_million": 0.12,
+    "backend_output_per_million": 6,
+    "web_search_per_call": 0.12
+  }
+}</pre>
+<table>
+<thead><tr><th>Field</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td><code>session_id</code></td><td>NexusVAI session ID, starting with <code>live_</code>.</td></tr>
+<tr><td><code>upstream_session_id</code></td><td><code>session.id</code> from <code>session.started</code>, or <code>null</code> if unavailable.</td></tr>
+<tr><td><code>mode</code>, <code>backend_model</code></td><td><code>official</code>: <code>gpt-6-luna</code>. <code>site</code>: the model you chose. <code>voice_only</code>: <code>null</code>.</td></tr>
+<tr><td><code>limits.max_duration_seconds</code></td><td>Maximum session length for your tier.</td></tr>
+<tr><td><code>limits.idle_timeout_seconds</code></td><td>Seconds of inactivity before the session closes.</td></tr>
+<tr><td><code>limits.segment_seconds</code></td><td>Seconds in each prepaid segment.</td></tr>
+<tr><td><code>pricing</code></td><td>Rates in CNY. Outside <code>official</code> mode, <code>backend_*</code> and <code>web_search_per_call</code> are <code>null</code>.</td></tr>
+</tbody>
+</table>
+
+<h3 id="cancri-billing-updated">cancri.billing.updated</h3>
+<pre data-lang="json" data-title="cancri.billing.updated">{
+  "type": "cancri.billing.updated",
+  "final": false,
+  "seconds": 21,
+  "prepaid_through_seconds": 30,
+  "voice_cny": 0.189,
+  "backend_tokens": { "input": 5161, "output": 272 },
+  "backend_cny": 0.007825,
+  "web_search_calls": 1,
+  "web_search_cny": 0.12,
+  "total_cny": 0.316825,
+  "estimated": true
+}</pre>
+<table>
+<thead><tr><th>Field</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td><code>final</code>, <code>estimated</code></td><td>During the call, <code>estimated</code> is <code>true</code>. The last update sets <code>final: true</code> and <code>estimated: false</code>.</td></tr>
+<tr><td><code>seconds</code></td><td>Billable seconds so far.</td></tr>
+<tr><td><code>prepaid_through_seconds</code></td><td>End of the prepaid period, in seconds from the start.</td></tr>
+<tr><td><code>voice_cny</code></td><td>Voice charges so far.</td></tr>
+<tr><td><code>backend_tokens</code>, <code>backend_cny</code></td><td>Cumulative GPT-6-Luna input and output tokens and their cost.</td></tr>
+<tr><td><code>web_search_calls</code>, <code>web_search_cny</code></td><td>Number of searches and their cost.</td></tr>
+<tr><td><code>total_cny</code></td><td>Sum of voice, GPT-6-Luna, and search charges.</td></tr>
+</tbody>
+</table>
+<p>Use these amounts for display. Check your <a href="/api/console/billing/">bill</a> for actual charges. Requests to catalog models appear separately in <a href="/api/console/usage/">Usage</a>.</p>
+
+<h3 id="cancri-session-closing">cancri.session.closing</h3>
+<pre data-lang="json" data-title="cancri.session.closing">{
+  "type": "cancri.session.closing",
+  "reason": "insufficient_balance",
+  "closes_in_seconds": 12,
+  "message": "Insufficient balance. The session will end when prepaid time runs out."
+}</pre>
+<ul>
+<li>Check <code>reason</code> against the <a href="/api/docs/guides/realtime-billing/#session-end">close reasons</a>. A rejected start usually uses the error code. A missed start deadline uses <code>start_timeout</code>.</li>
+<li>A low-balance warning includes <code>closes_in_seconds</code> and <code>message</code>.</li>
+<li>If the voice connection drops without final usage, <code>upstream_close</code> can contain a close code and reason.</li>
+</ul>
+<p>You won't receive this event when you send <code>session.close</code> or disconnect.</p>
+
+<h3 id="cancri-delegation-completed">cancri.delegation.completed</h3>
+<p>In <code>site</code> mode, check <code>ok</code>. A successful request returns the model's original text, latency, and token counts.</p>
+<pre data-lang="json" data-title="Success">{
+  "type": "cancri.delegation.completed",
+  "delegation_id": "item_...",
+  "model": "claude-haiku-5-5",
+  "ok": true,
+  "latency_ms": 6995,
+  "usage": { "prompt_tokens": 8727, "completion_tokens": 66 },
+  "text": "..."
+}</pre>
+<p>If <code>ok</code> is <code>false</code>, read <code>error.code</code>. It contains the model's error code, <code>http_&lt;status&gt;</code> if no code is available, or <code>backend_timeout</code> for a timeout.</p>
+<pre data-lang="json" data-title="Failure">{
+  "type": "cancri.delegation.completed",
+  "delegation_id": "item_...",
+  "model": "claude-haiku-5-5",
+  "ok": false,
+  "error": { "code": "backend_timeout", "message": "..." }
+}</pre>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/realtime-errors/" title="Errors and troubleshooting">Find out which errors close the connection.</card>
+<card href="/api/docs/guides/realtime-billing/" title="Billing and limits" icon="cube">Check how duration and backend usage affect the bill.</card>
+</cards>

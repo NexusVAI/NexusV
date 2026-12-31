@@ -1,68 +1,75 @@
 ---
 title: 代码生成
-description: 使用 NexusVAI API 生成、审查和编辑代码，或把 Codex CLI 接入自己的项目。
+description: 审查函数、生成回归测试，或用 Codex CLI 处理代码仓库中的任务。
 tab: models
 lead: false
 css: /api/assets/oai/markdown.css, /api/assets/model-guides/widgets/gallery.css
 js: /api/assets/model-guides/widgets/boot.js
 ---
-<p>用 <strong>NexusVAI API</strong> 可以编写和解释代码、用样例检查逻辑，以及按项目约束生成修改建议。你可以接入已有编程工具，也可以从自己的应用发起请求。</p>
+<p>向模型提供代码、预期行为和验证结果的方法。要修复错误，给出一个会触发错误的输入，并要求模型编写复现错误的测试。</p>
 
-<h2 id="get-started">开始使用</h2>
+<h2 id="get-started">选择工作方式</h2>
 <cards>
-<card href="#use-codex" title="使用 Codex CLI">把终端编程工具连接到 NexusVAI API。</card>
-<card href="#integrate-with-coding-models" title="在应用中调用模型" icon="cube">通过 Responses API 发送代码和修改要求。</card>
+<card href="#use-codex" title="在仓库中工作">用 Codex CLI 查看文件并运行项目测试。</card>
+<card href="#integrate-with-coding-models" title="开发代码审查功能" icon="cube">从您的应用通过 Responses API 发送代码片段。</card>
 </cards>
 
-<h2 id="use-codex">使用 Codex</h2>
-<p>在 Codex CLI 配置中使用自定义服务，填入 NexusVAI Base URL、API 密钥和<a href="/api/docs/models/">模型目录</a>中的 ID。完整步骤见 <a href="/api/docs/guides/codex-cli/">Codex CLI 接入指南</a>。</p>
+<h2 id="use-codex">使用 Codex CLI</h2>
+<p>按照 <a href="/api/docs/guides/codex-cli/">Codex CLI 接入指南</a>配置 API 密钥、Base URL 和<a href="/api/docs/models/">模型 ID</a>。打开项目目录，描述要做的修改。</p>
+<pre data-lang="text" data-title="提示词示例">找到 average 函数。让它在收到空列表时返回 None。
+保持非空列表的结果不变。为这两种情况分别添加测试，并运行两个测试。</pre>
 
-<h2 id="integrate-with-coding-models">与编程模型集成</h2>
-<p>下面用 <a href="/api/reference/responses/">Responses API</a> 审查一小段代码。实际项目还可在输入中加入目录结构、测试输出或需要保持的现有行为。先按<a href="/api/docs/quickstart/#create-key">快速开始</a>设置 <code>CANCRI_API_KEY</code>。</p>
-<code-tabs title="审查一段代码">
+<h2 id="integrate-with-coding-models">用 API 审查代码</h2>
+<p>设置 <a href="/api/docs/quickstart/#create-key"><code>CANCRI_API_KEY</code></a>。下面的请求将一个 Python 函数发给 <a href="/api/reference/responses/">Responses API</a>。它要求模型先给出失败用例，再修复函数。</p>
+<code-tabs title="审查 Python 函数">
 <pre data-lang="python" data-label="Python">import os
 from openai import OpenAI
 
 client = OpenAI(base_url="https://cn.nexusvai.xyz/v1", api_key=os.environ["CANCRI_API_KEY"])
 response = client.responses.create(
-    model="gpt-6-astra",
-    instructions="用中文指出问题，并给出一个可验证的测试用例。",
-    input="审查：def average(nums): return sum(nums) / len(nums)",
+    model="gpt-6.3-astra",
+    instructions="先给出一个会失败的测试，再修复函数。传入空列表时应返回 None。",
+    input="def average(nums): return sum(nums) / len(nums)",
 )
 print(response.output_text)</pre>
 <pre data-lang="javascript" data-label="Node.js">import OpenAI from "openai";
 
-const apiKey = process.env.CANCRI_API_KEY;
-if (!apiKey) throw new Error("请先设置 CANCRI_API_KEY");
 const client = new OpenAI({
   baseURL: "https://cn.nexusvai.xyz/v1",
-  apiKey,
+  apiKey: process.env.CANCRI_API_KEY,
 });
 const response = await client.responses.create({
-  model: "gpt-6-astra",
-  instructions: "用中文指出问题，并给出一个可验证的测试用例。",
-  input: "审查：def average(nums): return sum(nums) / len(nums)",
+  model: "gpt-6.3-astra",
+  instructions: "先给出一个会失败的测试，再修复函数。传入空列表时应返回 None。",
+  input: "def average(nums): return sum(nums) / len(nums)",
 });
 console.log(response.output_text);</pre>
 <pre data-lang="bash" data-label="cURL">curl https://cn.nexusvai.xyz/v1/responses \
-  -H "Content-Type: application/json" \
   -H "Authorization: Bearer $CANCRI_API_KEY" \
-  -d '{"model":"gpt-6-astra","instructions":"用中文指出问题并给出测试用例。","input":"审查：def average(nums): return sum(nums) / len(nums)"}'</pre>
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gpt-6.3-astra",
+    "instructions": "先给出一个会失败的测试，再修复函数。传入空列表时应返回 None。",
+    "input": "def average(nums): return sum(nums) / len(nums)"
+  }'</pre>
 </code-tabs>
+<p>原函数在调用 <code>average([])</code> 时抛出 <code>ZeroDivisionError</code>。检查 <code>output_text</code> 中的修改，再对修改后的函数运行这两项检查。</p>
+<pre data-lang="python" data-title="验证修复">assert average([]) is None
+assert average([2, 4]) == 3</pre>
 
-<h2 id="frontend-development">前端开发</h2>
-<p>说明受众、视觉要求、交互状态和验收标准。图库中保留有本地截图的示例；可以查看提示词并复制，再用你选择的模型试跑。</p>
+<h2 id="frontend-development">开发用户界面</h2>
+<p>描述用户可以做什么，以及界面如何变化。例如，要求搜索框在加载时显示进度，在没有结果时显示空状态，在失败时显示重试按钮。复制图库中的提示词，尝试不同的布局。</p>
 <div data-guide-widget="CodeGallery" data-props="{}" ssr="">
 <figure class="not-prose my-4">
-<img src="/api/assets/model-guides/img/10927dd890630ed847ae.png" alt="编程指南示意图" loading="lazy" class="max-h-72 w-auto rounded-lg">
+<img src="/api/assets/model-guides/img/10927dd890630ed847ae.png" alt="界面图库中的蓝色和桃色渐变图" loading="lazy" class="max-h-72 w-auto rounded-lg">
 </figure>
 </div>
 
-<h2 id="next-steps">后续步骤</h2>
+<h2 id="next-steps">下一步</h2>
 <cards>
-<card href="/api/docs/guides/coding-tools/" title="编程工具">选择适合你的 CLI、编辑器和客户端。</card>
-<card href="/api/docs/guides/frontend-prompt/" title="前端提示词" icon="cube">复用面向界面开发的提示词。</card>
-<card href="/api/docs/guides/reasoning/" title="推理模型">了解复杂任务如何选择推理强度。</card>
+<card href="/api/docs/guides/coding-tools/" title="编程工具">接入编辑器或 CLI。</card>
+<card href="/api/docs/guides/frontend-prompt/" title="前端提示词" icon="cube">指定布局和交互状态。</card>
+<card href="/api/docs/guides/reasoning/" title="推理模型">为复杂修改设置推理强度。</card>
 </cards>
 
 <!-- local-reference -->

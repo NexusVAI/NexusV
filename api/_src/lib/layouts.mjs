@@ -1,10 +1,11 @@
 import { esc } from "./util.mjs";
 import { ICON } from "./icons.mjs";
 import { TABS } from "../nav.mjs";
+import { tr, nav } from "./lang.mjs";
 import { renderHead, renderHeader, renderSubnav, renderSidebar, renderDrawer, renderSearch, renderCommunity, renderScripts } from "./shell.mjs";
 
 const GENERATED = (src) =>
-  `<!-- 由 api/_src/build.mjs 从 api/_src/pages/${src} 生成，勿直接修改：改源文件后运行 node api/_src/build.mjs -->`;
+  `<!-- 由 api/_src/build.mjs 从 api/_src/${src} 生成，勿直接修改：改源文件后运行 node api/_src/build.mjs -->`;
 
 function copyPageButton() {
   const cid = ' data-astro-cid-zl22b5wc=""';
@@ -12,7 +13,7 @@ function copyPageButton() {
     `<button type="button" class="page-copy-action" data-page-copy-action=""${cid}>` +
     `<span class="page-copy-action__icon page-copy-action__icon--copy" aria-hidden="true"${cid}>${ICON.copy()}</span>` +
     `<span class="page-copy-action__icon page-copy-action__icon--check" aria-hidden="true"${cid}>${ICON.check()}</span>` +
-    `<span data-page-copy-label=""${cid}>复制页面</span></button>`
+    `<span data-page-copy-label=""${cid}>${tr("复制页面", "Copy page")}</span></button>`
   );
 }
 
@@ -26,7 +27,7 @@ function tocRail(toc) {
   return (
     `<div data-content-page-toc-rail="" class="sticky z-30 hidden min-h-0 w-full self-start pb-6 xl:col-start-2 xl:row-start-1 xl:flex xl:flex-col" style="top: var(--docs-toc-offset); height: fit-content; max-height: calc(100vh - var(--docs-toc-offset))">` +
     (toc.length
-      ? `<nav class="hidden xl:block w-full overflow-y-auto min-h-0 shrink overflow-y-auto pr-1" aria-label="本页目录" data-api-toc><div class="relative">` +
+      ? `<nav class="hidden xl:block w-full overflow-y-auto min-h-0 shrink overflow-y-auto pr-1" aria-label="${tr("本页目录", "On this page")}" data-api-toc><div class="relative">` +
         `<div class="absolute left-0 top-0 bottom-0 w-[2.15px] bg-primary-soft"></div>` +
         `<div class="absolute left-0 w-[2.15px] bg-primary-solid transition-transform duration-200 ease-out" data-api-toc-indicator style="transform: translateY(0px); height: 20px"></div>` +
         `<ul class="relative list-none p-0 m-0 ml-3 [&amp;&gt;*+*]:mt-3">${items}</ul></div></nav>`
@@ -41,14 +42,14 @@ function prevNext(prev, next) {
     item
       ? `<a href="${esc(item.href)}" class="group flex items-end gap-2 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-outline">` +
         (dir === "prev" ? ICON.arrowLeft() : "") +
-        `<div class="flex flex-col${dir === "next" ? "" : " items-start"}"><div class="text-xs font-bold text-secondary">${dir === "next" ? "下一篇" : "上一篇"}</div>` +
-        `<div class="text-sm text-default group-hover:underline underline-offset-4">${esc(item.title)}</div></div>` +
+        `<div class="flex flex-col${dir === "next" ? "" : " items-start"}"><div class="text-xs font-bold text-secondary">${dir === "next" ? tr("下一篇", "Next") : tr("上一篇", "Previous")}</div>` +
+        `<div class="text-sm text-default group-hover:underline underline-offset-4">${esc(nav(item.title))}</div></div>` +
         (dir === "next" ? ICON.arrowRight() : "") +
         `</a>`
       : "<span></span>";
   return (
     `<div data-page-next-prev=""><div class="mx-4 sm:mx-8 md:mx-auto md:w-full md:max-w-6xl px-4 md:px-12 xl:px-4">` +
-    `<div class="grid grid-cols-1 gap-12 xl:grid-cols-[minmax(0,1fr)_200px]"><nav class="w-full mb-20 xl:mb-8 px-0" aria-label="上一篇与下一篇">` +
+    `<div class="grid grid-cols-1 gap-12 xl:grid-cols-[minmax(0,1fr)_200px]"><nav class="w-full mb-20 xl:mb-8 px-0" aria-label="${tr("上一篇与下一篇", "Previous and next pages")}">` +
     `<div class="flex justify-between items-center">${link(prev, "prev")}${link(next, "next")}</div></nav><div class="hidden xl:block"></div></div></div></div>`
   );
 }

@@ -78,7 +78,9 @@
       state.observer=new ResizeObserver(()=>draw(host,state)); state.observer.observe(host);
     }
     state.points=points; state.options=options; host.dataset.tone=options.tone; host.dataset.compact=String(!!options.compact);
-    host.setAttribute('role','group'); host.setAttribute('aria-label',options.label+'趋势'); draw(host,state);
+    host.setAttribute('role','group');
+    host.setAttribute('aria-label',options.label+(root.NexusLang?.get()==='en'?' trend':'趋势'));
+    draw(host,state);
   }
   root.ConsoleTrend={render};
 })(window);

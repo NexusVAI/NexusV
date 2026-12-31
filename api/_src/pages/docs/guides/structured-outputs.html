@@ -1,74 +1,86 @@
 ---
 title: 结构化输出
-description: 使用 NexusVAI API 请求符合预期的 JSON，并在应用端校验字段、类型和业务约束。
+description: 为模型回复定义 JSON Schema，并在应用中校验结果。
 tab: models
 lead: false
 js: /api/assets/model-guide.js
 ---
-<p>用 <strong>NexusVAI API</strong> 提取字段或返回分类结果时，可以在请求中指定 JSON Schema。是否支持该格式、是否严格遵循 Schema 取决于所选模型；应用必须处理拒答、截断、解析失败与业务规则不满足的情况。</p>
+<p>用结构化输出将文本转换为应用可以读取的记录。例如，从订票请求中提取乘客姓名和目的地。</p>
 
-<h3 id="supported-models">支持的模型</h3>
-<p>从<a href="/api/docs/models/">模型目录</a>选择模型，用实际输入验证输出结构。不能仅凭模型支持文本生成，就假定它也支持所有 JSON Schema 特性。</p>
-<h3 id="structured-outputs-vs-json-mode">结构化输出与 JSON 模式对比</h3>
-<p><code>json_schema</code> 描述字段、类型和约束；<a href="#json-mode"><code>json_object</code></a> 只要求 JSON 对象，不约束业务结构。两者都需要在应用端检查结果。</p>
+<h3 id="supported-models">选择模型</h3>
+<p>不同<a href="/api/docs/models/">模型</a>对 JSON Schema 和严格校验的支持各不相同。用典型请求和缺少必填值的输入测试您的 Schema。</p>
 
-<h2 id="examples">示例</h2>
-<p>下面从短句中提取人名和城市。两种协议使用不同的字段，不能把其中一种请求体直接交给另一种端点。</p>
+<h3 id="structured-outputs-vs-json-mode">选择输出格式</h3>
+<table>
+<thead><tr><th>格式</th><th>适用情况</th></tr></thead>
+<tbody>
+<tr><td><code>json_schema</code></td><td>您需要指定字段、类型或允许的值。</td></tr>
+<tr><td><a href="#json-mode"><code>json_object</code></a></td><td>您需要一个 JSON 对象，可以接受不同的字段。</td></tr>
+</tbody>
+</table>
+
+<h2 id="examples">提取订票信息</h2>
+<p>在页面顶部选择 API。两个示例要求提取相同的两个字段。</p>
 <div data-content-mode-switch data-group="api-mode" data-id="responses" data-ids='["responses"]'>
-<h2 id="how-to-use">通过 text.format 使用结构化输出</h2>
-<p>在 <a href="/api/reference/responses/#body-text">Responses</a> 的 <code>text.format</code> 中指定 <code>name</code> 与 <code>schema</code>，从响应正文读取 JSON。</p>
+<h2 id="how-to-use">在 Responses 中设置 text.format</h2>
+<p>将 <code>name</code>、<code>strict</code> 和 <code>schema</code> 直接放在 <a href="/api/reference/responses/#body-text"><code>text.format</code></a> 中。</p>
 <pre data-lang="json" data-title="POST /v1/responses">{
-  "model": "gpt-6-astra",
-  "input": "提取人名和城市：小王上周去了杭州。",
+  "model": "gpt-6.3-astra",
+  "input": "提取乘客和目的地：Sam 需要一张从利兹到约克的车票。",
   "text": {"format": {
     "type": "json_schema",
-    "name": "extraction",
+    "name": "booking",
     "strict": true,
     "schema": {
       "type": "object",
-      "properties": {"name": {"type": "string"}, "city": {"type": "string"}},
-      "required": ["name", "city"],
+      "properties": {"passenger": {"type": "string"}, "destination": {"type": "string"}},
+      "required": ["passenger", "destination"],
       "additionalProperties": false
     }
   }}
 }</pre>
-<h2 id="function-calling-vs-response-format">何时用函数调用，何时用 text.format</h2>
-<p>只需把模型回复交给程序解析时，用 <code>text.format</code>；需要让模型请求由你的应用执行某项操作时，用<a href="/api/docs/guides/responses/#tools">函数工具</a>，并验证参数后再执行。</p>
+<p>确认 <code>status</code> 为 <code>"completed"</code>，且消息中没有 <code>refusal</code> 块。再将 SDK 的 <code>response.output_text</code> 解析为 JSON。</p>
+<h2 id="function-calling-vs-response-format">何时使用函数</h2>
+<p>用 <code>text.format</code> 提取订票信息。用<a href="/api/docs/guides/responses/#tools">函数调用</a>查询列车时刻。执行函数前先校验参数。</p>
 </div>
 <div data-content-mode-switch data-group="api-mode" data-id="chat" data-ids='["chat"]' hidden>
-<h2 id="how-to-use-1">通过 response_format 使用结构化输出</h2>
-<p>在 <a href="/api/reference/chat-completions/#body-response_format">Chat Completions</a> 的 <code>response_format.json_schema</code> 下指定同样的 Schema，从助手消息读取结果。</p>
+<h2 id="how-to-use-1">在 Chat Completions 中设置 response_format</h2>
+<p>将 <code>name</code>、<code>strict</code> 和 <code>schema</code> 嵌套在 <a href="/api/reference/chat-completions/#body-response_format"><code>response_format.json_schema</code></a> 下。</p>
 <pre data-lang="json" data-title="POST /v1/chat/completions">{
-  "model": "gpt-6-astra",
-  "messages": [{"role": "user", "content": "提取人名和城市：小王上周去了杭州。"}],
+  "model": "gpt-6.3-astra",
+  "messages": [{"role": "user", "content": "提取乘客和目的地：Sam 需要一张从利兹到约克的车票。"}],
   "response_format": {"type": "json_schema", "json_schema": {
-    "name": "extraction",
+    "name": "booking",
     "strict": true,
     "schema": {
       "type": "object",
-      "properties": {"name": {"type": "string"}, "city": {"type": "string"}},
-      "required": ["name", "city"],
+      "properties": {"passenger": {"type": "string"}, "destination": {"type": "string"}},
+      "required": ["passenger", "destination"],
       "additionalProperties": false
     }
   }}
 }</pre>
-<h2 id="function-calling-vs-response-format-1">何时用函数调用，何时用 response_format</h2>
-<p>结构化回复供应用解析；<a href="/api/docs/guides/chat-completions/#tool-calling">函数调用</a>请求应用使用具体工具。不要把一个结构看似正确的回复直接当成操作授权。</p>
+<p>确认 <code>finish_reason</code> 为 <code>"stop"</code>，且 <code>message.refusal</code> 为空。再将 <code>choices[0].message.content</code> 解析为 JSON。</p>
+<h2 id="function-calling-vs-response-format-1">何时使用函数</h2>
+<p>用 <code>response_format</code> 提取订票信息。用<a href="/api/docs/guides/chat-completions/#tool-calling">函数调用</a>查询列车时刻。执行函数前先校验参数。</p>
 </div>
 
-<h2 id="streaming">流式输出</h2>
-<p>增量片段可能还不是可解析的 JSON。先累积完整文本并检查结束状态，再解析和校验。有关事件和错误，见 <a href="/api/docs/guides/responses/#streaming">Responses 流式输出</a>或 <a href="/api/docs/guides/chat-completions/#streaming">Chat Completions 流式输出</a>。</p>
+<h2 id="streaming">读取流式响应</h2>
+<p>收集文本片段，等待响应结束。解析 JSON 前先检查是否出错或截断。参阅 <a href="/api/docs/guides/responses/#streaming">Responses 事件</a>或 <a href="/api/docs/guides/chat-completions/#streaming">Chat Completions 数据块</a>。</p>
 
-<h2 id="supported-schemas">支持的 Schema</h2>
-<p>为可移植性，从一个简单的 <code>object</code>、明确的 <code>properties</code>、<code>required</code> 和 <code>additionalProperties</code> 开始。用代表性输入测试空值、枚举、嵌套以及额外字段。</p>
-<h3 id="some-type-specific-keywords-are-not-yet-supported">模型与关键字限制</h3>
-<p>不是所有模型都实现同样的关键字与限制。额外的业务规则（日期范围、字段之间的关系等）在应用代码中校验，不要依赖网关强制执行所有约束。</p>
+<h2 id="supported-schemas">校验结果</h2>
+<p>从一个 <code>object</code> 开始。在 <code>properties</code> 中定义各个字段，在 <code>required</code> 中列出必填字段，用 <code>additionalProperties: false</code> 排除额外字段。</p>
+<pre data-lang="json" data-title="预期结果">{"passenger": "Sam", "destination": "约克"}</pre>
+<p>同时检查 Schema 和数据。带有 <code>"destination": "利兹"</code> 的结果符合这个 Schema，填的却是出发城市。将记录传给其他服务前，先处理解析和校验失败的情况。</p>
 
-<h2 id="json-mode">JSON 模式</h2>
-<p>只需合法 JSON 对象时，在支持的模型上用 <code>{"type":"json_object"}</code>，并在提示词中明确要求输出 JSON。仍需校验字段，异常或不完整的输出不要交给后续操作。</p>
+<h3 id="some-type-specific-keywords-are-not-yet-supported">模型特有的限制</h3>
+<p>在您选择的模型上测试枚举、空值和嵌套对象。在应用中检查出行日期和起讫站组合是否有效等业务规则。</p>
 
-<h2 id="resources">延伸阅读</h2>
-<p>查看 <a href="/api/docs/guides/responses/#structured-output">Responses 结构化输出示例</a>，或了解如何<a href="/api/docs/guides/prompt-generation/#schemas">生成和检查 Schema 初稿</a>。</p>
+<h2 id="json-mode">使用 JSON 模式</h2>
+<p>将 <code>text.format</code> 或 <code>response_format</code> 设为 <code>{"type":"json_object"}</code>，并在提示词中明确要求输出 JSON。读取字段前先检查对象中有哪些字段。</p>
+
+<h2 id="resources">相关指南</h2>
+<p><a href="/api/docs/guides/prompt-generation/#schemas">起草 JSON Schema</a>，或<a href="/api/docs/guides/responses/#structured-output">用 Responses 提取发车时间</a>。</p>
 
 <!-- local-reference -->
 <!-- 原中文参考稿保留供编辑核对，不参与构建。 -->

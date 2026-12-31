@@ -1,0 +1,48 @@
+---
+title: Migrate from prompt objects
+description: Replace a hosted prompt ID with a template in your application.
+tab: models
+lead: false
+---
+<p>NexusVAI doesn’t resolve hosted <code>prompt</code> objects or <code>prompt_id</code> values. Send the rendered instructions and input directly to the <a href="/api/reference/responses/">Responses API</a>.</p>
+
+<h2 id="before-using-a-prompt-object">Save the current template</h2>
+<p>Retrieve the template for the version your application uses from the original service. Save the message roles, variable names, and a few inputs with expected answers.</p>
+
+<h2 id="after-inline-the-prompt-in-code">Build the request in code</h2>
+<ol>
+<li>Store the fixed rules in a versioned module.</li>
+<li>Accept variables as function arguments and validate their types.</li>
+<li>Replace the prompt object with <code>instructions</code> for the rules and <code>input</code> for the user’s data.</li>
+</ol>
+
+<h2 id="use-codex-to-migrate">Find calls with Codex CLI</h2>
+<p>For a large codebase, ask <a href="/api/docs/guides/codex-cli/">Codex CLI</a> to find calls that pass the old ID. Review each change for missing variables or changes to message roles.</p>
+
+<h2 id="what-changes">Choose a version</h2>
+<p>Your application now selects the template version. You can release it with your code or use a configuration setting to choose between versions.</p>
+
+<h2 id="example">Send an inline prompt</h2>
+<pre data-lang="python" data-title="Draft a support reply">import os
+from openai import OpenAI
+
+client = OpenAI(base_url="https://cn.nexusvai.xyz/v1", api_key=os.environ["CANCRI_API_KEY"])
+instructions = "Summarize the issue and suggest one step. Don't assume the bill has changed."
+
+def draft_reply(issue: str) -> str:
+    response = client.responses.create(
+        model="deepseek-v4.1-flash",
+        instructions=instructions,
+        input=issue,
+    )
+    return response.output_text
+
+print(draft_reply("How can I check this month's bill?"))</pre>
+<p>The function returns the reply as text. Check that it suggests how to review the bill without claiming a charge has changed.</p>
+
+<h2 id="what-you-gain">Compare versions</h2>
+<p>Run your saved cases with both templates before switching over. Keep any failed cases alongside the new template.</p>
+<cards>
+<card href="/api/docs/guides/text/#version-prompts-in-code" title="Version prompts in code">Track changes to instructions.</card>
+<card href="/api/docs/guides/prompt-engineering/" title="Prompt engineering" icon="cube">Test new examples and constraints.</card>
+</cards>

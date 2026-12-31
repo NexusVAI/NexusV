@@ -21,19 +21,21 @@
     var el = T.el;
     var bodyEl = el("div");
     bodyEl.appendChild(
-      el("p", "ctm-dialog-p", "吊销后，使用这些 Key 的请求会立即失败，且无法恢复，需要重新创建 Key。")
+      el("p", "ctm-dialog-p", "吊销后，使用这些 Key 的请求会立即失败。此操作无法撤销。")
     );
     var ul = el("ul", "ctm-dialog-list");
     keys.slice(0, 6).forEach(function (k) {
       var li = el("li");
-      li.appendChild(el("span", null, k.name + " · " + T.memberName(k.memberId)));
+      li.appendChild(T.raw(el("span", null, k.name + " · " + T.memberName(k.memberId))));
       li.appendChild(el("code", null, k.preview));
       ul.appendChild(li);
     });
-    if (keys.length > 6) ul.appendChild(el("li", "ctm-dialog-more", "以及另外 " + (keys.length - 6) + " 个"));
+    if (keys.length > 6) ul.appendChild(el("li", "ctm-dialog-more", T.pick("以及另外 " + (keys.length - 6) + " 个", "And " + (keys.length - 6) + " more")));
     bodyEl.appendChild(ul);
     T.confirm({
-      title: keys.length === 1 ? "吊销 Key「" + keys[0].name + "」？" : "吊销所选的 " + keys.length + " 个 Key？",
+      title: keys.length === 1 ? T.pick("吊销 Key「" + keys[0].name + "」？", "Revoke “" + keys[0].name + "”?")
+        : T.pick("吊销所选的 " + keys.length + " 个 Key？", "Revoke " + keys.length + " selected keys?"),
+      rawTitle: true,
       body: bodyEl,
       confirmText: "吊销",
       danger: true,
@@ -42,7 +44,7 @@
         return T.api.revokeKeys(ids).then(function (res) {
           var revoked = (res && res.revoked) || ids;
           if (after) after(revoked);
-          T.toast("已吊销 " + revoked.length + " 个 Key");
+          T.toast(T.pick("已吊销 " + T.keyCount(revoked.length), T.keyCount(revoked.length) + " revoked"));
           return T.reload();
         });
       },
@@ -59,7 +61,7 @@
     var head = el("div", "ctu-head");
     var title = el("div", "ctu-title");
     title.appendChild(el("h2", null, "团队Keys"));
-    ui.sub = el("p", "ctu-sub");
+    ui.sub = T.raw(el("p", "ctu-sub"));
     title.appendChild(ui.sub);
     head.appendChild(title);
 
@@ -144,12 +146,12 @@
       rows.sort(function (a, b) { return b.b.n - a.b.n; });
       var maxN = rows.length ? rows[0].b.n : 0;
       dir.render({
-        countText: rows.length + " 人",
-        allMeta: keys.length + " 个 Key",
+        countText: T.memberCount(rows.length),
+        allMeta: T.keyCount(keys.length),
         rows: rows.map(function (r) {
           return {
             member: r.member,
-            meta: r.b.n + " 个 Key · " + (r.b.n ? "最近使用 " + T.fmtAgo(r.b.last) : "暂无"),
+            meta: T.keyCount(r.b.n) + (r.b.n ? " · " + T.lastUsed(r.b.last) : ""),
             share: maxN > 0 ? r.b.n / maxN : 0,
           };
         }),
@@ -165,7 +167,7 @@
     function renderList() {
       var keys = visibleKeys();
       ui.sub.textContent =
-        T.memberName(T.state.memberId) + " · " + keys.length + " 个 Key · 完整 Key 只在创建时显示一次";
+        T.memberName(T.state.memberId) + " · " + T.keyCount(keys.length) + T.pick(" · 完整 Key 只在创建时显示一次", " · Full keys are shown only once, when created.");
       var keep = ui.list.scrollTop;
       ui.list.textContent = "";
       if (!keys.length) {
@@ -181,9 +183,9 @@
       ui.all.checked = keys.length > 0 && n === keys.length;
       ui.all.indeterminate = n > 0 && n < keys.length;
       ui.all.disabled = !keys.length;
-      ui.count.textContent = n ? "已选 " + n + " 个" : "全选";
+      ui.count.textContent = n ? T.pick("已选 " + n + " 个", n + " selected") : "全选";
       ui.selActions.hidden = !n;
-      ui.bulkBtn.textContent = "吊销所选（" + n + "）";
+      ui.bulkBtn.textContent = T.pick("吊销所选（" + n + "）", "Revoke (" + n + ")");
     }
 
     function row(k) {
@@ -194,7 +196,7 @@
       var cb = el("input");
       cb.type = "checkbox";
       cb.checked = !!selected[k.id];
-      cb.setAttribute("aria-label", "选择 " + k.name);
+      T.raw(cb).setAttribute("aria-label", T.pick("选择 ", "Select ") + k.name);
       cb.addEventListener("change", function () {
         if (cb.checked) selected[k.id] = true;
         else delete selected[k.id];
@@ -204,16 +206,13 @@
 
       var main = el("div", "ctk-main");
       var nameLine = el("div", "ctk-name");
-      nameLine.appendChild(el("span", "ctk-name-text", k.name));
+      nameLine.appendChild(T.raw(el("span", "ctk-name-text", k.name)));
       var owner = el("span", "ctk-owner");
       owner.appendChild(T.avatar(k.memberId, "ctu-avatar-xs"));
-      owner.appendChild(el("span", null, T.memberName(k.memberId)));
+      owner.appendChild(T.raw(el("span", null, T.memberName(k.memberId))));
       nameLine.appendChild(owner);
       main.appendChild(nameLine);
-      main.appendChild(
-        el("div", "ctk-meta",
-          "创建于 " + T.fmtDate(k.createdAt) + " · 最近使用 " + T.fmtAgo(k.lastUsedAt) + " · 累计 " + T.fmtInt(k.calls || 0) + " 次")
-      );
+      main.appendChild(el("div", "ctk-meta", T.keyMeta(k)));
 
       var shown = !!revealed[k.id];
       var code = el("code", "ctk-key", shown ? k.secret || k.preview : MASK);

@@ -1,48 +1,48 @@
 ---
 title: 语音智能体
-description: 通过 NexusVAI API 接入全双工语音，选择后端委托方式并验证对话质量。
+description: 将语音对话接入您的智能体，测试它如何处理打断和工具调用。
 tab: models
 lead: false
 ---
-<p>语音智能体让用户通过说话向应用提问并完成任务。NexusVAI API 提供 <a href="/api/docs/guides/realtime/">GPT-Live</a> 作为全双工语音层：它负责听和说，应用可以按需要选择推理和工具后端。</p>
+<p>假设用户想把送货日期改到周五，接着又改口说周一。您的智能体查询可选日期时，<a href="/api/docs/guides/realtime/">GPT-Live</a> 仍能听到这次更正。由您的应用决定如何修改。</p>
 
-<h2 id="choose-the-right-architecture">选择合适的架构</h2>
+<h2 id="choose-the-right-architecture">选择后端</h2>
 <table>
-<thead><tr><th>方式</th><th>适用场景</th></tr></thead>
+<thead><tr><th>目标</th><th>后端</th></tr></thead>
 <tbody>
-<tr><td>默认后端</td><td>先验证语音交互；使用默认后端完成推理和支持的工具调用。</td></tr>
-<tr><td>站内模型</td><td>需要特定模型的文本能力；在会话中指定站内模型。</td></tr>
-<tr><td>客户端委托</td><td>已有文本智能体、业务规则或工具；由你的应用处理后端任务，再把结果返回给语音层。</td></tr>
+<tr><td>试用带联网搜索或函数调用的语音助手</td><td><a href="/api/docs/guides/realtime-sessions/#official-backend">默认的 GPT-6-Luna 后端</a>。</td></tr>
+<tr><td>让特定模型根据转写文本回答</td><td><a href="/api/docs/guides/realtime-sessions/#site-backend">NexusVAI 模型目录</a>中的模型。</td></tr>
+<tr><td>保留智能体的工具和业务规则</td><td><a href="/api/docs/guides/realtime-sessions/#voice-only">客户端委派</a>。您的应用执行任务并返回结果。</td></tr>
 </tbody>
 </table>
-<p>配置细节见<a href="/api/docs/guides/realtime-sessions/">会话与后端模式</a>。工具真正执行前，应由你的应用检查参数、权限以及是否需要人工确认。</p>
 
 <span id="separate-conversation-from-delegated-work"></span>
-<h2 id="build-a-full-duplex-voice-agent">构建全双工语音智能体</h2>
-<p>让语音层继续听取用户更正，把检索、规则判断和事务操作留给后端。把说话风格写入语音指令，把业务约束放在后端；不要让语音确认替代业务系统中实际执行的结果。</p>
+<h2 id="build-a-full-duplex-voice-agent">处理打断</h2>
+<p>GPT-Live 可以边听边说（全双工）。在 <code>session.instructions</code> 中指定说话方式和委派时机。将送货规则和订单更新留在后端。</p>
+<p>分别跟踪用户的最新请求和每项任务。如果用户改口说周一后才收到周五的查询结果，丢弃过时的结果并查询周一。</p>
 
 <span id="speech-to-speech-realtime-architecture"></span>
-<h2 id="build-a-speech-to-speech-voice-agent">构建语音到语音的智能体</h2>
-<p>从<a href="/api/docs/guides/realtime-api-intro/#build-a-speech-to-speech-voice-agent">实时 API 入门</a>开始，在 WebSocket 会话中分别处理输入音频、回复音频和转写事件。暂不支持 WebRTC。</p>
+<h2 id="build-a-speech-to-speech-voice-agent">双向传输语音</h2>
+<p>按照<a href="/api/docs/guides/realtime-api-intro/#build-a-speech-to-speech-voice-agent">实时 API 入门</a>建立 WebSocket 连接。分别处理麦克风输入、音频播放和转写。用户打断时，清空播放队列。暂不支持 WebRTC。</p>
 
-<h2 id="build-a-chained-voice-workflow">构建串联式语音工作流</h2>
-<p>如果必须审核或转换中间文本，可以把语音识别、文本处理和语音合成拆成三个环节。NexusVAI 的 <a href="/api/docs/guides/responses/">Responses API</a> 可用于中间的文本推理环节；独立转写与合成接口不在本站公共 API 的<a href="/api/reference/#endpoints">开放端点</a>中。</p>
+<h2 id="build-a-chained-voice-workflow">播放前审核文本</h2>
+<p>如果您需要逐字审核用户将听到的内容，可以串联语音识别、文本处理和语音合成。文本处理环节使用 <a href="/api/docs/guides/responses/">Responses API</a>。转写和合成服务由您提供。</p>
 
-<h2 id="evaluate-your-voice-agent">评估语音智能体</h2>
+<h2 id="evaluate-your-voice-agent">测试对话</h2>
 <ol>
-<li>选取有代表性的场景；写明预期回复、允许调用的工具和应用最终状态。</li>
-<li>测试噪声、口音、语言切换、用户打断和后端超时。分别记录会话中断、听错内容和业务执行失败。</li>
-<li>对照转写、工具结果与实际应用状态；用人工听取补充对自然度和停顿的评价。</li>
+<li>为每个场景写下预期回复、允许使用的工具和订单的最终状态。</li>
+<li>在有背景噪声、不同口音、切换语言、用户打断和后端超时的情况下重复通话。分别记录断线、识别错误和操作失败。</li>
+<li>对照转写文本、工具结果和已保存的送货日期。听取通话，判断语速和停顿是否合适。</li>
 </ol>
 <h3 id="measure-latency">测量延迟</h3>
-<p>分别记录收到委托、后端请求开始、第一个有用结果、回复音频到达和实际播放的时间。只改变一个因素，比较相同场景的中位数和第 95 百分位数。</p>
+<p>记录收到委派、发起后端请求、收到首个有用结果、收到首段音频和开始播放的时间。每次只改变一个变量。比较相同场景的中位数和第 95 百分位数。</p>
 
-<h2 id="voice-agents-still-use-the-same-core-agent-building-blocks">语音智能体的工作流</h2>
-<p>语音改变交互方式，但权限、审核、工具参数校验和可观测性仍应由应用管理。设计工具时参考<a href="/api/docs/guides/responses/#tools">函数调用往返</a>的模式，语音事件则以<a href="/api/docs/guides/realtime-events/">实时事件</a>为准。</p>
+<h2 id="voice-agents-still-use-the-same-core-agent-building-blocks">在服务器上执行工具</h2>
+<p>检查用户权限并校验<a href="/api/docs/guides/responses/#tools">函数参数</a>。修改日期前，请用户确认。记录工具结果，等订单系统确认后再告诉用户新的日期。</p>
 
-<h2 id="next-steps">后续步骤</h2>
+<h2 id="next-steps">下一步</h2>
 <cards>
-<card href="/api/docs/guides/audio/" title="音频与语音概览">区分实时会话、转写与其他音频任务。</card>
-<card href="/api/docs/guides/realtime-connect/" title="连接与认证">运行第一个 WebSocket 示例。</card>
-<card href="/api/docs/guides/realtime-sessions/" title="配置委托" icon="cube">选择和配置你的后端模式。</card>
+<card href="/api/docs/guides/audio/" title="音频与语音">在音频片段和实时对话之间选择。</card>
+<card href="/api/docs/guides/realtime-connect/" title="连接与认证">试用麦克风或录好的问题。</card>
+<card href="/api/docs/guides/realtime-sessions/" title="会话与后端模式" icon="cube">将智能体的结果返回给 GPT-Live。</card>
 </cards>

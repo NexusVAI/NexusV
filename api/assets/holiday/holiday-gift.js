@@ -15,7 +15,8 @@
   var END_MS = Date.parse("2027-01-04T00:00:00+08:00"); // 1 月 3 日 24:00（北京时间）
   var VERSION = "20261222";
   var BASE = new URL(".", document.currentScript.src).href;
-  var TERMS_URL = "/api/docs/guides/holiday-gift/";
+  var lang = window.NexusLang;
+  function pick(zh, en) { return lang ? lang.pick(zh, en) : zh; }
   var BILLING_URL = "/api/console/billing/";
   var AUTH_KEY = "cancri_supabase_auth";
   var SEEN_KEY = "cancri_holiday_gift_2026";
@@ -32,24 +33,22 @@
   var CLOSE_ICON =
     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
   var CARD_HTML =
-    '<section class="hc-card" aria-label="节日礼物">' +
+    '<section class="hc-card">' +
     '<canvas class="hc-scene" aria-hidden="true"></canvas>' +
-    '<h2 class="hc-title">我们送给您<br>的节日礼物</h2>' +
+    '<h2 class="hc-title"></h2>' +
     '<dl class="hc-perks">' +
-    '<div><dt>用量赠金至多</dt><dd><span data-glyph="¥50" role="img" aria-label="¥50"></span></dd></div>' +
-    '<div><dt>套餐折扣</dt><dd><span data-glyph="8.8" role="img" aria-label="8.8"></span><span class="hc-unit">折</span></dd></div>' +
+    '<div><dt></dt><dd><span data-glyph="¥50" role="img" aria-label="¥50"></span></dd></div>' +
+    '<div><dt></dt><dd class="hc-discount"></dd></div>' +
     "</dl>" +
     '<div class="hc-foot"><p class="hc-note" role="status"></p><button type="button" class="hc-claim"></button></div>' +
-    '<button type="button" class="hc-close" aria-label="关闭节日礼物">' + CLOSE_ICON + "</button></section>";
+    '<button type="button" class="hc-close">' + CLOSE_ICON + "</button></section>";
   var LETTER_HTML =
-    '<dialog class="hc-letter" aria-label="节日问候" tabindex="-1" autofocus>' +
-    '<button type="button" class="hc-close" aria-label="关闭问候">' + CLOSE_ICON + "</button>" +
+    '<dialog class="hc-letter" tabindex="-1" autofocus>' +
+    '<button type="button" class="hc-close">' + CLOSE_ICON + "</button>" +
     '<canvas class="hc-garland" aria-hidden="true"></canvas>' +
-    '<div class="hc-text"><p>亲爱的 <span data-name></span></p>' +
-    "<p>十分感谢您这一年来与我们的相伴，能成为您工作的其中一部分，是我们最美好的事了。</p>" +
-    "<p>我们迫不及待地想看看您接下来会创造出什么。</p>" +
-    "<p>NexusVAI/Cancri 团队</p>" +
-    '<p class="hc-terms"><a href="' + TERMS_URL + '" target="_blank" rel="noopener">受相关条款约束</a></p></div></dialog>';
+    '<div class="hc-text"><p><span data-greeting></span><span data-name data-no-i18n></span></p>' +
+    '<p data-thanks></p><p data-wish></p><p data-signature></p>' +
+    '<p class="hc-terms"><a target="_blank" rel="noopener"></a></p></div></dialog>';
 
   // ── 本机记录：按账号记住「问候看过了 / 卡片叉掉了」 ──
   function readJson(key) {
@@ -75,7 +74,7 @@
   function displayName(user) {
     var nick = "";
     try { nick = localStorage.getItem("cancri_nickname") || ""; } catch (_e) {}
-    return String(nick || user.meta.full_name || user.meta.name || "").trim().slice(0, 40) || "朋友";
+    return String(nick || user.meta.full_name || user.meta.name || "").trim().slice(0, 40) || pick("朋友", "friend");
   }
 
   function loadScript(src) {
@@ -90,7 +89,7 @@
   // 文档页没有登录 SDK：令牌过期时按需加载来续期。聊天页和控制台由页面自己续期，这里只等。
   var refreshing = null;
   function refreshOnDocs() {
-    if (refreshing || !/^\/api\/docs\//.test(location.pathname)) return;
+    if (refreshing || !/^\/api\/(?:en\/)?docs\//.test(location.pathname)) return;
     refreshing = (window.supabase ? Promise.resolve() : loadScript("/js/vendor/supabase-js-2.46.1.js"))
       .then(function () { return window.PlatformAuth || loadScript("/chat/api/platform-auth.js?v=20261117-loginreturn"); })
       .then(function () { return window.PlatformAuth.getSession(8000); })
@@ -122,7 +121,7 @@
       var data = await res.json();
       if (!res.ok || data.ok !== true || data.account_id !== user.id || !Number.isSafeInteger(data.amount_micro) || data.amount_micro < 0) {
         // 4xx 的文案是给用户看的（已截止、已发完等），429 / 5xx 才值得重试
-        throw Object.assign(new Error("bad_response"), { final: res.status === 409 || res.status === 403, text: data.message });
+        throw Object.assign(new Error("bad_response"), { final: res.status === 409 || res.status === 403, code: data.code, text: data.message });
       }
       return { open: data.open === true, claimed: data.claimed === true, amount: data.amount_micro };
     } finally {
@@ -132,11 +131,13 @@
 
   // 向下取到分，不多报
   function yen(micro) {
-    return "¥" + (Math.floor(micro / 10000) / 100).toFixed(2);
+    return "¥" + (Math.floor(micro / 10000) / 100).toLocaleString(lang ? lang.locale() : "zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
   // ── 界面 ──
   var ui = null; // { userId, host, root, card }
+  // Keep the dialog, canvas and claim request alive when switching languages.
+  if (lang) lang.onChange(function () { if (ui && ui.localize) ui.localize(); });
 
   function teardown() {
     if (ui) ui.host.remove();
@@ -173,13 +174,25 @@
 
   function showLetter(user, done) {
     var dialog = add(LETTER_HTML);
-    dialog.querySelector("[data-name]").textContent = displayName(user);
+    ui.localize = function () {
+      dialog.setAttribute("aria-label", pick("节日问候", "Holiday greetings"));
+      dialog.querySelector(".hc-close").setAttribute("aria-label", pick("关闭问候", "Close greeting"));
+      dialog.querySelector("[data-greeting]").textContent = pick("亲爱的 ", "Dear ");
+      dialog.querySelector("[data-name]").textContent = displayName(user);
+      dialog.querySelector("[data-thanks]").textContent = pick("感谢您这一年来的相伴。能参与您的工作，是我们最美好的事。", "Thank you for spending this year with us. It's been a pleasure to be part of your work.");
+      dialog.querySelector("[data-wish]").textContent = pick("我们迫不及待地想看看您接下来会创造出什么。", "We can't wait to see what you create next.");
+      dialog.querySelector("[data-signature]").textContent = pick("NexusVAI/Cancri 团队", "The NexusVAI and Cancri team");
+      var terms = dialog.querySelector(".hc-terms a");
+      terms.href = pick("/api/docs/guides/holiday-gift/", "/api/en/docs/guides/holiday-gift/");
+      terms.textContent = pick("受相关条款约束", "Terms apply");
+    };
+    ui.localize();
     dialog.querySelector(".hc-close").addEventListener("click", function () { dialog.close(); });
     dialog.addEventListener("click", function (e) { if (e.target === dialog) dialog.close(); });
     dialog.addEventListener("close", function () {
       remember(user.id, { letter: 1 });
       dialog.remove();
-      if (ui && ui.userId === user.id) done();
+      if (ui && ui.userId === user.id) { ui.localize = null; done(); }
     });
     dialog.showModal();
     window.HolidayScene.garland(dialog.querySelector(".hc-garland"));
@@ -201,53 +214,90 @@
     }
     function leave() {
       card.removeAttribute("data-open");
-      ui.card = null;
+      if (ui && ui.card === card) { ui.card = null; ui.localize = null; }
       setTimeout(function () { card.remove(); }, 700);
     }
 
-    say("折扣将于1月3日结束", "用量赠金只计算三天内消耗");
+    var phase = "ready", amount = status.amount, failure;
+    function updateAction() {
+      var deadline = pick("折扣将于1月3日结束", "Discount ends Jan 3");
+      if (phase === "plans") {
+        claim.textContent = pick("查看套餐", "View plans");
+        return say(deadline, status.open ? pick("近三天没有可返还的消耗", "No eligible spend in the last 3 days") : pick("用量赠金已截止领取", "Credit claims have closed"));
+      }
+      if (phase === "claimed") {
+        claim.textContent = pick("已领取", "Claimed");
+        return say(yen(amount) + pick(" 已到账", " credited"), pick("请在1月1日前用完，过期清除", "Use before Jan 1"));
+      }
+      if (phase === "final") {
+        var errors = {
+          nothing_to_claim: "No eligible spend in the last 3 days",
+          ended: "Credit claims have closed",
+          budget_spent: "All credits have been claimed",
+          account_unavailable: "This account isn't eligible"
+        };
+        claim.textContent = pick("无法领取", "Unavailable");
+        return say(pick(failure.text || "现在不能领取", errors[failure.code] || "Credit unavailable"));
+      }
+      if (phase === "retry") {
+        claim.textContent = pick("重新领取", "Try again");
+        return say(pick("没有领取成功", "Couldn't claim credit"), pick("请重试，不会重复发放", "Try again. Credit is issued once."));
+      }
+      claim.textContent = phase === "claiming" ? pick("正在领取", "Claiming…") : pick("领取 ", "Claim ") + yen(amount);
+      say(deadline, pick("用量赠金只计算三天内消耗", "Based on the last 3 days of usage"));
+    }
+    ui.localize = function () {
+      card.setAttribute("aria-label", pick("节日礼物", "Holiday gift"));
+      card.querySelector(".hc-close").setAttribute("aria-label", pick("关闭节日礼物", "Close holiday gift"));
+      card.querySelector(".hc-title").innerHTML = pick("送给您的<br>节日礼物", "Holiday<br>gift");
+      var labels = card.querySelectorAll("dt");
+      labels[0].textContent = pick("用量赠金至多", "Credit up to");
+      labels[1].textContent = pick("套餐折扣", "Plan discount");
+      // HolidayScene only draws the digits in ¥50 and 8.8.
+      card.querySelector(".hc-discount").innerHTML = pick('<span data-glyph="8.8" role="img" aria-label="8.8"></span><span class="hc-unit">折</span>', '<strong style="font:700 26px/27px monospace">12%</strong>');
+      card.querySelectorAll("[data-glyph]").forEach(window.HolidayScene.glyph);
+      updateAction();
+    };
     // 在账单页领了，这张卡就收起
     addEventListener("cancri-holiday-gift-claimed", function (e) {
       if (e.detail !== "card" && ui && ui.card === card) leave();
     });
     if (status.open && status.amount > 0) {
-      claim.textContent = "领取 " + yen(status.amount);
       claim.addEventListener("click", async function () {
         claim.disabled = true;
-        claim.textContent = "正在领取";
+        phase = "claiming";
+        updateAction();
         try {
           // 令牌可能已续期，点击时重新取
           var now = session();
           if (!now || now.id !== user.id) throw new Error("signed_out");
           var got = await call("holiday_gift_claim", now);
-          claim.textContent = "已领取";
-          say(yen(got.amount) + " 已到账", "请在1月1日前用完，过期清除");
+          amount = got.amount;
+          phase = "claimed";
+          updateAction();
           dispatchEvent(new CustomEvent("cancri-holiday-gift-claimed", { detail: "card" }));
           setTimeout(leave, 5000);
         } catch (e) {
-          if (e.final) {
-            claim.textContent = "无法领取";
-            return say(e.text || "现在不能领取");
-          }
-          claim.disabled = false;
-          claim.textContent = "重新领取";
-          say("没有领取成功", "请重试，不会重复发放");
+          failure = e;
+          phase = e.final ? "final" : "retry";
+          claim.disabled = !!e.final;
+          updateAction();
         }
       });
     } else {
-      say("折扣将于1月3日结束", status.open ? "近三天没有可返还的消耗" : "用量赠金已截止领取");
+      phase = "plans";
       var link = document.createElement("a");
       link.className = "hc-claim";
       link.href = BILLING_URL;
-      link.textContent = "查看套餐";
       claim.replaceWith(link);
+      claim = link;
     }
     card.querySelector(".hc-close").addEventListener("click", function () {
       remember(user.id, { card: 1 });
       leave();
     });
 
-    card.querySelectorAll("[data-glyph]").forEach(window.HolidayScene.glyph);
+    ui.localize();
     window.HolidayScene.scene(card.querySelector(".hc-scene"), { ground: 164, cell: 3, px: 2 });
     card.getBoundingClientRect(); // 先落在屏幕外，再由 place() 触发滑入
     place();

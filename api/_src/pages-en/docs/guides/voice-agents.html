@@ -1,0 +1,48 @@
+---
+title: Voice agents
+description: Connect a voice conversation to your agent and test how it handles interruptions and tool calls.
+tab: models
+lead: false
+---
+<p>Suppose a caller asks to move a delivery to Friday, then changes it to Monday. <a href="/api/docs/guides/realtime/">GPT-Live</a> can hear the correction while your agent checks availability. Your app decides which change to make.</p>
+
+<h2 id="choose-the-right-architecture">Choose a backend</h2>
+<table>
+<thead><tr><th>Goal</th><th>Backend</th></tr></thead>
+<tbody>
+<tr><td>Try a voice assistant with web search or function calls</td><td>The <a href="/api/docs/guides/realtime-sessions/#official-backend">default GPT-6-Luna backend</a>.</td></tr>
+<tr><td>Have a particular model answer from the transcript</td><td>A model from the <a href="/api/docs/guides/realtime-sessions/#site-backend">NexusVAI catalog</a>.</td></tr>
+<tr><td>Keep your agent's tools and business rules</td><td><a href="/api/docs/guides/realtime-sessions/#voice-only">Client delegation</a>. Your app runs the task and returns the result.</td></tr>
+</tbody>
+</table>
+
+<span id="separate-conversation-from-delegated-work"></span>
+<h2 id="build-a-full-duplex-voice-agent">Handle interruptions</h2>
+<p>GPT-Live listens while it speaks (full duplex). Use <code>session.instructions</code> to describe how to speak and when to delegate. Keep delivery rules and order updates in your backend.</p>
+<p>Track the caller's latest request separately from each task. If Friday's availability arrives after the caller asks for Monday, discard the stale result and check Monday.</p>
+
+<span id="speech-to-speech-realtime-architecture"></span>
+<h2 id="build-a-speech-to-speech-voice-agent">Stream speech in both directions</h2>
+<p>Follow <a href="/api/docs/guides/realtime-api-intro/#build-a-speech-to-speech-voice-agent">Get started with realtime</a> to open a WebSocket. Handle microphone input, playback, and transcripts independently. Clear queued playback when the caller interrupts. WebRTC is unavailable.</p>
+
+<h2 id="build-a-chained-voice-workflow">Review text before playback</h2>
+<p>If you need to approve the exact words the caller hears, chain speech recognition, text processing, and speech synthesis. Use the <a href="/api/docs/guides/responses/">Responses API</a> for the text step. Supply your own transcription and synthesis services.</p>
+
+<h2 id="evaluate-your-voice-agent">Test a conversation</h2>
+<ol>
+<li>Write down the expected reply, allowed tools, and final order state for each scenario.</li>
+<li>Repeat the call with background noise, different accents, a language switch, an interruption, and a backend timeout. Record disconnects, recognition errors, and failed actions separately.</li>
+<li>Compare the transcript and tool results with the saved delivery date. Listen to the call to judge pacing and pauses.</li>
+</ol>
+<h3 id="measure-latency">Measure latency</h3>
+<p>Timestamp the delegation, backend request, first useful result, first audio chunk, and start of playback. Change one variable at a time. Compare the median and 95th percentile for the same scenarios.</p>
+
+<h2 id="voice-agents-still-use-the-same-core-agent-building-blocks">Run tools on your server</h2>
+<p>Check the caller's permissions and validate the <a href="/api/docs/guides/responses/#tools">function arguments</a>. Ask for confirmation before changing the date. Record the tool result and tell the caller the new date once the order system confirms it.</p>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/audio/" title="Audio and speech">Choose between audio clips and live conversations.</card>
+<card href="/api/docs/guides/realtime-connect/" title="Connect and authenticate">Try a microphone or a recorded question.</card>
+<card href="/api/docs/guides/realtime-sessions/" title="Sessions and backend modes" icon="cube">Return a result from your agent to GPT-Live.</card>
+</cards>

@@ -1,0 +1,160 @@
+---
+title: Count tokens
+fullTitle: Count tokens (POST /v1/messages/count_tokens) | NexusVAI Developers
+description: Estimate the number of input tokens in a Messages request before you send it.
+layout: wide
+tab: reference
+transform: true
+css: /api/assets/oai/primitives.css, /api/assets/reference.css
+js: /api/assets/reference.js
+---
+<div class="ref-root">
+<div class="ref-renderer">
+
+<div class="stl-page-nav-container">
+<nav aria-label="Breadcrumb" class="_breadcrumbs_8beoj_1"><div class="_item_8beoj_9"><a class="_link_8beoj_15" href="/api/reference/">API reference</a></div><svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="_separator_8beoj_28"><path fill-rule="evenodd" d="M8.293 4.293a1 1 0 0 1 1.414 0l7 7a1 1 0 0 1 0 1.414l-7 7a1 1 0 0 1-1.414-1.414L14.586 12 8.293 5.707a1 1 0 0 1 0-1.414Z" clip-rule="evenodd"></path></svg><div class="_item_8beoj_9"><a class="_link_8beoj_15" href="/api/reference/messages/">Messages</a></div></nav>
+<button type="button" class="page-copy-action" data-page-copy-action="" data-astro-cid-zl22b5wc=""><span class="page-copy-action__icon page-copy-action__icon--copy" aria-hidden="true" data-astro-cid-zl22b5wc=""><svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M8 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2V4Zm2 2h4a2 2 0 0 1 2 2v6h2V4h-8v2ZM6 8v12h8V8H6Z" clip-rule="evenodd"></path></svg></span><span class="page-copy-action__icon page-copy-action__icon--check" aria-hidden="true" data-astro-cid-zl22b5wc=""><svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M18.063 5.674a1 1 0 0 1 .263 1.39l-7.5 11a1 1 0 0 1-1.533.143l-4.5-4.5a1 1 0 1 1 1.414-1.414l3.647 3.647 6.82-10.003a1 1 0 0 1 1.39-.263Z" clip-rule="evenodd"></path></svg></span><span data-page-copy-label="" data-astro-cid-zl22b5wc="">Copy page</span></button>
+</div>
+
+<div class="stldocs-method _method_1btwc_3 stldocs-method-double-pane">
+<div class="stldocs-method-header _header_1yhgz_1 _pageHeader_1yhgz_20">
+<h1 class="stldocs-method-title text-emphasis heading-2xl">Count tokens</h1>
+<div class="stldocs-method-route _route_1yhgz_28"><div class="_Badge_10t5o_1 not-content font-mono shrink-0" data-color="info" data-size="sm" data-variant="soft"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.243 6.757a1 1 0 0 1 1 1v7.072a1 1 0 0 1-2 0v-4.657L8.464 16.95a1 1 0 0 1-1.414-1.414l6.778-6.779H9.172a1 1 0 0 1 0-2h7.07Z" clip-rule="evenodd"></path></svg><span>POST</span></div><span class="stldocs-method-route-endpoint _endpoint_1yhgz_35">/v1/messages/count_tokens</span></div>
+</div>
+
+<div class="stldocs-method-body _body_1btwc_10" id="mainContent">
+<div class="stldocs-method-content-column _contentColumn_1btwc_16">
+
+<div class="stldocs-method-description _description_1btwc_20"><div class="ref-prose">
+<p>Estimate the input tokens in a <a href="/api/reference/messages/">Messages</a> request without generating a reply. Claude Code calls this endpoint automatically. Token counting is free and has a separate rate limit.</p>
+</div></div>
+
+<div class="stldocs-method-info _info_1btwc_39">
+
+<div class="_section_1btwc_47" id="body">
+<h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>Request body</span></h5>
+<p class="ref-section-lead">Send a <a href="/api/reference/messages/#body">Messages request body</a> with your API key and <code>anthropic-version: 2023-06-01</code>. You can omit <code>max_tokens</code>.</p>
+<div class="stldocs-method-parameters _properties_1btwc_61" data-stldocs-property-group="body"><div class="stldocs-properties _properties_mjoyi_119">
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-model">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">model</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span><span class="ref-flag" data-flag="optional">Optional</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>The model ID, required by the Anthropic SDK. All models use the same estimate.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-messages">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">messages</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-array">array of </span><span class="stldocs-type-plain">object</span></span><span class="ref-flag" data-flag="required">Required by the SDK</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>The conversation to count, including <code>text</code>, <code>tool_use</code> names and inputs, and <code>tool_result</code> text. The estimate adds 4 tokens per message, 250 tokens per <code>image</code>, and 2,000 characters per <code>document</code>.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-system">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">system</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string or array</span></span><span class="ref-flag" data-flag="optional">Optional</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>The system prompt, as a string or an array of text blocks.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-tools">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">tools</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-array">array of </span><span class="stldocs-type-plain">object</span></span><span class="ref-flag" data-flag="optional">Optional</span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>The tool definitions to count. The estimate includes each tool’s <code>name</code>, <code>description</code>, and <code>input_schema</code>, plus 8 tokens per tool.</p></div>
+</div></div>
+</div></div>
+<p class="ref-section-foot">The API divides the total character count by 3.5 and rounds up. The UTF-8 JSON body can be up to 64 MiB (67108864 bytes).</p>
+</div>
+
+<div class="_section_1btwc_47" id="returns">
+<h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>Returns</span></h5>
+<div class="stldocs-method-returns _properties_1btwc_61" data-stldocs-property-group="returns"><div class="stldocs-properties _properties_mjoyi_119">
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-input_tokens">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">input_tokens</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">integer</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>The estimated input token count, with a minimum of 1. The actual count in <code>usage.input_tokens</code> may differ.</p></div>
+</div></div>
+</div></div>
+</div>
+
+<div class="_section_1btwc_47" id="errors">
+<h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>Errors</span></h5>
+<p class="ref-section-lead">Read <code>error.type</code> in the Anthropic error response. The <code>request-id</code> response header identifies the request.</p>
+<div class="stldocs-method-parameters _properties_1btwc_61" data-stldocs-property-group="errors"><div class="stldocs-properties _properties_mjoyi_119">
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-invalid_request_error">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">invalid_request_error</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">400</span><span class="stldocs-text-punctuation"> / </span><span class="stldocs-literal-numeric">413</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>A missing <code>anthropic-version</code> header, invalid JSON, or invalid <code>Content-Length</code> returns 400. A body over 64 MiB returns 413.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-authentication_error">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">authentication_error</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">401</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>The API key is missing or invalid.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-permission_error">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">permission_error</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">403</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>The account is suspended.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-rate_limit_error">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">rate_limit_error</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">429</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>Exceeding the default limit of 600 requests per minute per key returns <code>Retry-After: 60</code>. Repeated authentication failures from the same network also return 429.</p></div>
+</div></div>
+<div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-api_error">
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">api_error</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">503</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>The authentication service is temporarily unavailable. Retry later.</p></div>
+</div></div>
+</div></div>
+<p class="ref-section-foot">See <a href="/api/reference/#errors">API errors</a> and the <a href="/api/docs/guides/messages/">Messages guide</a>.</p>
+</div>
+
+</div>
+</div>
+
+<div class="stldocs-method-example _example_1btwc_28 not-content">
+<div class="stldocs-snippet">
+<div class="ref-snippet-head" data-method="POST">
+<code-tabs title="Count tokens">
+<pre data-lang="bash" data-label="cURL">curl https://cn.nexusvai.xyz/v1/messages/count_tokens \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: $CANCRI_API_KEY" \
+  -H "anthropic-version: 2023-06-01" \
+  -d '{
+    "model": "claude-sonnet-5-6",
+    "system": "Be concise.",
+    "messages": [{"role": "user", "content": "What is row-level security?"}]
+  }'</pre>
+<pre data-lang="python" data-label="Python">import os
+from anthropic import Anthropic
+
+client = Anthropic(
+    base_url="https://cn.nexusvai.xyz",
+    api_key=os.environ["CANCRI_API_KEY"],
+)
+
+result = client.messages.count_tokens(
+    model="claude-sonnet-5-6",
+    system="Be concise.",
+    messages=[{"role": "user", "content": "What is row-level security?"}],
+)
+print(result.input_tokens)</pre>
+<pre data-lang="javascript" data-label="Node.js">import Anthropic from "@anthropic-ai/sdk";
+
+const client = new Anthropic({
+  baseURL: "https://cn.nexusvai.xyz",
+  apiKey: process.env.CANCRI_API_KEY,
+});
+
+const result = await client.messages.countTokens({
+  model: "claude-sonnet-5-6",
+  system: "Be concise.",
+  messages: [{ role: "user", content: "What is row-level security?" }],
+});
+console.log(result.input_tokens);</pre>
+</code-tabs>
+</div>
+<div class="ref-response">
+<pre data-lang="json" data-title="Example response">{
+  "input_tokens": 15
+}</pre>
+</div>
+</div>
+</div>
+
+<div class="stldocs-method-response-column _responses_1btwc_72">
+<h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>Example response</span></h5>
+<pre data-lang="json" data-title="Example response">{
+  "input_tokens": 15
+}</pre>
+</div>
+
+</div>
+</div>
+
+</div>
+</div>

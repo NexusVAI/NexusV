@@ -1,0 +1,36 @@
+---
+title: Moderation
+description: Check user inputs and model outputs against your application’s content policy.
+tab: models
+lead: false
+---
+<p>The NexusVAI public API doesn’t offer <code>/v1/moderations</code>; use your own rules or a moderation service before and after <a href="/api/docs/guides/text/">text generation</a>.</p>
+
+<h2 id="choose-a-moderation-workflow">Choose a workflow</h2>
+<p>For each type of content, decide what to allow, block, or send for human review. Apply these decisions at three points:</p>
+<table>
+<thead><tr><th>When</th><th>What to check</th></tr></thead>
+<tbody>
+<tr><td>Before a request</td><td>Check user text and images against the rules for each input type.</td></tr>
+<tr><td>Before displaying an answer</td><td>Check the content the reader will see, including any quoted material.</td></tr>
+<tr><td>Before running a tool</td><td>Check the proposed action and arguments. Require human approval for high-risk actions.</td></tr>
+</tbody>
+</table>
+<p>If a check times out or returns no decision, hold the content for review.</p>
+
+<h2 id="moderate-generated-content">Review generated content</h2>
+<p>When you stream a response, buffer the text until you can assess it in context. If your policy requires the complete answer, wait for the stream to finish before showing any text.</p>
+
+<h2 id="classify-standalone-inputs">Classify an input on its own</h2>
+<p>For a post or upload, run your classifier directly. Record the category, reason, action, and review status in your application. Keep thresholds in your policy configuration.</p>
+<callout type="warning"><p>Never send known or suspected child sexual abuse material to a general-purpose model or moderation service. Follow applicable reporting laws and your organization’s child safety procedures.</p></callout>
+
+<h2 id="understand-moderation-results">Interpret scores</h2>
+<p>Check how your classifier defines each score before interpreting it as a probability. Use labeled examples to count false positives and missed violations at each threshold. Recheck thresholds when you switch classifiers.</p>
+
+<h2 id="review-supported-categories">Map categories to actions</h2>
+<p>For each category your classifier supports, choose an action that matches your policy and audience. Give reviewers a way to correct decisions and users a way to appeal.</p>
+<cards>
+<card href="/api/docs/guides/chat-completions/#streaming" title="Streaming">Read a response in chunks.</card>
+<card href="/api/docs/guides/responses/#tools" title="Function tools" icon="cube">Inspect arguments before running a tool.</card>
+</cards>

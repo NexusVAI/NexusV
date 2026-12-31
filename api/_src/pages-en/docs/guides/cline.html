@@ -1,0 +1,47 @@
+---
+title: Cline
+description: Use NexusVAI models for chat and agent tasks in VS Code.
+tab: coding
+---
+<p>Choose the <strong>OpenAI Compatible</strong> provider in <a href="https://github.com/cline/cline">Cline</a> to enter a custom Base URL and model ID.</p>
+
+<h2 id="prerequisites">What you need</h2>
+<ul>
+<li>The Cline extension installed in VS Code.</li>
+<li>A <a href="/api/console/keys/">NexusVAI API key</a> and a <a href="/api/docs/models/">model ID</a>.</li>
+</ul>
+
+<h2 id="configure">Configure Cline</h2>
+<ol>
+<li>Open Cline in the VS Code sidebar. Select the gear icon in the upper right.</li>
+<li>Set <strong>API Provider</strong> to <strong>OpenAI Compatible</strong>.</li>
+<li>Enter the values below and save your settings.</li>
+</ol>
+<table>
+<thead><tr><th>Setting</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Base URL</td><td><code>https://cn.nexusvai.xyz/v1</code></td></tr>
+<tr><td>API Key</td><td><code>cancri_sk_...</code></td></tr>
+<tr><td>Model ID</td><td><code>gpt-6.3-astra</code> or <code>claude-opus-5-6</code></td></tr>
+</tbody>
+</table>
+
+<h2 id="verify">Verify the connection</h2>
+<p>If you see <strong>Verify</strong>, select it. Ask Cline a short question. After the reply, check recent requests with the same key:</p>
+<pre data-lang="bash" data-title="Check recent requests">curl "https://cn.nexusvai.xyz/v1/balance?limit=5" \
+  -H "Authorization: Bearer cancri_sk_..."</pre>
+<p>Find a new entry in <a href="/api/docs/guides/coding-tools/#verify"><code>recent_usage.data</code></a> with the model ID you entered in Cline.</p>
+
+<h2 id="troubleshooting">Troubleshoot</h2>
+<ul>
+<li><code>404 model_not_found</code>: Copy the ID from <code>GET /v1/models</code> into <strong>Model ID</strong>, including capitalization and hyphens.</li>
+<li><code>421 relay_path_not_supported</code>: Include the final <code>/v1</code> in <strong>Base URL</strong>.</li>
+<li><code>401 invalid_api_key</code>: Check that the key is active in the console and paste the full value into <strong>API Key</strong>.</li>
+</ul>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/models/" title="Model catalog">Compare model capabilities and prices.</card>
+<card href="/api/docs/guides/continue/" title="Continue" icon="cube">Configure a model in VS Code or JetBrains with YAML.</card>
+<card href="/api/docs/guides/client-faq/" title="Client FAQ">Look up other client errors.</card>
+</cards>

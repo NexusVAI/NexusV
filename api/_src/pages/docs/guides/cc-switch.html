@@ -1,51 +1,48 @@
 ---
 title: CC Switch
-description: 在 CC Switch 中添加 NexusVAI provider，为 Claude Code、Codex 等编程工具统一切换 Base URL 和 API 密钥。
+description: 在 CC Switch 中管理多个编程工具的 NexusVAI Base URL 和 API 密钥。
 tab: coding
 ---
-<p><a href="https://ccswitch.io">CC Switch</a> 是一款统一管理 AI 编程命令行工具（Claude Code、Codex、OpenCode、OpenClaw 等）的桌面客户端，可以为不同工具注入不同的 Base URL 和 API 密钥。</p>
+<p>使用 <a href="https://ccswitch.io">CC Switch</a> 为 Claude Code、Codex CLI、OpenCode 和 OpenClaw 分别保存供应商设置。您可以在不同工具中使用同一把密钥。</p>
 
-<h2 id="prerequisites">前提条件</h2>
+<h2 id="prerequisites">准备工作</h2>
 <ul>
-<li>已安装 CC Switch，以及要切换的编程工具。</li>
-<li>一个 NexusVAI API 密钥，可以在<a href="/api/console/keys/">控制台</a>创建。</li>
+<li>已安装 CC Switch 和要配置的工具。</li>
+<li>一把 <a href="/api/console/keys/">NexusVAI API 密钥</a>。</li>
 </ul>
 
-<h2 id="configure">添加 provider</h2>
+<h2 id="configure">配置 CC Switch</h2>
 <ol>
-<li>打开 CC Switch，进入 <strong>Settings → Providers</strong>。</li>
-<li>点击 <strong>Add Custom Provider</strong>。</li>
-<li>按目标工具填写 Base URL 和 API Key（见下表）。</li>
-<li>点击 <strong>Test Connection</strong>。</li>
-<li>启用这个 provider。</li>
+<li>在侧边栏选择工具。对于 Claude Code 或 Codex，打开<strong>直连</strong>标签页。</li>
+<li>选择<strong>添加供应商 → 自定义配置</strong>，将供应商命名为 <code>NexusVAI</code>。</li>
+<li>填写您的 API 密钥（<code>cancri_sk_...</code>）和工具所用 API 的 Base URL。选择<strong>添加</strong>。</li>
 </ol>
 <table>
-<thead><tr><th>目标工具</th><th>Base URL</th></tr></thead>
+<thead><tr><th>工具</th><th>API</th><th>Base URL</th></tr></thead>
 <tbody>
-<tr><td>Claude Code 等 Anthropic 协议工具</td><td><code>https://cn.nexusvai.xyz</code>（末尾不要带 <code>/v1</code>）</td></tr>
-<tr><td>Codex、OpenCode 等 OpenAI 兼容工具</td><td><code>https://cn.nexusvai.xyz/v1</code></td></tr>
+<tr><td>Claude Code、OpenClaw</td><td>Anthropic Messages</td><td><code>https://cn.nexusvai.xyz</code></td></tr>
+<tr><td>Codex CLI、OpenClaw</td><td>Responses</td><td><code>https://cn.nexusvai.xyz/v1</code></td></tr>
+<tr><td>OpenCode</td><td>Chat Completions 或 Responses</td><td><code>https://cn.nexusvai.xyz/v1</code></td></tr>
 </tbody>
 </table>
-<p>API Key 都填 <code>cancri_sk_...</code>。</p>
 
-<h2 id="verify">验证配置</h2>
-<p><strong>Test Connection</strong> 通常只请求 <code>/v1/models</code>。能拉取模型列表，不代表推理请求可用。启用 provider 后，分别用 Claude Code 或 Codex 发送一个最短的请求，再查询这个 Key 最近的调用，确认请求发到了 NexusVAI：</p>
-<pre data-lang="bash" data-title="确认请求已到达 NexusVAI">curl "https://cn.nexusvai.xyz/v1/balance?limit=5" \
+<p>在 Claude Code 或 Codex 的直连模式下，选择 NexusVAI 卡片上的<strong>切换</strong>。在 <a href="/api/docs/guides/opencode/">OpenCode</a> 或 <a href="/api/docs/guides/openclaw/">OpenClaw</a> 中，选择新供应商下的模型。</p>
+
+<h2 id="verify">验证连接</h2>
+<p>在供应商卡片上选择<strong>更多 → 检测连通</strong>，测试地址是否可达。要测试密钥和模型，请在每个工具中发送一条简短的提示词。然后用同一把密钥查询最近的请求：</p>
+<pre data-lang="bash" data-title="查询最近的请求">curl "https://cn.nexusvai.xyz/v1/balance?limit=5" \
   -H "Authorization: Bearer cancri_sk_..."</pre>
-<p>字段说明见<a href="/api/docs/guides/coding-tools/#verify">验证请求是否到达 NexusVAI</a>。</p>
+<p>按 <a href="/api/docs/guides/coding-tools/#verify"><code>recent_usage.data</code></a> 中的模型和时间戳核对每次请求。</p>
 
 <h2 id="troubleshooting">排查问题</h2>
-<table>
-<thead><tr><th>现象</th><th>可能的原因</th><th>解决方法</th></tr></thead>
-<tbody>
-<tr><td>Test Connection 成功，但 Claude Code 请求 404</td><td>给 Anthropic 协议工具填了带 <code>/v1</code> 的地址，请求变成 <code>/v1/v1/messages</code>。</td><td>改成 <code>https://cn.nexusvai.xyz</code>。</td></tr>
-<tr><td>Codex 请求返回 <code>421 relay_path_not_supported</code></td><td>给 OpenAI 兼容工具填的地址少了 <code>/v1</code>。</td><td>改成 <code>https://cn.nexusvai.xyz/v1</code>。</td></tr>
-<tr><td>切换后请求仍发往原来的服务</td><td>provider 没有启用，或工具没有重新启动。</td><td>启用 provider 后重启对应的工具。</td></tr>
-</tbody>
-</table>
+<ul>
+<li><strong>连接测试通过后，Claude Code 返回 <code>404</code>。</strong>如果路径是 <code>/v1/v1/messages</code>，请去掉 Base URL 末尾的 <code>/v1</code>。</li>
+<li><strong>Codex 返回 <code>421 relay_path_not_supported</code>。</strong>在 Base URL 末尾加上 <code>/v1</code>。</li>
+<li><strong>工具仍使用原来的供应商。</strong>确认 NexusVAI 已生效，然后重启工具。</li>
+</ul>
 
 <h2 id="next-steps">下一步</h2>
 <cards>
-<card href="/api/docs/guides/claude-code/" title="Claude Code">手动配置 Claude Code 的环境变量。</card>
-<card href="/api/docs/guides/codex-cli/" title="Codex CLI" icon="cube">手动配置 Codex CLI 的 provider。</card>
+<card href="/api/docs/guides/claude-code/" title="Claude Code">手动设置环境变量。</card>
+<card href="/api/docs/guides/codex-cli/" title="Codex CLI" icon="cube">直接在 config.toml 中添加供应商。</card>
 </cards>

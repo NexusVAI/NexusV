@@ -1,52 +1,53 @@
 ---
 title: Aider
-description: 通过 LiteLLM 的 OpenAI 兼容模式，在 Aider 中使用 NexusVAI 的模型。
+description: 用命令行参数或项目配置文件将 Aider 接入 NexusVAI。
 tab: coding
 ---
-<p><a href="https://aider.chat">Aider</a> 是一个终端里的结对编程工具，通过 LiteLLM 支持 OpenAI 兼容端点。接入 NexusVAI 时，模型名写成 <code>openai/&lt;模型 ID&gt;</code>：<code>openai/</code> 是 LiteLLM 的 provider 前缀，发送请求时会被去掉。</p>
+<p><a href="https://aider.chat">Aider</a> 通过 LiteLLM 选择服务商。<code>openai/</code> 前缀告诉 LiteLLM 使用兼容 OpenAI 的 API。LiteLLM 在发送请求前去掉这个前缀。</p>
 
-<h2 id="prerequisites">前提条件</h2>
+<h2 id="prerequisites">准备工作</h2>
 <ul>
 <li>已安装 Aider。</li>
-<li>一个 NexusVAI API 密钥，可以在<a href="/api/console/keys/">控制台</a>创建，并保存在环境变量 <code>CANCRI_API_KEY</code> 中。</li>
+<li>一把 <a href="/api/console/keys/">NexusVAI API 密钥</a>。要运行命令行和验证示例，请在终端中<a href="/api/docs/guides/coding-tools/#api-key">设置 <code>CANCRI_API_KEY</code></a>。</li>
 </ul>
 
-<h2 id="command-line">用命令行参数启动</h2>
+<h2 id="configure">配置 Aider</h2>
+<p>选择以下一种方式。</p>
+
+<h3 id="command-line">从命令行启动</h3>
+<p>在项目目录中运行以下命令：</p>
 <pre data-lang="bash" data-title="启动 Aider">aider \
-  --model openai/gpt-6-astra \
+  --model openai/gpt-6.3-astra \
   --openai-api-base https://cn.nexusvai.xyz/v1 \
   --openai-api-key "$CANCRI_API_KEY"</pre>
 
-<h2 id="config-file">用配置文件</h2>
-<p>不想每次都输入参数时，在项目根目录创建 <code>.aider.conf.yml</code>：</p>
-<pre data-lang="yaml" data-title=".aider.conf.yml">model: openai/gpt-6-astra
+<h3 id="config-file">为项目保存设置</h3>
+<p>在项目根目录创建 <code>.aider.conf.yml</code>。将 <code>cancri_sk_...</code> 替换为您的密钥，然后运行 <code>aider</code>。</p>
+<pre data-lang="yaml" data-title=".aider.conf.yml">model: openai/gpt-6.3-astra
 openai-api-base: https://cn.nexusvai.xyz/v1
 openai-api-key: cancri_sk_...</pre>
-<callout type="warning"><p><code>.aider.conf.yml</code> 写有 Key 时，不要把它提交到代码仓库。</p></callout>
+<callout type="warning"><p>如果 <code>.aider.conf.yml</code> 含有密钥，不要将它纳入版本控制。</p></callout>
 
-<h2 id="choose-model">选择模型</h2>
-<p>编码任务推荐 <code>openai/gpt-6-astra</code>；需要 Claude 时使用 <code>openai/claude-opus-5-5</code>。实际请求的模型 ID 分别是 <code>gpt-6-astra</code> 和 <code>claude-opus-5-5</code>，其他可用模型见 <code>GET /v1/models</code>。</p>
+<h3 id="choose-model">选择模型</h3>
+<p>将 <code>GET /v1/models</code> 返回的 ID 写成 <code>openai/&lt;模型 ID&gt;</code>。例如，要使用 <code>claude-opus-5-6</code>，请将 <code>model</code> 设为 <code>openai/claude-opus-5-6</code>。</p>
 
-<h2 id="verify">验证配置</h2>
-<p>在 Aider 中提一个简单的问题，然后查询这个 Key 最近的调用：</p>
-<pre data-lang="bash" data-title="确认请求已到达 NexusVAI">curl "https://cn.nexusvai.xyz/v1/balance?limit=5" \
+<h2 id="verify">验证连接</h2>
+<p>向 Aider 提一个简短的问题。收到回复后，用同一把密钥查询最近的请求：</p>
+<pre data-lang="bash" data-title="查询最近的请求">curl "https://cn.nexusvai.xyz/v1/balance?limit=5" \
   -H "Authorization: Bearer $CANCRI_API_KEY"</pre>
-<p><code>recent_usage.data</code> 里应该出现刚才的请求，<code>model</code> 为不带 <code>openai/</code> 前缀的模型 ID。字段说明见<a href="/api/docs/guides/coding-tools/#verify">验证请求是否到达 NexusVAI</a>。</p>
+<p>在 <a href="/api/docs/guides/coding-tools/#verify"><code>recent_usage.data</code></a> 中检查 <code>model</code> 字段。使用 <code>openai/gpt-6.3-astra</code> 时，该字段应为 <code>gpt-6.3-astra</code>。</p>
 
 <h2 id="troubleshooting">排查问题</h2>
-<table>
-<thead><tr><th>现象</th><th>可能的原因</th><th>解决方法</th></tr></thead>
-<tbody>
-<tr><td>请求没有出现在 <code>/v1/balance</code> 的记录里</td><td>模型名缺少 <code>openai/</code> 前缀，请求没有按 OpenAI 兼容方式发往 <code>openai-api-base</code>。</td><td>写成 <code>openai/gpt-6-astra</code> 这样的形式。</td></tr>
-<tr><td><code>404 model_not_found</code></td><td>前缀后面的模型 ID 不在 <code>GET /v1/models</code> 的列表中。</td><td>改成列表中的 id。</td></tr>
-<tr><td><code>421 relay_path_not_supported</code></td><td><code>openai-api-base</code> 少了末尾的 <code>/v1</code>。</td><td>填 <code>https://cn.nexusvai.xyz/v1</code>。</td></tr>
-<tr><td><code>401 invalid_api_key</code></td><td>Key 填错或已撤销。</td><td>在控制台确认 Key 状态。</td></tr>
-</tbody>
-</table>
+<ul>
+<li><strong><code>/v1/balance</code> 中没有记录。</strong>检查模型名是否以 <code>openai/</code> 开头，以便 LiteLLM 使用 <code>openai-api-base</code>。</li>
+<li><code>404 model_not_found</code>：将 <code>openai/</code> 后面的 ID 与 <code>GET /v1/models</code> 的返回值核对。</li>
+<li><code>421 relay_path_not_supported</code>：将 <code>openai-api-base</code> 设为 <code>https://cn.nexusvai.xyz/v1</code>。</li>
+<li><code>401 invalid_api_key</code>：在控制台确认传给 Aider 的密钥已启用。</li>
+</ul>
 
 <h2 id="next-steps">下一步</h2>
 <cards>
-<card href="/api/docs/guides/chat-completions/" title="Chat Completions 协议">了解 OpenAI 兼容端点支持的参数。</card>
-<card href="/api/docs/models/" title="浏览模型" icon="cube">比较各模型的能力与价格。</card>
-<card href="/api/docs/guides/client-faq/" title="客户端常见问题">Base URL、模型 ID 与缓存相关的排查。</card>
+<card href="/api/docs/guides/chat-completions/" title="Chat Completions">查看对话请求的参数。</card>
+<card href="/api/docs/models/" title="模型目录" icon="cube">比较模型的能力与价格。</card>
+<card href="/api/docs/guides/client-faq/" title="客户端常见问题">查找客户端错误。</card>
 </cards>

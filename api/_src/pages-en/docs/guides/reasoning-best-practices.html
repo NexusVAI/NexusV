@@ -1,0 +1,56 @@
+---
+title: Reasoning best practices
+description: Compare models on your own tasks and write prompts that produce verifiable answers.
+tab: models
+lead: false
+---
+<p>Start with examples from your application. Include a routine request, an ambiguous one, and a case where a wrong answer would be costly.</p>
+
+<h2 id="reasoning-models-vs-gpt-models">Compare speed and accuracy</h2>
+<p>Try a low-latency model for routine classification or extraction. Test a <a href="/api/docs/guides/reasoning/">reasoning model</a> when the answer depends on resolving conflicting evidence or planning a sequence of actions.</p>
+
+<h3 id="how-to-choose">Run a fair comparison</h3>
+<p>Use the same inputs, tools, output format, and scoring rules. Record the success rate, time to the first useful result, total token usage, and how each model handles missing information.</p>
+
+<h2 id="when-to-use-our-reasoning-models">Tasks to try</h2>
+<p>Use these prompts to test a support assistant that investigates delivery problems.</p>
+
+<h3 id="1-navigating-ambiguous-tasks">Clarify a request</h3>
+<p>“The customer says ‘It never arrived’ and has two open orders. Ask one question to identify the missing order.”</p>
+
+<h3 id="2-finding-a-needle-in-a-haystack">Find a detail in a long record</h3>
+<p>“Find the last change to the shipping address. Quote the line and include the timestamp.” Check both against the original record.</p>
+
+<h3 id="3-finding-relationships-and-nuance-across-a-large-dataset">Reconcile conflicting records</h3>
+<p>“Compare the carrier’s scan with the delivery receipt. List the facts they agree on, the conflicts, and what remains unknown.”</p>
+
+<h3 id="4-multistep-agentic-planning">Plan a sequence of actions</h3>
+<p>“Plan a replacement shipment. List the checks to run before creating a second order and when to stop for approval.”</p>
+
+<h3 id="5-visual-reasoning">Interpret an image</h3>
+<p>Choose a model with <a href="/api/docs/guides/images-vision/">image input</a>. Ask it to compare the label with the order and flag any unreadable digits. Check the tracking number yourself.</p>
+
+<h3 id="6-reviewing-debugging-and-improving-code-quality">Debug a failure</h3>
+<p>“The handler sends two emails when a delivery event repeats. Reproduce the failure, change only the handler, and add a regression test.”</p>
+
+<h3 id="7-evaluation-and-benchmarking-for-other-model-responses">Evaluate another model’s answer</h3>
+<p>“Mark each claim in the draft reply as supported, contradicted, or missing from the order history. Cite the relevant entry.” Compare the scores with human reviews, including known mistakes.</p>
+
+<h2 id="how-to-prompt-reasoning-models-effectively">Write a testable prompt</h2>
+<p>Separate rules from the customer’s message and the records. Give an example if the output format is hard to describe.</p>
+<pre data-lang="text" data-title="Check a delivery claim">Task: Decide whether the order was delivered. Cite the event that supports your answer.
+Rule: A shipping label alone is insufficient. If evidence is missing, say what to check next.
+Customer: My order never arrived.
+Events: Label created. Carrier picked up the parcel.</pre>
+<p>A useful answer says delivery is unconfirmed and asks for the delivery scan. It should identify the pickup as the last recorded event.</p>
+
+<h2 id="how-to-keep-costs-low-and-accuracy-high">Control costs</h2>
+<p>Send only the records needed for the decision. Use a faster model for routine steps and raise effort for cases that fail your checks. Limit retries when the missing information requires a customer reply.</p>
+<p>For <a href="/api/docs/guides/responses/#multi-turn">multi-turn Responses requests</a>, keep the relevant history in your application. This works across models regardless of support for <code>store</code> and <code>previous_response_id</code>.</p>
+
+<h2 id="other-resources">Related guides</h2>
+<cards>
+<card href="/api/docs/guides/model-selection/" title="Model selection">Compare model capabilities and costs.</card>
+<card href="/api/docs/guides/responses/#reasoning" title="Reasoning effort" icon="cube">Set the effort for a Responses request.</card>
+<card href="/api/docs/guides/prompt-engineering/" title="Prompt engineering">Write instructions and examples.</card>
+</cards>

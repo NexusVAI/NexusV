@@ -1,0 +1,41 @@
+---
+title: Holiday gift terms
+description: Check the holiday credit calculation, expiration date, and plan discount.
+tab: production
+nav: /api/docs/guides/billing/
+---
+<p>The holiday offer includes a one-time usage credit and a 12% discount on plans. All times are Beijing time (UTC+8).</p>
+
+<h2 id="claim">Offer deadlines</h2>
+<table>
+<thead><tr><th>Offer</th><th>Deadline</th></tr></thead>
+<tbody>
+<tr><td>Claim usage credit</td><td>End of December 25, 2026</td></tr>
+<tr><td>Spend usage credit</td><td>Before 00:00 on January 1, 2027</td></tr>
+<tr><td>Buy a plan at 12% off</td><td>End of January 3, 2027</td></tr>
+</tbody>
+</table>
+<p>Claims closed on December 25. You could claim once per account in <a href="/api/console/billing/">Billing</a> or through the gift card in <a href="/chat/">chat</a>, the <a href="/api/console/">console</a>, or <a href="/api/docs/models/?gift=open">Models</a>. Credits posted immediately while supplies lasted. Later spending earned no additional credit.</p>
+
+<h2 id="credit">Credit calculation</h2>
+<p>The credit was 30% of eligible spending in the 72 hours before you claimed it, rounded down to ¥0.01 and capped at ¥50 per account. Accounts created before the offer started received at least ¥1 if they had eligible spending. Later accounts had no minimum.</p>
+<table>
+<thead><tr><th>Source</th><th>Eligible spending</th></tr></thead>
+<tbody>
+<tr><td>Personal balance</td><td>Settled charges minus outstanding debt. Failed, refunded, and pending requests were excluded.</td></tr>
+<tr><td>Plan credit</td><td>Model list price before the plan multiplier. On Pro, ¥32 of credit at 3.2× counted as ¥10.</td></tr>
+<tr><td>Free models and team keys</td><td>No personal credit</td></tr>
+</tbody>
+</table>
+<p>The amount posted at claim time was final.</p>
+
+<h2 id="use">Use and expiration</h2>
+<p>Spending draws from gift credit first. At 00:00 on January 1, 2027, unused credit expires automatically. Your paid balance stays intact.</p>
+<p>You can’t withdraw gift credit or transfer it to a team. It doesn’t raise your <a href="/api/docs/guides/rate-limits/#tiers">rate limit tier</a>.</p>
+
+<h2 id="discount">Plan discount</h2>
+<p>Checkout shows the discounted price. The 12% discount leaves the plan’s credit and term unchanged.</p>
+
+<h2 id="abuse">Eligibility and abuse</h2>
+<p>Suspended accounts are ineligible. NexusVAI disqualifies accounts and reclaims credits obtained through bulk registration or other abuse.</p>
+<p><a href="/api/docs/guides/billing/">Billing</a> · <a href="/api/docs/guides/usage/">Balance and usage</a></p>

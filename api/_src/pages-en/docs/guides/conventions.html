@@ -1,0 +1,82 @@
+---
+title: API conventions
+description: Check model IDs, Base URLs, supported features, and request limits across the three text APIs.
+---
+<p>Chat Completions, Responses, and Messages share a model catalog and account limits. Choose the API that matches your client, then check which features your model supports.</p>
+
+<h2 id="account-level-limits">Account limits</h2>
+<p>NexusV Chat, Cancri Code, bots, and personal API keys share limits on requests per minute (RPM) and tokens per minute (TPM). Team keys use the <a href="/api/docs/guides/rate-limits/">team's limits</a>.</p>
+
+<h2 id="model-ids">Model IDs</h2>
+<p>Set <code>model</code> to an ID from the <a href="/api/docs/models/">model catalog</a> or <code>GET /v1/models</code>. Preserve the capitalization, periods, and hyphens, as in <code>deepseek-v4.1-flash</code>.</p>
+<p>Unknown IDs and models past their access period return <code>404 model_not_found</code> in Chat Completions and Responses. Messages returns HTTP <code>404</code> with <code>error.type</code> set to <code>not_found_error</code>.</p>
+
+<h2 id="base-url">Base URL</h2>
+<table>
+<thead><tr><th>Client</th><th>Base URL</th><th>Paths the client adds</th></tr></thead>
+<tbody>
+<tr><td>OpenAI SDK</td><td><code>https://cn.nexusvai.xyz/v1</code></td><td><code>/chat/completions</code> or <code>/responses</code></td></tr>
+<tr><td>Anthropic SDK, Claude Code</td><td><code>https://cn.nexusvai.xyz</code></td><td><code>/v1/messages</code> or <code>/v1/messages/count_tokens</code></td></tr>
+</tbody>
+</table>
+
+<h2 id="models-endpoint">List models and verify access</h2>
+<table>
+<thead><tr><th>Task</th><th>Where to look</th></tr></thead>
+<tbody>
+<tr><td>List IDs and basic model details</td><td><a href="/api/reference/models/"><code>GET /v1/models</code></a> is free and public. It stays available during an API pause.</td></tr>
+<tr><td>Check prices and free models</td><td>See <a href="/api/docs/pricing/">Pricing</a> and the <a href="/api/docs/models/">model catalog</a>.</td></tr>
+<tr><td>Verify a key</td><td><a href="/api/docs/guides/usage/"><code>GET /v1/balance</code></a> checks your key for free.</td></tr>
+<tr><td>Test a model</td><td>Send a short prompt. During a pause, all three text APIs return <code>503 api_paused</code>.</td></tr>
+</tbody>
+</table>
+
+<h2 id="supported-features">Supported features</h2>
+<table>
+<thead><tr><th>Feature</th><th>Support</th></tr></thead>
+<tbody>
+<tr><td>Text generation, streaming, <code>usage</code></td><td>All three APIs</td></tr>
+<tr><td>Function calling and reasoning effort</td><td>Varies by model. Your app runs custom functions and sends the results back.</td></tr>
+<tr><td>Image input</td><td>Use a vision model. Text-only models can return <code>400 image_input_unsupported</code>.</td></tr>
+<tr><td>Inline audio</td><td><a href="/api/docs/guides/responses/#audio-input">Responses</a> with <code>gpt-6.3-astra</code> or <code>gpt-6.3-astra-team</code></td></tr>
+<tr><td>Inline video</td><td><a href="/api/docs/guides/responses/#video-input">Responses</a> with <code>gpt-6.3-astra-team</code></td></tr>
+<tr><td>Realtime voice</td><td>Connect to the <a href="/api/docs/guides/realtime/">realtime WebSocket</a>.</td></tr>
+<tr><td>Image and video generation</td><td>Use NexusV Chat. The generation endpoints return <code>403 endpoint_disabled</code>.</td></tr>
+<tr><td>Embeddings, transcription, files, and vector stores</td><td>These endpoints return <code>404</code>.</td></tr>
+<tr><td>Hosted tools</td><td>Some Responses models, including <code>gpt-6.3-astra</code>, support <code>web_search</code>. Check <a href="/api/docs/guides/responses/#tools">tool support</a> before using file search, code execution, or computer use.</td></tr>
+<tr><td>Responses history</td><td>Send the full history in <code>input</code> for HTTP requests. Support for <a href="/api/docs/guides/responses/#multi-turn"><code>store</code> and <code>previous_response_id</code></a> varies by model.</td></tr>
+</tbody>
+</table>
+
+<h2 id="request-validation">Request validation</h2>
+<table>
+<thead><tr><th>Parameter</th><th>Accepted values</th></tr></thead>
+<tbody>
+<tr><td><code>service_tier</code></td><td>Omit it or send <code>null</code>, <code>"auto"</code>, or <code>"default"</code>. The API ignores these values.</td></tr>
+<tr><td><code>reasoning_effort</code> on GPT models</td><td><code>none</code>, <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>, <code>max</code></td></tr>
+<tr><td><code>reasoning.effort</code> on GPT models in Responses</td><td>The same values plus <code>minimal</code></td></tr>
+<tr><td><code>max_tokens</code>, <code>max_output_tokens</code>, <code>temperature</code>, <code>top_p</code></td><td>Finite, nonnegative numbers</td></tr>
+</tbody>
+</table>
+<p>Invalid values return <code>400 invalid_request_parameter</code>. Check <code>error.param</code> for tier and reasoning errors or <code>error.message</code> for numeric errors.</p>
+<p>Limit the UTF-8 JSON body to 64 MiB (67,108,864 bytes), including history, tool results, and inline media. Larger requests return <code>413 payload_too_large</code>. Token counting has the same size limit and returns HTTP <code>413</code>.</p>
+<p>The model's context window limits tokens separately.</p>
+
+<h2 id="response-fields">Response fields</h2>
+<table>
+<thead><tr><th>Field</th><th>Contents</th></tr></thead>
+<tbody>
+<tr><td><code>id</code> and <code>model</code></td><td>The response ID and the public model ID</td></tr>
+<tr><td><code>usage</code></td><td>Input and output token counts, including <a href="/api/docs/guides/usage/#response-usage">cache details</a> when available. Chat Completions and Responses also return <code>total_tokens</code>.</td></tr>
+<tr><td><code>usage.completion_tokens_details.reasoning_tokens</code></td><td>Reasoning token count in Chat Completions when available</td></tr>
+<tr><td><code>message.reasoning_content</code> or <code>message.reasoning</code></td><td>Reasoning text the model shares in Chat Completions</td></tr>
+</tbody>
+</table>
+<p>For the charge in CNY, read <code>recent_usage.data[].cost</code> in <code>GET /v1/balance</code>.</p>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/free-tier/" title="Free models" icon="bolt">Check your free quota and reset time.</card>
+<card href="/api/docs/guides/error-codes/" title="Errors" icon="cube">Find the cause of a failed request.</card>
+<card href="/api/docs/guides/rate-limits/" title="Rate limits" icon="bolt">Look up your tier and the headers to track.</card>
+</cards>

@@ -1,57 +1,66 @@
 ---
 title: 图像提示词
-description: 为网页中的图像生成和编辑任务编写提示词，控制构图、细节和局部修改。
+description: 用提示词描述构图、光线、文字和图像局部修改。
 tab: models
 lead: false
 ---
-<p>用图像提示词描述期望的画面和约束。你可以在 <a href="/chat/">NexusV 对话</a>中使用可用的图像功能；NexusVAI 公共 API 未开放图像生成与编辑。通过 API 理解已有图片，请阅读<a href="/api/docs/guides/images-vision/">图像与视觉</a>。</p>
+<p>请在 <a href="/chat/">NexusV Chat</a> 中使用这些提示词；公共 API 不提供图像生成和编辑功能。</p>
 
-<h2 id="overview">概览</h2>
-<p>先描述主体、场景、构图、风格和用途，再列出必须保留的内容。编辑时说明哪一处要改、其余哪里不能变；每次只调整一个因素，方便判断改动原因。</p>
+<h2 id="overview">先说明用途</h2>
+<p>杂志封面需要给标题留白。商品照片需要清晰展示商品。描述场景前，先说明用途。</p>
 
 <h2 id="choose-a-model">选择模型</h2>
-<p>以网页当时可选择的模型为准。需要高保真编辑时，用相同参考图和提示词对照细节保留情况；对延迟敏感时，同时记录生成时间与可接受结果的比例。</p>
+<p>用同一条提示词和同一张参考图试用图像工具中的模型。编辑图像时，比较每个结果保留了多少原图细节。</p>
 
-<h2 id="model-parameters">模型参数</h2>
-<p>把硬性需求（例如版式和文字）写清楚。分辨率、质量和透明背景等选项以你选择的工具和模型为准，不要把模型在其他平台的参数照搬到 NexusVAI API。</p>
+<h2 id="model-parameters">设置输出选项</h2>
+<p>用模型提供的控件设置分辨率、质量或透明度。在提示词中描述版式和必须出现的文字。</p>
 
-<h2 id="migrate-an-existing-workflow">迁移现有工作流</h2>
-<p>用同一组提示词、参考图和预算对照候选流程。分别检查文字拼写、产品比例、局部改动和人物特征；不要只看一张图就推断模型更新后的整体效果。</p>
+<h2 id="migrate-an-existing-workflow">与现有流程比较</h2>
+<p>沿用您的提示词、参考图和预算。记录生成时间，以及结果符合拼写、比例和一致性要求的频率。</p>
 
-<h2 id="prompting-fundamentals">提示词基础</h2>
+<h2 id="prompting-fundamentals">描述画面内容</h2>
 <ul>
-<li><strong>明确画面用途：</strong>海报、商品图和界面预览需要不同的构图与留白。</li>
-<li><strong>指定可见细节：</strong>描述材质、光线、色调、景别和主体位置，而不只写「好看」。</li>
-<li><strong>精确文字用引号：</strong>指定拼写、位置和字号；交付前检查清晰度与错字。</li>
-<li><strong>为参考图分工：</strong>按编号写清主体、构图、风格或背景，避免模型混淆。</li>
+<li>说明主体在画面中的位置和需要留白的区域。</li>
+<li>写明材质、颜色和光源。</li>
+<li>给需要准确呈现的文字加引号，指定字号和位置。</li>
+<li>使用多张参考图时，为每张图编号并说明用途。</li>
 </ul>
 
-<h2 id="generate-images">生成图片</h2>
-<h3 id="control-style-and-lighting">控制风格与光线</h3>
-<pre data-lang="text" data-title="示例提示词">一张室内建筑摄影：暖米色墙面和藤椅围绕浅水泳池，自然光透过高窗。广角构图，保留留白与墙面材质。不要出现人物、标志或文字。</pre>
-<h3 id="render-exact-text">渲染精确文字</h3>
-<p>用「标题仅为『周末工作坊』，横排居中，下方留白」明确位置和完整文本，并在生成后核对。</p>
-<h3 id="create-an-interface-preview">生成界面预览</h3>
-<p>列出屏幕尺寸、层级、主要状态和可读性要求。图像是设计参考，不是可交互的前端实现。</p>
+<h2 id="generate-images">生成图像</h2>
+<h3 id="control-style-and-lighting">控制风格和光线</h3>
+<pre data-lang="text" data-title="建筑照片">室内浅水泳池的广角照片，池边摆着藤椅。
+阳光从高窗照进来，在米色灰泥墙上投下长影。
+保留灰泥纹理。不要出现人物、标牌或文字。</pre>
+<h3 id="render-exact-text">指定准确文字</h3>
+<p>「在顶部居中放置标题『周末工作坊』。下方留白。」核对结果中的文字拼写。</p>
+<h3 id="create-an-interface-preview">预览界面</h3>
+<p>描述屏幕尺寸、视觉层级和状态。例如：「展示手机预约界面，把已选日期放在可预约时段上方。」</p>
 
 <h2 id="edit-images">编辑图像</h2>
-<p>以「只改变……，保留……」为句式。先说明要修改的区域，再列出需要保护的构图、光线、文字、背景、主体比例或其他细节。</p>
-<h3 id="transfer-a-visual-style">迁移视觉风格</h3>
-<p>用编号标明原图与风格参考，要求保留原图主体和视角，只采用参考图的材质、色彩或光线。</p>
-<h3 id="create-a-transparent-product-cutout">做透明背景产品图</h3>
-<p>如果网页工具支持透明背景，明确写出要保留的边缘和半透明材质，并在导出后检查透明通道。</p>
+<p>先指出要修改的区域，再列出要保留的细节。</p>
+<h3 id="transfer-a-visual-style">迁移风格</h3>
+<p>「保留图 1 的泳池和拍摄角度。只采用图 2 的配色和柔和光线。」</p>
+<h3 id="create-a-transparent-product-cutout">抠出商品</h3>
+<p>如果工具支持透明背景，可以试试「移除背景，保留藤椅边缘的细藤条」。分别在浅色和深色背景上检查边缘。</p>
 
-<h2 id="refine-an-image-across-turns">跨多轮精修图像</h2>
-<p>把上一版作为参照，每轮修改一处并复述不能改变的内容。需要像素级保持一致时，用专门的编辑工具合成已验证的区域。</p>
+<h2 id="refine-an-image-across-turns">多轮调整图像</h2>
+<p>以上一版为参考。每次修改一个元素。某个区域需要逐像素保持一致时，用图像编辑器将原图中的对应区域合成到新图中。</p>
 
-<h2 id="more-workflows">更多工作流</h2>
-<p>给信息图写清阅读顺序、标题、数据与图例；给产品合成图写清尺寸关系、朝向、阴影和需要保留的铭牌。用同一组判断标准比较输出。</p>
+<h2 id="more-workflows">按用途调整提示词</h2>
+<p>制作信息图时，写明阅读顺序、标题、数据和图例。制作商品合成图时，指定相对大小、角度、阴影和要保留的标签。</p>
 
-<h2 id="run-a-complete-example">试一个完整示例</h2>
-<p>在支持图像功能的网页中，用一条提示描述场景，再要求只改变一个元素。可从<a href="/api/docs/guides/image-generation/#generate-images">图像生成示例</a>开始。</p>
+<h2 id="run-a-complete-example">试试两轮编辑</h2>
+<pre data-lang="text" data-title="第一条提示词">制作一张室内泳池的竖版旅行海报。
+在右侧摆两把藤椅。顶部三分之一留白。</pre>
+<pre data-lang="text" data-title="后续提示词">在离泳池最近的椅子上放一条叠好的蓝色毛巾。
+保留两把椅子、光线和顶部留白。</pre>
 
 <h2 id="check-the-result">检查结果</h2>
-<p>对照原始要求逐项检查：构图、文字、可识别元素、没有要求改动的区域。若结果偏离，先缩小修改范围，不要一口气叠加更多指令。</p>
+<p>并排比较两张图。毛巾放在指定的椅子上了吗？另一把椅子移动了吗？还有放标题的空间吗？</p>
+<cards>
+<card href="/api/docs/guides/image-generation/#generate-images" title="图像生成">试用杂志照片提示词。</card>
+<card href="/api/docs/guides/images-vision/" title="图像与视觉" icon="cube">就现有图像向模型提问。</card>
+</cards>
 
 <!-- local-reference -->
 <!-- 原中文参考稿保留供编辑核对，不参与构建。 -->

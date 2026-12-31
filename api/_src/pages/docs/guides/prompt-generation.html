@@ -1,38 +1,56 @@
 ---
 title: 提示词生成
-description: 用 NexusVAI API 起草提示词、函数参数或 JSON Schema，再通过应用侧测试和评审验证。
+description: 根据任务说明起草提示词或 JSON Schema，并用示例输入测试。
 tab: models
 lead: false
 js: /api/assets/model-guide.js
 ---
-<p>可以让 <strong>NexusVAI API</strong> 根据任务说明起草提示词和 JSON Schema，再由你审核、运行样例并修订。下方使用普通文本生成与<a href="/api/docs/guides/structured-outputs/">结构化输出</a>，不需要专门的提示词编辑器。</p>
+<p>用一次<a href="/api/docs/guides/text/">文本生成</a>请求为另一次请求编写指令。附上示例输入和您期望的结果。</p>
 
-<h2 id="overview">概览</h2>
-<p>将需求、输入和评价标准写成给模型的元提示词。它生成的是草稿，而非已经通过测试的配置。保留原始需求和典型输入，便于比较不同版本。</p>
+<h2 id="overview">描述任务</h2>
+<p>假设您想把会议记录整理成任务清单。给模型一段简短的说明：</p>
+<pre data-lang="text" data-title="任务说明">从会议记录中提取每项任务、负责人和截止日期。
+输入：小林会发送提案。我们周五再开会。
+预期结果：发送提案 | 小林 | 未说明
+会议日期不是截止日期。</pre>
 
-<h2 id="prompts">提示词</h2>
-<h3 id="meta-prompts">元提示词</h3>
-<p>说明新提示词的使用对象、输入格式、边界和期望结果。可将下方模板作为 <code>instructions</code>，将实际任务描述放进 <code>input</code>；调用方式见<a href="/api/docs/guides/text/">文本生成</a>。</p>
+<h2 id="prompts">起草提示词</h2>
+<h3 id="meta-prompts">使用元提示词</h3>
+<p>元提示词告诉模型如何编写提示词。在 Responses 请求中，把以下模板放在 <code>instructions</code>，把任务说明放在 <code>input</code>。</p>
 <div id="content-switcher-meta-prompt" data-content-switcher-root>
-<label>选择输出类型 <select aria-label="选择输出类型" data-guide-switch><option value="text-out">文本输出</option><option value="audio-out">语音场景</option></select></label>
+<label>场景 <select aria-label="场景" data-guide-switch><option value="text-out">文本</option><option value="audio-out">语音</option></select></label>
 <div data-content-switcher-pane data-value="text-out">
-<pre data-lang="text" data-title="文本元提示词">根据用户提供的任务草拟一条系统指令。写明目标、输入约束、输出格式和信息不足时的处理方式。把需要业务方确认的条件列在单独一段，不要补造事实。</pre>
+<pre data-lang="text" data-title="文本元提示词">为以下任务编写一条系统指令。
+说明输入、输出格式和缺少信息时的处理方式。
+在指令之外单独列出待确认的问题。</pre>
 </div>
 <div data-content-switcher-pane data-value="audio-out" hidden>
-<pre data-lang="text" data-title="音频元提示词">根据给定语音场景，起草简短的对话指令。写明语气、确认关键信息的方式、被打断后的恢复和转交后端的条件。不要假定工具已执行或用户听清了回复。</pre>
+<pre data-lang="text" data-title="语音元提示词">为这个场景中的语音助手编写简短指令。
+说明语气、需要口头确认的内容，以及被打断后如何继续。
+说明何时转交处理，以及如何报告尚未确认的操作。</pre>
 </div>
 </div>
-<h3 id="prompt-edits">编辑提示词</h3>
-<p>提供旧提示词、已观察到的失败样例以及必须保留的规则。让模型标记改动之处，再在同一组样例上比较新旧版本。</p>
+<h3 id="prompt-edits">修改初稿</h3>
+<p>用上面的示例和新的会议记录测试初稿。如果模型把周五当成截止日期，向它指出错误。只要求改一处：「仅在日期明确对应某项任务时才填写。」在同一组用例上运行两个版本。</p>
 
-<h2 id="schemas">生成 Schema</h2>
-<p>先列出字段的含义、类型和必须出现的条件，让模型起草 Schema。接口中的字段放置位置见<a href="/api/docs/guides/responses/#structured-output">结构化输出示例</a>及<a href="/api/docs/guides/responses/#tools">函数工具示例</a>。</p>
-<h3 id="defining-a-constrained-meta-schema">定义受约束的元 Schema</h3>
-<p>让模型先返回易于检查的字段清单：名称、类型、说明、是否必填。应用再将清单转为它支持的 Schema 表达，避免把生成结果直接投入生产。</p>
-<h3 id="output-cleaning">清理输出</h3>
-<p>检查是否遗漏必填字段、是否允许意外属性，以及枚举和值域是否符合预期。用合法样例和应拒绝的反例分别测试。</p>
-<h3 id="meta-schemas">元 Schema</h3>
-<p>元 Schema 描述 Schema 本身的结构。它能帮助程序先拒绝不合规的初稿，但不能验证字段含义或业务逻辑；这些仍需人工评审和测试。</p>
+<h2 id="schemas">生成 JSON Schema</h2>
+<p>列出应用需要的字段、类型，以及每个字段在什么情况下必填。让模型为<a href="/api/docs/guides/responses/#structured-output">结构化输出</a>或<a href="/api/docs/guides/responses/#tools">函数参数</a>起草 Schema。</p>
+<h3 id="defining-a-constrained-meta-schema">限制字段类型</h3>
+<p>指定如何表示缺失值。例如，要求生成的 Schema 必须包含 <code>due_date</code> 字段，日期未知时接受 <code>null</code>。</p>
+<pre data-lang="json" data-title="示例 Schema">{
+  "type": "object",
+  "properties": {"due_date": {"type": ["string", "null"]}},
+  "required": ["due_date"],
+  "additionalProperties": false
+}</pre>
+<h3 id="output-cleaning">校验初稿</h3>
+<p>检查必填字段、额外属性和允许的值。在这个示例中，接受 <code>"due_date": null</code>，拒绝缺少 <code>due_date</code> 的记录。</p>
+<h3 id="meta-schemas">检查 Schema 本身</h3>
+<p>元 Schema 定义 Schema 的结构。用它校验生成的 Schema。用示例记录单独测试每个字段的含义。</p>
+<cards>
+<card href="/api/docs/guides/prompt-engineering/" title="提示词工程">比较提示词版本。</card>
+<card href="/api/docs/guides/structured-outputs/" title="结构化输出" icon="cube">在请求中使用 Schema。</card>
+</cards>
 
 <!-- local-reference -->
 <!-- 原中文参考稿保留供编辑核对，不参与构建。 -->

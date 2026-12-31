@@ -14,6 +14,11 @@
   var GW = (root.__SUPABASE_URL__ || "https://chat.nexusvai.xyz") + "/functions/v1/chat-gateway";
   var PAGE_GAP_MS = 1100; // 网关 preflight 每用户 60 次/分钟，分页别贴着上限打
   var MAX_PAGES = 200;
+  var locale = root.NexusLang ? root.NexusLang.locale() : "zh-CN";
+  var timestamp = new Intl.DateTimeFormat(locale, {
+    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+  });
+  function tr(text) { return root.NexusLang && text ? root.NexusLang.t(text) : text; }
 
   // ── 网络 ──────────────────────────────────────────────────────────
   async function currentSession() {
@@ -23,7 +28,7 @@
   }
 
   function codeError(code, msg) {
-    var e = new Error(msg);
+    var e = new Error(tr(msg));
     e.code = code;
     return e;
   }
@@ -114,8 +119,7 @@
     if (!iso) return null;
     var d = new Date(iso);
     if (!isFinite(d.getTime())) return null;
-    function p(x) { return String(x).padStart(2, "0"); }
-    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+    return timestamp.format(d);
   }
 
   // ── 工作表数据 ────────────────────────────────────────────────────
@@ -151,6 +155,8 @@
       ["平均每次请求扣费（元）", s.calls - s.unknown > 0 ? Math.round(s.cost / (s.calls - s.unknown)) / 1e6 : null],
     ];
     if (s.unknown) overview.push(["扣费未记录的请求", s.unknown]);
+    // Only translate known labels, never the email, model IDs or user-supplied key names.
+    overview.forEach(function (row) { row[0] = tr(row[0]); });
 
     var byModel = {};
     usage.forEach(function (r) { (byModel[r[1] || "—"] = byModel[r[1] || "—"] || []).push(r); });
@@ -166,8 +172,8 @@
       "缓存命中率（%）", "首字（秒）", "耗时（秒）", "速度（token/s）", "扣费（元）", "密钥昵称", "请求 IP"]];
     usage.forEach(function (r) {
       var m = usageMetrics(r);
-      requests.push([fmtTime(r[0]), r[1], r[2], r[2] == null ? null : r[2] >= 200 && r[2] < 400 ? "成功" : "失败",
-        r[3] === true ? "流式" : r[3] === false ? "非流" : null, r[4], m.input, m.cached, m.write, m.output,
+      requests.push([fmtTime(r[0]), r[1], r[2], r[2] == null ? null : tr(r[2] >= 200 && r[2] < 400 ? "成功" : "失败"),
+        r[3] === true ? tr("流式") : r[3] === false ? tr("非流") : null, r[4], m.input, m.cached, m.write, m.output,
         m.input == null && m.output == null ? null : (m.input || 0) + (m.output || 0),
         m.hit == null ? null : Math.round(m.hit * 100) / 100,
         m.ttft == null ? null : Math.round(m.ttft) / 1000, m.latency == null ? null : Math.round(m.latency) / 1000,
@@ -175,13 +181,14 @@
     });
 
     var flows = [["时间", "类型", "变动（元）", "变动后余额（元）", "模型"]];
-    ledger.forEach(function (r) { flows.push([fmtTime(r[0]), r[1], cny(r[2]), cny(r[3]), r[4]]); });
+    ledger.forEach(function (r) { flows.push([fmtTime(r[0]), tr(r[1]), cny(r[2]), cny(r[3]), r[4]]); });
+    [models, requests, flows].forEach(function (rows) { rows[0] = rows[0].map(tr); });
 
     return [
-      { name: "账户概览", rows: overview, widths: [24, 44] },
-      { name: "按模型", rows: models, widths: [30, 10, 10, 14, 14, 12, 14, 14, 14, 12, 14, 16] },
-      { name: "请求明细", rows: requests, widths: [20, 28, 8, 6, 6, 9, 11, 13, 13, 11, 11, 13, 10, 10, 13, 11, 14, 18] },
-      { name: "钱包流水", rows: flows, widths: [20, 14, 14, 16, 28] },
+      { name: tr("账户概览"), overview: true, rows: overview, widths: [33, 44] },
+      { name: tr("按模型"), rows: models, widths: [30, 12, 12, 14, 14, 15, 19, 19, 19, 12, 18, 20] },
+      { name: tr("请求明细"), rows: requests, widths: [24, 28, 12, 10, 14, 19, 14, 19, 19, 15, 13, 19, 10, 14, 18, 12, 14, 18] },
+      { name: tr("钱包流水"), rows: flows, widths: [24, 25, 14, 20, 28] },
     ];
   }
 
@@ -206,7 +213,7 @@
       row.forEach(function (v, ci) {
         if (v === null || v === undefined || v === "") return;
         var ref = colName(ci) + (ri + 1);
-        var bold = ri === 0 || (sheet.name === "账户概览" && row[1] == null) ? ' s="1"' : "";
+        var bold = ri === 0 || (sheet.overview && row[1] == null) ? ' s="1"' : "";
         if (typeof v === "number" && isFinite(v)) cells.push('<c r="' + ref + '"' + bold + "><v>" + v + "</v></c>");
         else cells.push('<c r="' + ref + '" t="inlineStr"' + bold + '><is><t xml:space="preserve">' + xml(safeText(v)) + "</t></is></c>");
       });
@@ -278,19 +285,19 @@
       var progress = typeof onProgress === "function" ? onProgress : function () {};
       var start = await currentSession();
       var uid = start.user.id;
-      progress("正在读取账户…");
+      progress(tr("正在读取账户…"));
       var acct = await call({ part: "account" }, uid);
-      var usage = await pages("usage", uid, function (k) { progress("请求明细 " + k + " / " + acct.usage_rows); });
+      var usage = await pages("usage", uid, function (k) { progress(tr("请求明细") + " " + k.toLocaleString(locale) + " / " + Number(acct.usage_rows).toLocaleString(locale)); });
       await sleep(PAGE_GAP_MS);
-      var ledger = await pages("ledger", uid, function (k) { progress("钱包流水 " + k + " / " + acct.ledger_rows); });
+      var ledger = await pages("ledger", uid, function (k) { progress(tr("钱包流水") + " " + k.toLocaleString(locale) + " / " + Number(acct.ledger_rows).toLocaleString(locale)); });
       var end = await currentSession();
       if (end.user.id !== uid) throw codeError("account_changed", "导出过程中登录账号已变化，已中止。");
-      progress("正在生成文件…");
+      progress(tr("正在生成文件…"));
       var blob = zip(workbookFiles(buildSheets(acct, usage, ledger)));
       var local = (acct.email || "").split("@")[0].replace(/[^\w.-]/g, "") || acct.user_id.slice(0, 8);
       var d = new Date();
       var stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
-      download(blob, "NexusVAI-账单-" + local + "-" + stamp + ".xlsx");
+      download(blob, "NexusVAI-" + tr("账单") + "-" + local + "-" + stamp + ".xlsx");
       return { usage: usage.length, ledger: ledger.length };
     } finally {
       running = false;

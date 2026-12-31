@@ -68,12 +68,12 @@ export const TABS = [
 
 // Search-only entries for pages the build does not generate.
 export const EXTRA_SEARCH = [
-  { title: "控制台", url: "/api/console/", text: "API 密钥 用量 日志 账单 团队 余额" },
-  { title: "API 密钥", url: "/api/console/keys/", text: "创建 删除 管理 API Key 密钥" },
-  { title: "用量", url: "/api/console/usage/", text: "用量 消耗 统计 token" },
-  { title: "日志", url: "/api/console/logs/", text: "请求日志 订单" },
-  { title: "账单与充值", url: "/api/console/billing/", text: "充值 账单 余额 兑换码 订单" },
-  { title: "团队", url: "/api/console/team/", text: "团队 成员 邀请 共享余额" },
-  { title: "NexusV 对话", url: "/chat/", text: "聊天 对话 网页版" },
-  { title: "Cancri Code", url: "/cancricode/", text: "桌面端 编程智能体 下载" },
+  { title: "控制台", url: "/api/console/", text: "API 密钥 用量 日志 账单 团队 余额", textEn: "API keys usage logs billing team balance" },
+  { title: "API 密钥", url: "/api/console/keys/", text: "创建 删除 管理 API Key 密钥", textEn: "create revoke manage API key" },
+  { title: "用量", url: "/api/console/usage/", text: "用量 消耗 统计 token", textEn: "usage spend statistics tokens" },
+  { title: "日志", url: "/api/console/logs/", text: "请求日志 订单", textEn: "request logs" },
+  { title: "账单与充值", url: "/api/console/billing/", text: "充值 账单 余额 兑换码 订单", textEn: "top up billing balance redeem code orders credits" },
+  { title: "团队", url: "/api/console/team/", text: "团队 成员 邀请 共享余额", textEn: "team members invite shared balance" },
+  { title: "NexusV 对话", url: "/chat/", text: "聊天 对话 网页版", textEn: "chat web app" },
+  { title: "Cancri Code", url: "/cancricode/", text: "桌面端 编程智能体 下载", textEn: "desktop coding agent download" },
 ];

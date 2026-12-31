@@ -1,0 +1,50 @@
+---
+title: Image generation
+description: Generate an image in NexusV Chat or edit a reference image.
+tab: models
+lead: false
+css: /api/assets/oai/markdown.css, /api/assets/model-guides/widgets/gallery.css
+js: /api/assets/model-guides/widgets/boot.js
+---
+<p>Generate images in <a href="/chat/">NexusV Chat</a>; the public API returns <code>403 endpoint_disabled</code> for <code>/v1/images/generations</code> and doesn’t run the Responses <code>image_generation</code> tool.</p>
+
+<h2 id="overview">Choose a starting point</h2>
+<p>Open the image tool in NexusV Chat. Start with a description for a new image, or upload an image you have permission to edit.</p>
+<div data-guide-widget="ImageGallery" data-props="{}" ssr="">
+<figure class="not-prose my-4">
+<img src="/api/assets/model-guides/img/f964ffd18d535bef0131.png" alt="Wicker chairs beside a sunlit indoor pool" loading="lazy" class="max-h-72 w-auto rounded-lg">
+<figcaption>A sunlit indoor pool.</figcaption>
+</figure>
+</div>
+
+<span id="image-api"></span>
+<span id="responses-api"></span>
+<span id="choosing-the-right-api"></span>
+<h2 id="generate-images">Generate an image</h2>
+<p>Describe the subject and where you’ll use the image. Add details that affect the composition, such as the direction of the light or space for a headline.</p>
+<pre data-lang="text" data-title="Travel magazine photo">Photograph an indoor pool for a travel magazine.
+Show warm beige walls, wicker chairs, and sunlight from high windows.
+Leave the upper left clear for a headline. No people or text.</pre>
+
+<h2 id="edit-images">Edit an image</h2>
+<p>If the tool supports editing, upload your reference and specify what should stay the same. For example: “Replace the wicker chairs with wooden benches. Keep the camera angle, pool, and shadows.”</p>
+<h3 id="edit-an-image-using-a-mask">Select an area</h3>
+<p>If the editor offers a mask, mark the chairs and describe the replacement. Compare the edges of the edited area with the original.</p>
+
+<h2 id="customize-image-output">Set the output format</h2>
+<h3 id="size-and-quality-options">Size and quality</h3>
+<p>Choose a landscape, portrait, or square layout for your destination. Select the resolution and quality from the options available for your model.</p>
+
+<h2 id="limitations">Check the result</h2>
+<p>Review spelling, object placement, and facial details before exporting. Results can vary between runs, so keep a copy of the version you want to refine.</p>
+
+<h2 id="cost-and-latency">Cost and generation time</h2>
+<h3 id="calculating-costs">Check the price in chat</h3>
+<p>NexusV Chat shows its own prices for image generation. To compare models, use the same prompt and record the time and cost for each result you can use.</p>
+
+<h2 id="earlier-gpt-image-models">Find available models</h2>
+<p>Use the model picker in NexusV Chat to see which image models you can select.</p>
+<cards>
+<card href="/api/docs/guides/image-prompting/" title="Image prompting">Control composition and lighting.</card>
+<card href="/api/docs/guides/images-vision/" title="Images and vision" icon="cube">Analyze an existing image with the API.</card>
+</cards>

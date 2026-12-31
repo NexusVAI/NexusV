@@ -14,6 +14,7 @@ Disallow: /chat/api/model_detail
 Disallow: /api/console/
 Disallow: /api/contact/
 Disallow: /api/docs/models/detail/
+Disallow: /api/en/docs/models/detail/
 Disallow: /chat/desktop-login
 Disallow: /chat/model-menu-preview
 Disallow: /chat/claude_chat_replica
@@ -30,3 +31,4 @@ Disallow: /chat/_port_
 Disallow: /chat/api/desktop-login
 Disallow: /chat/api/api_docs_oai_main.html
 Sitemap: https://www.nexusvai.xyz/sitemap.xml
+Sitemap: https://www.nexusvai.xyz/api/sitemap-en.xml

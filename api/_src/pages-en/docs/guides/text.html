@@ -1,0 +1,76 @@
+---
+title: Text generation
+description: Write a prompt, read the generated text, and give the model instructions for follow-up requests.
+tab: models
+lead: false
+---
+<p>To generate text, send a prompt in the <code>input</code> field of a <a href="/api/docs/guides/responses/">Responses</a> request. The same API can write a notice, generate code, or return <a href="/api/docs/guides/structured-outputs/">structured JSON</a>.</p>
+
+<h2 id="prompt-engineering">Write a prompt</h2>
+<p>Set <a href="/api/docs/quickstart/#create-key"><code>CANCRI_API_KEY</code></a>. For Python or Node.js, install the <a href="/api/docs/libraries/#openai-sdk">OpenAI SDK</a>. This prompt gives the model a task, a reader, and two details to preserve.</p>
+<code-tabs title="Turn a schedule change into a notice">
+<pre data-lang="javascript" data-label="Node.js">import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: "https://cn.nexusvai.xyz/v1",
+  apiKey: process.env.CANCRI_API_KEY,
+});
+const response = await client.responses.create({
+  model: "deepseek-v4.1-flash",
+  input: "Write a one-sentence notice for library visitors. Keep both times: on Friday we close at 4 pm instead of 6 pm.",
+});
+console.log(response.output_text);</pre>
+<pre data-lang="python" data-label="Python">import os
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://cn.nexusvai.xyz/v1",
+    api_key=os.environ["CANCRI_API_KEY"],
+)
+response = client.responses.create(
+    model="deepseek-v4.1-flash",
+    input="Write a one-sentence notice for library visitors. Keep both times: on Friday we close at 4 pm instead of 6 pm.",
+)
+print(response.output_text)</pre>
+<pre data-lang="bash" data-label="cURL">curl https://cn.nexusvai.xyz/v1/responses \
+  -H "Authorization: Bearer $CANCRI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "deepseek-v4.1-flash",
+    "input": "Write a one-sentence notice for library visitors. Keep both times: on Friday we close at 4 pm instead of 6 pm."
+  }'</pre>
+</code-tabs>
+<pre data-lang="text" data-title="Example output">The library will close at 4 pm instead of 6 pm this Friday.</pre>
+<p>The SDK joins the text in <code>response.output_text</code>. If you use HTTP directly, scan the <code>output</code> array for <code>message</code> items and read their <code>output_text</code> blocks. The array can also contain reasoning summaries and tool calls.</p>
+
+<h2 id="choosing-models-and-apis">Choose a model and API</h2>
+<p>Compare capabilities and prices in the <a href="/api/docs/models/">model catalog</a>. Check available IDs with <a href="/api/reference/models/"><code>GET /v1/models</code></a>.</p>
+<ul>
+<li>Use <a href="/api/docs/guides/responses/">Responses</a> for <code>input</code>, <code>instructions</code>, and typed output items.</li>
+<li>Use <a href="/api/docs/guides/chat-completions/">Chat Completions</a> if your client sends <code>messages</code> and reads <code>choices</code>.</li>
+<li>Use <a href="/api/docs/guides/messages/">Messages</a> if your client uses the Anthropic SDK.</li>
+</ul>
+
+<h2 id="message-roles-and-instruction-following">Separate instructions from user input</h2>
+<p>Put the application’s rules in <code>instructions</code>. To revise a draft, send the original <code>user</code> message, the <code>assistant</code> draft, and the new request in order.</p>
+<pre data-lang="json" data-title="Shorten the notice">{
+  "model": "deepseek-v4.1-flash",
+  "instructions": "Keep the day and both times in every version.",
+  "input": [
+    {"role": "user", "content": "Write a library notice. Friday closing changes from 6 pm to 4 pm."},
+    {"role": "assistant", "content": "The library will close at 4 pm instead of 6 pm this Friday."},
+    {"role": "user", "content": "Make it fit on a door sign."}
+  ]
+}</pre>
+<p>For this model, send the relevant history and instructions on <a href="/api/docs/guides/responses/#multi-turn">every turn</a>. A <code>previous_response_id</code> alone leaves out the draft.</p>
+
+<h2 id="version-prompts-in-code">Version prompts in code</h2>
+<p>Keep fixed instructions in your code and pass changing details as inputs. Save a few examples and rerun them when you change the prompt or model. For the notice above, check that Friday and both times survive each edit.</p>
+<p>If you use a hosted prompt ID, <a href="/api/docs/guides/prompting/migrate-from-prompt-object/">replace it with inline messages</a> before sending the request to NexusVAI.</p>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/prompt-engineering/" title="Prompt engineering">Guide the model with instructions and examples.</card>
+<card href="/api/docs/guides/structured-outputs/" title="Structured outputs" icon="cube">Extract fields into JSON.</card>
+<card href="/api/reference/responses/" title="Responses API reference" icon="bolt">Look up input and output fields.</card>
+</cards>

@@ -21,12 +21,12 @@
   var el = T.el;
 
   var SUBS = [
-    { hash: "usage", label: "团队用量" },
-    { hash: "keys", label: "团队Keys" },
-    { hash: "balance", label: "团队余额" },
+    { hash: "usage", label: T.pick("团队用量", "Usage") },
+    { hash: "keys", label: T.pick("团队Keys", "Keys") },
+    { hash: "balance", label: T.pick("团队余额", "Balance") },
     { hash: "settings", label: "设置" },
   ];
-  var NOTICE_TEXT = "本通知由管理员统一设置，并非Cancri官方设置";
+  var NOTICE_TEXT = T.pick("团队管理员发布", "Posted by the team admin");
 
   function parseHash() {
     var h = location.hash.replace(/^#/, "");
@@ -63,17 +63,19 @@
   var dom = {};
 
   function grabDom() {
-    dom.host = document.querySelector('[data-tab-switcher][aria-label="团队 sections"]');
+    dom.host = document.querySelector('.JfaJ8 [data-tab-switcher]');
     dom.detail = document.querySelector('.oNUrP > [role="tabpanel"]');
     if (!dom.host || !dom.detail) return false;
     dom.bar = dom.host.closest(".JfaJ8") || dom.host;
     dom.content = dom.detail.querySelector(".f6oCa") || dom.detail;
     dom.h1 = document.querySelector("h1._6NWmi");
+    var docs = document.querySelector('.BFhzJ a[href*="/docs/"] .NBPKZ > span');
+    if (docs) docs.textContent = T.pick("文档", "Docs");
     dom.peopleSec = dom.detail.querySelector("section._-2lho");
     dom.peopleH2 = dom.peopleSec && dom.peopleSec.querySelector("h2");
     dom.peopleBox = dom.peopleSec && dom.peopleSec.querySelector(".JnYBN");
     dom.addCard = dom.peopleBox && dom.peopleBox.querySelector("a.iju-m");
-    dom.annAside = dom.detail.querySelector('aside[aria-label="团队公告"]');
+    dom.annAside = dom.detail.querySelector('aside.m-Qel');
     dom.annList = dom.annAside && dom.annAside.querySelector("ol");
     dom.annTemplate = dom.annList && dom.annList.querySelector("li") ? dom.annList.querySelector("li").cloneNode(true) : null;
     dom.usageSec = dom.detail.querySelector("section.CqCTU");
@@ -131,7 +133,7 @@
     dom.bar.hidden = true;
     if (dom.panel) dom.panel.hidden = true;
     dom.detail.hidden = false;
-    if (dom.h1) dom.h1.textContent = "团队";
+    if (dom.h1) dom.h1.textContent = T.tr("团队");
     if (!dom.join) {
       dom.join = el("div", "ctp-join");
       dom.detail.appendChild(dom.join);
@@ -160,7 +162,9 @@
       T.api.preview(code).then(
         function (res) {
           var t = res.team || {};
-          line.textContent = "加入「" + t.name + "」· 当前 " + t.member_count + " / " + t.max_members + " 人。加入后可以创建团队 Key，调用费用由团队余额支付。";
+          var count = t.member_count + " / " + t.max_members;
+          T.raw(line).textContent = T.pick("加入「" + t.name + "」· 当前 " + count + " 人。加入后可以创建团队 Key，调用费用由团队余额支付。",
+            "Join “" + t.name + "” · " + count + " members. You can create API keys and bill requests to the team balance.");
           joinBtn.disabled = false;
         },
         function (e) {
@@ -172,8 +176,8 @@
       joinBtn.addEventListener("click", function () {
         joinBtn.disabled = skipBtn.disabled = true;
         joinBtn.textContent = "加入中…";
-        act(T.api.join(code), "已加入团队").then(
-          function () { T.clearInvite(); },
+        // Clear the accepted invite before render() can replace the success toast with “invite ignored”.
+        act(T.api.join(code), function () { T.clearInvite(); return "已加入团队"; }).catch(
           function (e) {
             joinBtn.disabled = skipBtn.disabled = false;
             joinBtn.textContent = "加入团队";
@@ -219,7 +223,7 @@
       }
       create.disabled = input.disabled = true;
       create.textContent = "创建中…";
-      act(T.api.create(name), "团队已创建").catch(function (e2) {
+      act(T.api.create(name), function () { if (code) T.clearInvite(); return "团队已创建"; }).catch(function (e2) {
         create.disabled = input.disabled = false;
         create.textContent = "创建团队";
         cerr.hidden = false;
@@ -254,7 +258,7 @@
     data.members.forEach(function (m) {
       var li = el("li", "ctd-person");
       li.appendChild(T.avatar(m.id));
-      li.appendChild(el("span", "ctd-person-name", m.name));
+      li.appendChild(T.raw(el("span", "ctd-person-name", m.name)));
       if (m.role === "admin") li.appendChild(el("span", "ctu-role", "管理员"));
       if (m.id === data.me.id) li.appendChild(el("span", "ctu-role", "我"));
       grid.appendChild(li);
@@ -276,8 +280,8 @@
       var li = dom.annTemplate ? dom.annTemplate.cloneNode(true) : el("li", "oKL42");
       var title = li.querySelector(".BHwtp");
       var sub = li.querySelector(".l8Zzw");
-      if (title) title.textContent = a.body;
-      else li.appendChild(el("span", "BHwtp", a.body));
+      if (title) T.raw(title).textContent = a.body;
+      else li.appendChild(T.raw(el("span", "BHwtp", a.body)));
       if (sub) sub.textContent = NOTICE_TEXT + " · " + T.fmtDate(a.createdAt);
       dom.annList.appendChild(li);
     });
@@ -285,7 +289,7 @@
 
   function todayText(m) {
     var t = T.totals(m.daily, 1);
-    return "今日用量:" + T.fmtCny(t.cost) + " 请求" + T.fmtInt(t.requests) + "次 " + T.fmtTokens(t.tokens) + " Tokens";
+    return T.pick("今日用量：", "Today: ") + T.fmtCny(t.cost) + " · " + T.fmtReq(t.requests) + " · " + T.fmtTokens(t.tokens) + T.pick(" Tokens", " tokens");
   }
 
   /** 「阅览成员用量」：管理员或已公开 → 全员今日用量；否则只看自己。 */
@@ -309,7 +313,7 @@
         ? "管理员已向成员公开团队用量 · 只统计团队 Key 的调用"
         : "管理员未公开团队用量，这里只显示你自己的 · 只统计团队 Key 的调用";
 
-    var ul = sec.querySelector('ul[aria-label="成员用量"]');
+    var ul = sec.querySelector('ul.coU-8');
     if (!ul) return;
     ul.textContent = "";
     var me = T.memberById(data.me.id);
@@ -329,11 +333,11 @@
       top.appendChild(T.avatar(m.id));
       card.appendChild(top);
       var txt = el("span", "lGYLo");
-      txt.appendChild(el("span", "IzJw4", m.id === data.me.id && !admin ? m.name + "（我）" : m.name));
+      txt.appendChild(T.raw(el("span", "IzJw4", m.id === data.me.id && !admin ? m.name + T.pick("（我）", " (you)") : m.name)));
       var sub = todayText(m);
       if (!all) {
         var t30 = T.totals(m.daily, 30);
-        sub += " · 近30天 " + T.fmtCny(t30.cost) + " 请求" + T.fmtInt(t30.requests) + "次";
+        sub += T.pick(" · 近 30 天 ", " · Last 30 days: ") + T.fmtCny(t30.cost) + " · " + T.fmtReq(t30.requests);
       }
       txt.appendChild(el("span", "_-4I3z", sub));
       card.appendChild(txt);
@@ -362,7 +366,7 @@
     var mine = data.keys.filter(function (k) { return k.memberId === data.me.id; });
     var max = (data.limits && data.limits.max_keys_per_member) || 5;
     dom.myKeys.add.disabled = mine.length >= max;
-    dom.myKeys.add.title = mine.length >= max ? "每人最多 " + max + " 个团队 Key" : "";
+    dom.myKeys.add.title = mine.length >= max ? T.pick("每人最多 " + max + " 个团队 Key", "Up to " + max + " team keys per member") : "";
     var ul2 = dom.myKeys.ul;
     ul2.textContent = "";
     if (!mine.length) {
@@ -372,8 +376,8 @@
     mine.forEach(function (k) {
       var li = el("li", "ctd-keyrow");
       var main = el("div", "ctk-main");
-      main.appendChild(el("div", "ctk-name", k.name));
-      main.appendChild(el("div", "ctk-meta", "创建于 " + T.fmtDate(k.createdAt) + " · 最近使用 " + T.fmtAgo(k.lastUsedAt) + " · 累计 " + T.fmtInt(k.calls) + " 次"));
+      main.appendChild(T.raw(el("div", "ctk-name", k.name)));
+      main.appendChild(el("div", "ctk-meta", T.keyMeta(k)));
       li.appendChild(main);
       li.appendChild(el("code", "ctk-key", k.preview));
       var del = el("button", "ctk-icon-btn ctk-danger");
@@ -412,7 +416,8 @@
       var b = btn("退出团队", "ctm-btn-sm ctm-btn-ghost-danger");
       b.addEventListener("click", function () {
         T.confirm({
-          title: "退出「" + T.state.data.team.name + "」？",
+          title: T.pick("退出「" + T.state.data.team.name + "」？", "Leave “" + T.state.data.team.name + "”?"),
+          rawTitle: true,
           body: "退出后，你创建的团队 Key 会立即被吊销；之后需要管理员重新邀请才能回来。",
           confirmText: "退出团队",
           danger: true,
@@ -432,8 +437,10 @@
   function inviteDialog() {
     var data = T.state.data;
     var box = el("div");
-    box.appendChild(el("p", "ctm-dialog-p", "把下面的链接发给要加入的人。对方登录后打开链接即可加入（当前 " + data.members.length + " / " + ((data.limits && data.limits.max_members) || 50) + " 人）。"));
-    var code = el("code", "ctm-keybox", data.team.inviteCode ? T.inviteLink(data.team.inviteCode) : "邀请链接未生成");
+    var count = data.members.length + " / " + ((data.limits && data.limits.max_members) || 50);
+    box.appendChild(el("p", "ctm-dialog-p", T.pick("分享下方链接，对方登录后即可加入（当前 " + count + " 人）。",
+      "Share this link to invite someone. They can join once logged in. " + count + " members.")));
+    var code = el("code", "ctm-keybox", data.team.inviteCode ? T.inviteLink(data.team.inviteCode) : T.pick("邀请链接未生成", "No invite link yet"));
     box.appendChild(code);
     var reset = el("button", "ctm-linkbtn", "重置链接（旧链接立即失效）");
     reset.type = "button";
@@ -501,7 +508,7 @@
       var w = T.state.data.wallet || {};
       T.confirm({
         title: "划转到团队余额",
-        body: "当前个人余额 " + T.fmtCny(w.myBalance || 0) + "。",
+        body: T.pick("当前个人余额 ", "Personal balance: ") + T.fmtCny(w.myBalance || 0),
         input: { label: "划转金额（¥）", placeholder: "例如 50", inputMode: "decimal", maxLength: 10 },
         confirmText: "确认划转",
         validate: function (v) {
@@ -513,7 +520,8 @@
           return "";
         },
         onConfirm: function (v) {
-          return act(T.api.transfer(Number(v)), "已划转 " + T.fmtCny(Number(v)) + " 到团队");
+          var amount = T.fmtCny(Number(v));
+          return act(T.api.transfer(Number(v)), T.pick("已划转 " + amount + " 到团队", "Transferred " + amount + " to the team"));
         },
       });
     });
@@ -522,8 +530,8 @@
       var w = T.state.data.wallet || { balance: 0, debt: 0, myBalance: 0 };
       bal.textContent = T.fmtCny(w.balance);
       debt.hidden = !(w.debt > 0);
-      debt.textContent = "欠费 " + T.fmtCny(w.debt) + "（下次划转会先抵扣）";
-      mine.textContent = "你的个人余额 " + T.fmtCny(w.myBalance);
+      debt.textContent = T.pick("欠费 " + T.fmtCny(w.debt) + "（下次划转会先抵扣）", "Your next transfer will first cover the " + T.fmtCny(w.debt) + " outstanding balance.");
+      mine.textContent = T.pick("你的个人余额 ", "Personal balance: ") + T.fmtCny(w.myBalance);
       go.disabled = !(w.myBalance >= 1);
     }
     return { el: root, show: show };
@@ -662,16 +670,17 @@
     dBtn.addEventListener("click", function () {
       var name = T.state.data.team.name;
       T.confirm({
-        title: "解散「" + name + "」？",
+        title: T.pick("解散「" + name + "」？", "Dissolve “" + name + "”?"),
+        rawTitle: true,
         body: "请输入团队名称确认。若还有进行中的请求，会提示稍后再试。",
-        input: { label: "团队名称", placeholder: name },
+        input: { label: "团队名称", placeholder: name, rawPlaceholder: true },
         confirmText: "解散团队",
         danger: true,
         validate: function (v) { return v === name ? "" : "团队名称不一致。"; },
         onConfirm: function () {
           return act(T.api.dissolve(), function (res) {
             var r = (res && res.refunded_micro) || 0;
-            return r > 0 ? "团队已解散，" + T.fmtCny(r / 1e6) + " 已退回你的个人余额" : "团队已解散";
+            return r > 0 ? T.pick("团队已解散，" + T.fmtCny(r / 1e6) + " 已退回你的个人余额", "Team dissolved. " + T.fmtCny(r / 1e6) + " returned to your personal balance.") : "团队已解散";
           });
         },
       });
@@ -684,14 +693,14 @@
       invCode.textContent = data.team.inviteCode ? T.inviteLink(data.team.inviteCode) : "—";
 
       var maxAnn = (data.limits && data.limits.max_announcements) || 10;
-      ann.head.textContent = "公告（" + data.announcements.length + " / " + maxAnn + "）";
+      ann.head.textContent = T.pick("公告（", "Announcements (") + data.announcements.length + " / " + maxAnn + T.pick("）", ")");
       annAdd.disabled = data.announcements.length >= maxAnn;
       annList.textContent = "";
       if (!data.announcements.length) annList.appendChild(el("li", "ctm-list-empty", "还没有公告。"));
       data.announcements.forEach(function (a) {
         var li = el("li", "ctm-list-row");
         var t = el("div", "ctm-setting-text");
-        t.appendChild(el("div", "ctm-setting-title ctm-wrap", a.body));
+        t.appendChild(T.raw(el("div", "ctm-setting-title ctm-wrap", a.body)));
         t.appendChild(el("div", "ctm-setting-desc", T.fmtDate(a.createdAt)));
         li.appendChild(t);
         var d = btn("删除", "ctm-btn-sm");
@@ -704,27 +713,28 @@
       });
 
       var maxMem = (data.limits && data.limits.max_members) || 50;
-      mem.head.textContent = "成员（" + data.members.length + " / " + maxMem + "）";
+      mem.head.textContent = T.pick("成员（", "Members (") + data.members.length + " / " + maxMem + T.pick("）", ")");
       memList.textContent = "";
       data.members.forEach(function (m) {
         var li = el("li", "ctm-list-row");
         li.appendChild(T.avatar(m.id));
         var t = el("div", "ctm-setting-text");
         var nm = el("div", "ctu-mname");
-        nm.appendChild(el("span", null, m.name));
+        nm.appendChild(T.raw(el("span", null, m.name)));
         if (m.role === "admin") nm.appendChild(el("span", "ctu-role", "管理员"));
         t.appendChild(nm);
-        t.appendChild(el("div", "ctm-setting-desc", (m.email ? m.email + " · " : "") + "加入于 " + T.fmtDate(m.joinedAt)));
+        t.appendChild(T.raw(el("div", "ctm-setting-desc", (m.email ? m.email + " · " : "") + T.pick("加入于 ", "Joined ") + T.fmtDate(m.joinedAt))));
         li.appendChild(t);
         if (m.role !== "admin") {
           var rm = btn("移除", "ctm-btn-sm");
           rm.addEventListener("click", function () {
             T.confirm({
-              title: "移除「" + m.name + "」？",
+              title: T.pick("移除「" + m.name + "」？", "Remove “" + m.name + "”?"),
+              rawTitle: true,
               body: "对方创建的团队 Key 会立即吊销。之后需要重新邀请才能加入。",
               confirmText: "移除",
               danger: true,
-              onConfirm: function () { return act(T.api.removeMember(m.id), "已移除 " + m.name); },
+              onConfirm: function () { return act(T.api.removeMember(m.id), "成员已移除"); }
             });
           });
           li.appendChild(rm);
@@ -822,13 +832,13 @@
     }
     if (dom.join) dom.join.hidden = true;
     dom.content.hidden = false;
-    if (dom.h1) dom.h1.textContent = "团队 · " + data.team.name;
+    if (dom.h1) T.raw(dom.h1).textContent = T.pick("团队 · ", "Team · ") + data.team.name;
 
     // 已在团队里还带着邀请：忽略并提示一次
     var pending = T.pendingInvite();
     if (pending) {
       T.clearInvite();
-      T.toast("你已经在团队「" + data.team.name + "」中，邀请链接已忽略");
+      T.toast(T.pick("你已经在团队「" + data.team.name + "」中，邀请链接已忽略", "You're already on “" + data.team.name + "”. Invite ignored."), true);
     }
 
     var admin = data.me.role === "admin";
@@ -906,7 +916,7 @@
     T.onData(render);
     T.ensureData().catch(function (e) {
       setStatus(
-        e && e.code === "not_logged_in" ? "请先登录后再查看团队。" : "团队信息加载失败：" + T.errText(e) + "（刷新页面重试）",
+        e && e.code === "not_logged_in" ? "请先登录后再查看团队。" : T.pick("团队信息加载失败：" + T.errText(e) + "（刷新页面重试）", "Couldn't load your team. " + T.errText(e) + " Refresh to retry."),
         true
       );
     });

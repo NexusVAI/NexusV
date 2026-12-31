@@ -1,0 +1,39 @@
+---
+title: Desktop tool pricing
+description: Calculate plan usage and balance charges for search, image text recognition, dictation, and read-aloud in Cancri Code.
+---
+<p>Cancri Code defaults to DeepSeek API for search and dictation. Switch either to NexusVAI API in <strong>Settings → Search, image recognition, and voice</strong>.</p>
+
+<h2 id="prices">Tool prices</h2>
+<table>
+<thead><tr><th scope="col">Tool and unit</th><th scope="col">Regular list price</th><th scope="col">Desktop base price</th><th scope="col">No tool fee</th></tr></thead>
+<tbody>
+<tr><td>Search / 1,000 requests with results</td><td>¥5.00</td><td>¥5.25</td><td>NexusVAI API</td></tr>
+<tr><td>Optical character recognition (OCR) / 1,000 pages</td><td>¥1.50</td><td>¥1.575</td><td>Send images directly to a vision model</td></tr>
+<tr><td>Automatic speech recognition (ASR) / hour of audio</td><td>¥0.78</td><td>¥0.819</td><td>NexusVAI API, subject to request limits</td></tr>
+<tr><td>Text to speech (TTS) / 10,000 billable characters</td><td>¥3.00</td><td>¥3.15</td><td>On-device voices</td></tr>
+</tbody>
+</table>
+<p>Desktop base prices include a 5% markup. <a href="/api/docs/pricing/">Model charges</a> apply to search results, images, and extracted text even when the tool fee is ¥0.</p>
+<p>Built-in online tools bill your signed-in account even with your own model key. These rates exclude tools you run yourself through <code>/v1</code>.</p>
+
+<h2 id="units">Billable units</h2>
+<ul>
+<li><strong>Search:</strong> One charge per request with results. Empty or failed searches cost nothing.</li>
+<li><strong>OCR:</strong> Each processed image counts as one page, even with empty or truncated text. Automatic OCR can target text-only models. Turning it off still allows manual OCR.</li>
+<li><strong>Dictation:</strong> Cancri Code rounds each clip up to a whole second (5.2 seconds counts as 6). The paid option detects the language. Select NexusVAI API to specify Mandarin or Cantonese.</li>
+<li><strong>Read-aloud:</strong> Each Han character counts as 2, each other Unicode code point as 1. If you stop playback, you pay only for segments already synthesized. On-device voices keep the text on your device.</li>
+</ul>
+
+<h2 id="plans">Plan and balance charges</h2>
+<p>Paid tools require an active plan. The call starts only if your plan credit and balance cover the estimate. Plan credit used = units × desktop base price × plan multiplier. The balance rate applies only to the uncovered portion.</p>
+<table>
+<thead><tr><th scope="col">Plan</th><th scope="col">Monthly fee</th><th scope="col">Monthly credit</th><th scope="col">Plan multiplier</th><th scope="col">Balance rate</th></tr></thead>
+<tbody>
+<tr><td>Go</td><td>¥9.90</td><td>¥15</td><td>1.6× (+60%)</td><td>Base price</td></tr>
+<tr><td>Plus</td><td>¥19</td><td>¥45</td><td>2.4× (+140%)</td><td>Base price</td></tr>
+<tr><td>Pro</td><td>¥99</td><td>¥300</td><td>3.2× (+220%)</td><td>90% of base price</td></tr>
+</tbody>
+</table>
+<p>On Pro, one ¥0.00525 search uses ¥0.0168 of plan credit and ¥0 of your balance. After you use all your credit, it costs ¥0.004725 from your balance.</p>
+<p><a href="/api/docs/guides/billing/#api-balance-and-plans">API balance and plans</a> · <a href="/api/docs/guides/usage/">Balance and usage</a></p>

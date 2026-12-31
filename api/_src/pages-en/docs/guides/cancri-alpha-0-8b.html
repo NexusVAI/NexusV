@@ -1,0 +1,60 @@
+---
+title: Cancri α 0.8B
+description: Generate a short conversation title from the first user message.
+tab: models
+nav: /api/docs/models/
+---
+<p>Use <code>cancri-alpha-0.8b</code> to name conversations in a sidebar or history list. The model returns a title instead of a reply.</p>
+
+<h2 id="usage">Choose the input</h2>
+<p>Send the user's message as written. If you send the full conversation, the model uses only the first user message.</p>
+<table>
+<thead><tr><th>First user message</th><th>Example title</th></tr></thead>
+<tbody><tr><td>How do I read an Excel file in Python?</td><td>Reading Excel files in Python</td></tr></tbody>
+</table>
+
+<h2 id="call">Generate a title</h2>
+<p>Save your <a href="/api/docs/guides/authentication/">API key</a> in <code>CANCRI_API_KEY</code> on your server. You can check for <code>cancri-alpha-0.8b</code> in <a href="/api/reference/models/"><code>GET /v1/models</code></a>.</p>
+<code-tabs title="Generate a title with Chat Completions">
+<pre data-lang="bash" data-label="cURL">curl --fail-with-body https://cn.nexusvai.xyz/v1/chat/completions \
+  -H "Authorization: Bearer $CANCRI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "cancri-alpha-0.8b",
+    "messages": [{"role": "user", "content": "How do I read an Excel file in Python?"}],
+    "max_tokens": 48
+  }'</pre>
+<pre data-lang="python" data-label="Python">import os
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://cn.nexusvai.xyz/v1",
+    api_key=os.environ["CANCRI_API_KEY"],
+)
+result = client.chat.completions.create(
+    model="cancri-alpha-0.8b",
+    messages=[{"role": "user", "content": "How do I read an Excel file in Python?"}],
+    max_tokens=48,
+)
+print(result.choices[0].message.content)</pre>
+</code-tabs>
+<p>Read the title from <code>choices[0].message.content</code>. With <a href="/api/docs/guides/responses/">Responses</a>, pass the message as a string in <code>input</code>. With <a href="/api/docs/guides/messages/">Messages</a>, send text in <code>messages</code> and set <code>max_tokens</code>.</p>
+
+<h2 id="limits">Limits</h2>
+<table>
+<thead><tr><th>Input, output, or error</th><th>Behavior</th></tr></thead>
+<tbody>
+<tr><td>Input</td><td>1–16,384 characters of text. For messages over 1,024 tokens, the model keeps the first 768 and last 256 tokens.</td></tr>
+<tr><td>Output</td><td>Up to 48 tokens by default. A lower limit can cut the title short.</td></tr>
+<tr><td><code>stream: true</code></td><td>The stream delivers the whole title in one chunk when it's ready.</td></tr>
+<tr><td><code>400 unsupported_title_input</code></td><td>Use plain text. Omit images, files, tools, and structured output.</td></tr>
+<tr><td><code>429</code></td><td>If the response includes <code>Retry-After</code>, wait that long before retrying.</td></tr>
+</tbody>
+</table>
+
+<h2 id="pricing">Pricing</h2>
+<table>
+<thead><tr><th>List price</th><th>Current promotion</th></tr></thead>
+<tbody><tr><td>¥0.01 per 1,000 calls</td><td><strong>Free</strong></td></tr></tbody>
+</table>
+<p><a href="/api/docs/guides/free-tier/">Free models</a> · <a href="/api/docs/guides/rate-limits/">Rate limits</a></p>

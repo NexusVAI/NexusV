@@ -1,0 +1,290 @@
+---
+title: Responses
+description: Generate text, send audio and video, and handle tool calls with the Responses API.
+---
+<p>Send a prompt or a list of input items to <code>POST /v1/responses</code>. The model returns an <code>output</code> array that can contain messages, reasoning summaries, and tool calls. <a href="/api/docs/guides/codex-cli/">Codex CLI</a> uses this API with <code>wire_api = "responses"</code>.</p>
+
+<h2 id="basic-request">Generate a reply</h2>
+<p>Set <a href="/api/docs/quickstart/#create-key"><code>CANCRI_API_KEY</code></a>. With the <a href="/api/docs/libraries/#openai-sdk">OpenAI SDK</a>, set the Base URL to <code>https://cn.nexusvai.xyz/v1</code> and call <code>client.responses.create</code>.</p>
+<code-tabs title="Summarize a schedule change">
+<pre data-lang="python" data-label="Python">import os
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://cn.nexusvai.xyz/v1",
+    api_key=os.environ["CANCRI_API_KEY"],
+)
+response = client.responses.create(
+    model="gpt-6.3-astra",
+    instructions="Write a one-sentence notice for passengers.",
+    input="The 09:15 train to York will leave at 09:40 from platform 3.",
+    max_output_tokens=256,
+)
+print(response.output_text)</pre>
+<pre data-lang="javascript" data-label="Node.js">import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: "https://cn.nexusvai.xyz/v1",
+  apiKey: process.env.CANCRI_API_KEY,
+});
+const response = await client.responses.create({
+  model: "gpt-6.3-astra",
+  instructions: "Write a one-sentence notice for passengers.",
+  input: "The 09:15 train to York will leave at 09:40 from platform 3.",
+  max_output_tokens: 256,
+});
+console.log(response.output_text);</pre>
+<pre data-lang="bash" data-label="cURL">curl https://cn.nexusvai.xyz/v1/responses \
+  -H "Authorization: Bearer $CANCRI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gpt-6.3-astra",
+    "instructions": "Write a one-sentence notice for passengers.",
+    "input": "The 09:15 train to York will leave at 09:40 from platform 3.",
+    "max_output_tokens": 256
+  }'</pre>
+</code-tabs>
+<p>The SDK combines the text in <code>response.output_text</code>. In the HTTP response, find <code>message</code> items in <code>output</code> and read their <code>output_text</code> blocks.</p>
+<pre data-lang="json" data-title="Example response (excerpt)">{
+  "id": "resp_...",
+  "object": "response",
+  "created_at": 1762480000,
+  "model": "gpt-6.3-astra",
+  "status": "completed",
+  "output": [{
+    "id": "msg_...",
+    "type": "message",
+    "role": "assistant",
+    "status": "completed",
+    "content": [{
+      "type": "output_text",
+      "text": "The 09:15 York train will now depart at 09:40 from platform 3.",
+      "annotations": []
+    }]
+  }],
+  "usage": {
+    "input_tokens": 28, "input_tokens_details": {"cached_tokens": 0},
+    "output_tokens": 19, "total_tokens": 47
+  }
+}</pre>
+<p>If <code>status</code> is <code>incomplete</code>, check <code>incomplete_details.reason</code>. For <code>max_output_tokens</code>, raise the limit and retry. For <code>content_filter</code>, review the request.</p>
+
+<h2 id="input">Format the input</h2>
+<p>A string in <code>input</code> represents one user message. Use an array for multiple messages or a mix of content types.</p>
+<pre data-lang="json" data-title="Send a message with content blocks">{
+  "model": "gpt-6.3-astra",
+  "instructions": "Report the delay in minutes.",
+  "input": [{
+    "role": "user",
+    "content": [{"type": "input_text", "text": "Scheduled: 09:15. New departure: 09:40."}]
+  }]
+}</pre>
+<ul>
+<li>Put initial instructions in <code>instructions</code>. Insert later <code>developer</code> or <code>system</code> messages where they take effect.</li>
+<li>Use a string or an array for <code>content</code>. Use <code>input_text</code> for new text and <code>output_text</code> for earlier assistant text.</li>
+<li>For <a href="/api/docs/guides/images-vision/">images</a>, use <code>input_image</code> with an <code>image_url</code> string containing a public URL or Base64 data URL. See below for <a href="#audio-input">audio</a> and <a href="#video-input">video</a>.</li>
+</ul>
+
+<h2 id="audio-input">Send audio</h2>
+<p>Use <code>input_audio</code> with <code>gpt-6.3-astra</code> or <code>gpt-6.3-astra-team</code>. This example uses the Python client above and a local <code>clip.wav</code> file.</p>
+<pre data-lang="python" data-title="Summarize an audio clip">import base64
+from pathlib import Path
+
+audio = base64.b64encode(Path("clip.wav").read_bytes()).decode("ascii")
+response = client.responses.create(
+    model="gpt-6.3-astra",
+    store=False,
+    input=[{
+        "role": "user",
+        "content": [
+            {"type": "input_audio", "audio_url": f"data:audio/wav;base64,{audio}"},
+            {"type": "input_text", "text": "Summarize the announcement in one sentence."},
+        ],
+    }],
+)
+print(response.output_text)</pre>
+<table>
+<thead><tr><th>Field or limit</th><th>Requirement</th></tr></thead>
+<tbody>
+<tr><td><code>audio_url</code></td><td>Inline Base64 data URL only. Remote URLs, <code>file_id</code>, and nested Chat Completions audio objects are unsupported.</td></tr>
+<tr><td>Formats</td><td>PCM WAV (<code>audio/wav</code>), MP3 (<code>audio/mpeg</code>), or single-track, audio-only WebM Opus (<code>audio/webm</code>). Match the file and media type.</td></tr>
+<tr><td>Placement</td><td>A <code>user</code> message. <code>gpt-6.3-astra-team</code> also accepts audio in tool results such as <code>function_call_output</code>.</td></tr>
+<tr><td>Clips per request</td><td>16 on <code>gpt-6.3-astra</code>, 128 on <code>gpt-6.3-astra-team</code>. Up to 20 minutes total on either model.</td></tr>
+<tr><td>Size</td><td>50 MiB per data URL, including the prefix and Base64. The entire UTF-8 JSON body must fit in 64 MiB (67108864 bytes).</td></tr>
+</tbody>
+</table>
+<p>Malformed clips return <code>400 invalid_audio_input</code>. Exceeding the clip limits returns <code>413 audio_too_large</code>. For <a href="#streaming">streaming</a>, use the final <code>usage</code> once. It includes audio.</p>
+
+<h2 id="video-input">Send video</h2>
+<p>Only <code>gpt-6.3-astra-team</code> accepts <code>input_video</code>. This NexusVAI content block sends timestamped frames and the soundtrack to the model. Put it in the same <code>user</code> message as the question. You don’t need a <code>video_read</code> tool.</p>
+<pre data-lang="python" data-title="Describe a local video">import base64
+from pathlib import Path
+
+video = base64.b64encode(Path("clip.mp4").read_bytes()).decode("ascii")
+stream = client.responses.create(
+    model="gpt-6.3-astra-team",
+    store=False,
+    stream=True,
+    input=[{
+        "role": "user",
+        "content": [
+            {"type": "input_video", "video_url": f"data:video/mp4;base64,{video}"},
+            {"type": "input_text", "text": "Describe what you see and hear in chronological order."},
+        ],
+    }],
+)
+for event in stream:
+    if event.type == "response.output_text.delta":
+        print(event.delta, end="", flush=True)</pre>
+<ul>
+<li>Use an inline Base64 <code>video_url</code> for MP4 (<code>video/mp4</code>) or WebM (<code>video/webm</code>). Remote URLs and <code>file_id</code> are unsupported.</li>
+<li>Send up to 2 videos, including history. Each video can last up to 180 seconds. Each complete data URL can be up to 50 MiB. The whole request body must fit in 64 MiB.</li>
+<li>Clips up to 32 seconds use one frame per second. Longer clips use about 32 evenly spaced frames. The short edge is 360 pixels. Add a still image for small text or trim the clip to capture fast motion.</li>
+<li>Set a client timeout of at least 180 seconds to allow for upload and processing.</li>
+<li>Frames and audio count as input tokens in the final <code>usage</code>. There’s no separate processing fee. Failed video processing is free.</li>
+</ul>
+<callout type="warning"><p>Video processing uploads the clip to a third party. Send only content you have permission to share.</p></callout>
+<table>
+<thead><tr><th>Error</th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td><code>400 invalid_video_input</code></td><td>Check the encoding, format, and duration.</td></tr>
+<tr><td><code>413 video_too_large</code></td><td>Reduce the file size or the number of clips.</td></tr>
+<tr><td><code>503 video_processing_unavailable</code></td><td>Retry later.</td></tr>
+</tbody>
+</table>
+
+<h2 id="multi-turn">Continue a conversation</h2>
+<p>For HTTP requests, keep the history in your application. Send it in <code>input</code> with the next question. Repeat any instructions that still apply.</p>
+<pre data-lang="python" data-title="Ask a follow-up question">history = [{"role": "user", "content": "My 09:15 train now leaves at 09:40. How late is it?"}]
+first = client.responses.create(model="gpt-6.3-astra", input=history)
+history.append({"role": "assistant", "content": first.output_text})
+history.append({"role": "user", "content": "If the trip takes an hour, when will I arrive?"})
+second = client.responses.create(model="gpt-6.3-astra", input=history)
+print(second.output_text)</pre>
+<p>Support for <code>store</code>, <code>previous_response_id</code>, <code>conversation</code>, and <code>background</code> varies by model. Models without native Responses support ignore these fields and <code>reasoning</code> input items. Codex can send only new items over a <a href="/api/docs/guides/codex-cli/#incremental-upload">WebSocket connection</a>.</p>
+
+<h2 id="streaming">Stream a reply</h2>
+<p>Set <code>stream: true</code> to receive server-sent events (SSE). Read <code>type</code> to identify each event and <code>sequence_number</code> for its position in the stream.</p>
+<code-tabs title="Print text as it arrives">
+<pre data-lang="python" data-label="Python">stream = client.responses.create(
+    model="gpt-6.3-astra", input="Write a short train announcement.", stream=True,
+)
+for event in stream:
+    if event.type == "response.output_text.delta":
+        print(event.delta, end="", flush=True)
+    elif event.type in ("response.incomplete", "response.failed"):
+        print(event.response.status)</pre>
+<pre data-lang="javascript" data-label="Node.js">const stream = await client.responses.create({
+  model: "gpt-6.3-astra", input: "Write a short train announcement.", stream: true,
+});
+for await (const event of stream) {
+  if (event.type === "response.output_text.delta") process.stdout.write(event.delta);
+  if (["response.incomplete", "response.failed"].includes(event.type)) {
+    console.log(event.response.status);
+  }
+}</pre>
+</code-tabs>
+<table>
+<thead><tr><th>Event</th><th>What it contains</th></tr></thead>
+<tbody>
+<tr><td><code>response.created</code></td><td>Initial response with status <code>in_progress</code>.</td></tr>
+<tr><td><code>response.output_item.added</code> / <code>.done</code></td><td>Start or end of a message, reasoning item, or tool call.</td></tr>
+<tr><td><code>response.content_part.added</code> / <code>.done</code></td><td>Start or end of a message content block.</td></tr>
+<tr><td><code>response.output_text.delta</code> / <code>.done</code></td><td>Text fragment or complete text.</td></tr>
+<tr><td><code>response.reasoning_summary_text.delta</code> / <code>.done</code></td><td>Part or all of a reasoning summary.</td></tr>
+<tr><td><code>response.function_call_arguments.delta</code> / <code>.done</code></td><td>Partial or complete function arguments.</td></tr>
+<tr><td><code>response.completed</code></td><td>Final response with <code>output</code> and <code>usage</code>.</td></tr>
+<tr><td><code>response.incomplete</code> / <code>response.failed</code></td><td>Reason for an incomplete reply or a <a href="/api/docs/guides/error-codes/#stream-errors">stream error</a>.</td></tr>
+</tbody>
+</table>
+
+<h2 id="reasoning">Set reasoning effort</h2>
+<p>Set <code>reasoning.effort</code> on a <a href="/api/docs/guides/reasoning/">reasoning model</a>. Omit it for the model’s default.</p>
+<pre data-lang="python" data-title="Use high effort">response = client.responses.create(
+    model="gpt-6.3-astra",
+    reasoning={"effort": "high"},
+    input="Prove that the square root of 2 is irrational.",
+)
+print(response.output_text)</pre>
+<p>For GPT models, NexusVAI accepts <code>none</code>, <code>minimal</code>, <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>, and <code>max</code>. Other values return <code>400 invalid_request_parameter</code>. Both <code>gpt-6.3-astra</code> and <code>gpt-6.3-astra-team</code> treat <code>none</code> and <code>minimal</code> as <code>low</code>.</p>
+<p>Models without effort controls use their default behavior. When available, the <code>reasoning</code> output item contains <code>summary_text</code> blocks in <code>summary</code>.</p>
+
+<h2 id="structured-output">Request structured output</h2>
+<p>Set <code>text.format</code> to <code>json_schema</code> to specify fields and types. Use <code>json_object</code> if you only need a JSON object.</p>
+<pre data-lang="json" data-title="Extract a departure time">{
+  "model": "gpt-6.3-astra",
+  "input": "Extract the new departure time: the 09:15 train now leaves at 09:40.",
+  "text": {"format": {
+    "type": "json_schema",
+    "name": "departure",
+    "strict": true,
+    "schema": {
+      "type": "object",
+      "properties": {"time": {"type": "string"}},
+      "required": ["time"],
+      "additionalProperties": false
+    }
+  }}
+}</pre>
+<p>Validate the result in your application. See <a href="/api/docs/guides/structured-outputs/">Structured outputs</a> for schema support and error handling.</p>
+
+<h2 id="tools">Call a function</h2>
+<p>Define a function in <code>tools</code>. Keep the <code>function_call</code> items in the history. Validate and run each call, then append a <code>function_call_output</code> with the same <code>call_id</code>.</p>
+<pre data-lang="python" data-title="Look up stock in a local inventory">import json
+
+stock = {"A17": 18}
+tools = [{
+    "type": "function", "name": "get_stock",
+    "description": "Look up the number of units in stock.",
+    "parameters": {
+        "type": "object", "properties": {"sku": {"type": "string"}},
+        "required": ["sku"], "additionalProperties": False,
+    },
+}]
+history = [{"role": "user", "content": "How many units of A17 are left?"}]
+reply = client.responses.create(model="gpt-6.3-astra", input=history, tools=tools)
+calls = [item for item in reply.output if item.type == "function_call"]
+if reply.status == "completed" and calls:
+    history.extend(reply.output)
+    for call in calls:
+        args = json.loads(call.arguments)
+        if call.name != "get_stock" or args != {"sku": "A17"}:
+            raise ValueError("Unexpected tool call")
+        history.append({"type": "function_call_output", "call_id": call.call_id,
+                        "output": json.dumps({"units": stock[args["sku"]]})})
+    reply = client.responses.create(model="gpt-6.3-astra", input=history, tools=tools)
+print(reply.output_text)</pre>
+<ul>
+<li>Codex can run <code>shell</code>, <code>local_shell</code>, <code>apply_patch</code>, and <code>custom</code> calls locally.</li>
+<li>Models with native Responses support, such as <code>gpt-6.3-astra</code>, can run <code>web_search</code> on the server. Other models omit this tool.</li>
+<li>Check model and client support before using <code>file_search</code>, <code>code_interpreter</code>, <code>computer_use_preview</code>, <code>mcp</code>, or <code>image_generation</code>. NexusVAI provides no vector store API.</li>
+</ul>
+
+<h2 id="parameters">Request parameters</h2>
+<table>
+<thead><tr><th>Parameter</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td><code>model</code>, <code>input</code></td><td>Required. A <a href="/api/docs/models/">model ID</a> and a string or array of input items.</td></tr>
+<tr><td><code>instructions</code></td><td>Initial instructions for this request.</td></tr>
+<tr><td><code>max_output_tokens</code></td><td>Output limit. It affects the <a href="/api/docs/guides/rate-limits/#metering">tokens per minute (TPM) reservation</a>. Native Responses models use their own default and cap larger values at the published maximum when available.</td></tr>
+<tr><td><code>temperature</code>, <code>top_p</code></td><td>Use nonnegative numbers on models that support sampling controls.</td></tr>
+<tr><td><code>stream</code></td><td>Set to <code>true</code> for SSE.</td></tr>
+<tr><td><code>tools</code>, <code>tool_choice</code>, <code>parallel_tool_calls</code></td><td>Define tools and control how the model calls them.</td></tr>
+<tr><td><code>reasoning.effort</code>, <code>text.format</code></td><td>Configure <a href="#reasoning">reasoning</a> or <a href="#structured-output">structured output</a>.</td></tr>
+<tr><td><code>service_tier</code></td><td>Omit it or send <code>null</code>, <code>"auto"</code>, or <code>"default"</code>. NexusVAI ignores these values and returns <code>400 invalid_request_parameter</code> for others.</td></tr>
+</tbody>
+</table>
+
+<h2 id="differences">Compatibility and usage</h2>
+<ul>
+<li>In Chat Completions compatibility mode, <code>text.format</code> maps to <code>response_format</code> and <code>text.verbosity</code> has no effect. If you omit <code>max_output_tokens</code>, this mode uses <code>max_tokens</code> or the published maximum when available.</li>
+<li><code>usage</code> reports <code>input_tokens</code>, <code>output_tokens</code>, and <code>total_tokens</code>. Cache reads in <code>input_tokens_details.cached_tokens</code> count toward the input total.</li>
+<li>Errors use the OpenAI format. Read <code>error.code</code> for the <a href="/api/docs/guides/error-codes/">NexusVAI error code</a>.</li>
+</ul>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/reference/responses/" title="Responses API reference" icon="cube">Look up request fields, output items, and events.</card>
+<card href="/api/docs/guides/coding-tools/" title="Coding tools" icon="bolt">Connect Codex CLI.</card>
+<card href="/api/docs/guides/chat-completions/" title="Chat Completions" icon="bolt">Send a list of messages instead of input items.</card>
+</cards>

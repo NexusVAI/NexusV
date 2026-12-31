@@ -1,0 +1,45 @@
+---
+title: Chatbox
+description: Connect Chatbox to NexusVAI with the OpenAI-compatible provider.
+tab: coding
+---
+<p>In Chatbox, you can enter a model ID directly or refresh the list to see which models NexusVAI offers.</p>
+
+<h2 id="prerequisites">What you need</h2>
+<ul>
+<li>Chatbox installed.</li>
+<li>A <a href="/api/console/keys/">NexusVAI API key</a>.</li>
+</ul>
+
+<h2 id="configure">Configure Chatbox</h2>
+<ol>
+<li>Open <strong>Settings → Model Provider → Add</strong> and select <strong>Add Custom Provider</strong>.</li>
+<li>Enter <code>NexusVAI</code> as the name and select <strong>OpenAI API Compatible</strong>.</li>
+<li>Enter your key and the API settings below. Under <strong>Models</strong>, select <strong>New</strong> to add the model ID.</li>
+</ol>
+<table>
+<thead><tr><th>Setting</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>API Key</td><td><code>cancri_sk_...</code></td></tr>
+<tr><td>API Host / Base URL</td><td><code>https://cn.nexusvai.xyz/v1</code></td></tr>
+<tr><td>API Path</td><td><code>/chat/completions</code></td></tr>
+<tr><td>Model ID</td><td><code>deepseek-v4.1-flash</code></td></tr>
+</tbody>
+</table>
+<p>Save the settings and select the new model in Chatbox.</p>
+
+<h2 id="verify">Verify the connection</h2>
+<p>Send a short message in Chatbox. You should see a reply from the selected model. To check the charge, find the request in <a href="/api/docs/guides/coding-tools/#verify"><code>GET /v1/balance</code></a>.</p>
+
+<h2 id="troubleshooting">Troubleshoot</h2>
+<ul>
+<li><code>404 model_not_found</code>: Copy an ID from <code>GET /v1/models</code> into <strong>Model ID</strong>.</li>
+<li><code>421 relay_path_not_supported</code>: Check that <strong>API Host</strong> ends in <code>/v1</code>. The full path should be <code>/v1/chat/completions</code>.</li>
+<li><code>401 invalid_api_key</code>: Check that your key is active in the console and paste it into <strong>API Key</strong> again.</li>
+</ul>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/models/" title="Model catalog">Compare models and prices.</card>
+<card href="/api/docs/guides/client-faq/" title="Client FAQ" icon="cube">Look up other client errors.</card>
+</cards>

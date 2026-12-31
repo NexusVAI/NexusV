@@ -1,0 +1,77 @@
+---
+title: Authentication
+description: Authenticate requests with an API key and restrict which models it can call.
+---
+<p>You can <a href="/api/console/keys/">create an API key</a> as soon as you sign in. The same key works with Chat Completions, Responses, and Messages. The public model list at <code>GET /v1/models</code> requires no key.</p>
+
+<h2 id="authentication-headers">Send your key</h2>
+<table>
+<thead><tr><th>Client</th><th>Header</th></tr></thead>
+<tbody>
+<tr><td>OpenAI SDK</td><td><code>Authorization: Bearer cancri_sk_...</code></td></tr>
+<tr><td>Anthropic SDK</td><td><code>x-api-key: cancri_sk_...</code></td></tr>
+</tbody>
+</table>
+<p>Pass your key to the SDK as <code>api_key</code> in Python or <code>apiKey</code> in Node.js. For direct HTTP requests, send either header. If you send both, the API uses <code>Authorization</code>.</p>
+<p>For <a href="/api/docs/guides/messages/#differences">Messages and token counting</a>, also send <code>anthropic-version</code>. The Anthropic SDK adds it automatically.</p>
+<code-tabs title="Verify a key with GET /v1/balance">
+<pre data-lang="bash" data-label="Authorization">curl https://cn.nexusvai.xyz/v1/balance \
+  -H "Authorization: Bearer $CANCRI_API_KEY"</pre>
+<pre data-lang="bash" data-label="x-api-key">curl https://cn.nexusvai.xyz/v1/balance \
+  -H "x-api-key: $CANCRI_API_KEY"</pre>
+</code-tabs>
+
+<h2 id="key-format">Key format</h2>
+<p>A key has 58 characters: the 10-character prefix <code>cancri_sk_</code> followed by 48 base64url characters. Use this pattern to check the format:</p>
+<pre data-lang="text" data-title="Key format">^cancri_sk_[A-Za-z0-9_-]{48}$</pre>
+
+<h2 id="manage-keys">Manage keys</h2>
+<p>Open <a href="/api/console/keys/">API keys</a> to create or revoke a key. Copy the full key before you close the dialog. After that, the console shows only its prefix.</p>
+<ul>
+<li>You can have 5 active personal keys and create up to 10 keys per hour. <a href="/api/docs/guides/teams/">Team keys</a> count separately.</li>
+<li>Revoking a key takes effect immediately and is permanent. Requests with a revoked key return <code>401 invalid_api_key</code>.</li>
+</ul>
+
+<h3 id="key-restrictions">Key restrictions</h3>
+<p>When you create a key, you can limit it to a model group. If the key also has an allowlist, the model must match both restrictions.</p>
+<table>
+<thead><tr><th>Restriction</th><th>Limit</th><th>Error</th></tr></thead>
+<tbody>
+<tr><td>Model group</td><td>One group</td><td><code>403 model_not_in_group</code></td></tr>
+<tr><td>Model allowlist</td><td>Up to 50 exact model IDs</td><td><code>403 model_not_in_whitelist</code></td></tr>
+<tr><td>Total tokens</td><td>Cumulative tokens for this key</td><td><code>429 key_token_quota_exhausted</code></td></tr>
+<tr><td>Total requests</td><td>Cumulative requests for this key</td><td><code>429 key_request_quota_exhausted</code></td></tr>
+<tr><td>Requests per minute (RPM)</td><td>1–600, subject to the <a href="/api/docs/guides/rate-limits/">account limit</a></td><td><code>429 rate_limit_exceeded</code> with <code>error.scope</code> set to <code>key</code></td></tr>
+</tbody>
+</table>
+<p>Cumulative limits don't reset automatically. Check <code>key_limits</code> in <a href="/api/docs/guides/usage/"><code>GET /v1/balance</code></a> for used and remaining tokens and requests. If you reach a limit, switch to another key or create one.</p>
+
+<h2 id="key-scope">Where to use a key</h2>
+<p>Use your <code>cancri_sk_</code> key for <code>/v1/*</code> requests. Sign in to use NexusV Chat, manage your account, or view orders. Browser cookies and sign-in tokens don't authenticate API requests.</p>
+
+<h2 id="key-safety">Protect your keys</h2>
+<p>Anyone with your key can spend your balance and see it through <code>GET /v1/balance</code>.</p>
+<ul>
+<li>Store keys on your server in environment variables or a secrets manager. Make API calls from your backend. Browsers block cross-origin requests from third-party sites.</li>
+<li>Keep keys out of source code, configuration files, logs, and public issues.</li>
+<li>Use a separate key for each app or environment so you can revoke it independently.</li>
+<li>If a key leaks, revoke it immediately. Create a replacement and update your app.</li>
+</ul>
+
+<h2 id="auth-errors">Authentication errors</h2>
+<table>
+<thead><tr><th>HTTP</th><th><code>error.code</code></th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td>401</td><td><code>invalid_api_key</code></td><td>Check for a missing, malformed, unknown, or revoked key. Correct the header before retrying.</td></tr>
+<tr><td>403</td><td><code>account_suspended</code></td><td>The suspension affects every key on the account. Sign in to the affected account to <a href="/chat/appeal.html">submit an appeal</a>.</td></tr>
+<tr><td>429</td><td><code>auth_rate_limited</code></td><td>One IP address (IPv6: /64) used unknown keys more than 20 times per minute or 100 times per hour. Correct the key and wait for the interval in <code>Retry-After</code>.</td></tr>
+<tr><td>503</td><td><code>service_unavailable</code></td><td>The authentication service is temporarily unavailable. Retry later.</td></tr>
+</tbody>
+</table>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/quickstart/" title="Quickstart" icon="bolt">Set your key and send a request.</card>
+<card href="/api/docs/guides/usage/" title="Balance and usage" icon="cube">Check a key's limits and recent calls.</card>
+<card href="/api/docs/guides/error-codes/" title="Errors" icon="bolt">Look up an error code and decide when to retry.</card>
+</cards>

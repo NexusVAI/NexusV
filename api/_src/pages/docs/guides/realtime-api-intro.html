@@ -1,32 +1,42 @@
 ---
 title: 实时 API 入门
-description: 通过 NexusVAI API 的 WebSocket 会话构建全双工语音应用。
+description: 通过同一条 WebSocket 连接向 GPT-Live 发送麦克风音频并播放回复。
 tab: models
 lead: false
 ---
-<p><strong>NexusVAI API</strong> 通过 <a href="/api/docs/guides/realtime/">GPT-Live</a> 提供全双工语音。应用可以同时发送输入音频、接收回复音频和读取双向转写；后端负责推理和工具执行。</p>
+<p>要让对话双方都能打断对方，使用 <a href="/api/docs/guides/realtime/">GPT-Live</a>。后端查询信息或调用工具时，您可以同时收发音频。</p>
 
-<h2 id="build-a-speech-to-speech-voice-agent">构建语音到语音的智能体</h2>
+<h2 id="build-a-speech-to-speech-voice-agent">开始语音对话</h2>
+<p>您需要一个 <a href="/api/console/keys/">API 密钥</a>、一台能建立 WebSocket 连接的服务器，以及麦克风或录音。将密钥保存在服务器上。</p>
 <ol>
-<li>按<a href="/api/docs/guides/realtime-connect/#authentication">连接与认证</a>，使用 API 密钥建立 WebSocket 连接。</li>
-<li>发出 <code>session.start</code>，设置音频格式和<a href="/api/docs/guides/realtime-sessions/">委托模式</a>。</li>
-<li>收到 <code>session.started</code> 后，用 <code>session.input_audio.append</code> 持续发送音频。</li>
-<li>处理 <code>session.output_audio.delta</code> 和<a href="/api/docs/guides/realtime-events/">转写事件</a>，结束时发送 <code>session.close</code>。</li>
+<li><a href="/api/docs/guides/realtime-connect/#authentication">完成 WebSocket 认证</a>，在 20 秒内发送 <code>session.start</code>。本例使用默认后端和 24 kHz 单声道 PCM 音频。</li>
 </ol>
-<p>从<a href="/api/docs/guides/realtime-connect/#quickstart">可运行的 Node.js、Python 和浏览器示例</a>开始。不要在公开网页代码里硬编码长期 API 密钥。</p>
+<pre data-lang="json" data-title="第一条客户端事件">{
+  "type": "session.start",
+  "session": {
+    "model": "gpt-live-1",
+    "audio": { "format": { "type": "audio/pcm", "rate": 24000 } }
+  }
+}</pre>
+<ol start="2">
+<li>收到 <code>session.started</code> 后，通过 <code>session.input_audio.append</code> 发送 Base64 编码的音频。停顿时继续发送音频帧。</li>
+<li>解码并播放每条 <code>session.output_audio.delta</code> 中的 <code>delta</code>。用<a href="/api/docs/guides/realtime-events/#server-events">转写事件</a>显示字幕。</li>
+<li>用户挂断时，发送 <code>session.close</code>。从 <code>session.closed</code> 读取时长，从最后一条 <code>cancri.billing.updated</code> 读取费用。</li>
+</ol>
+<p>运行 <a href="/api/docs/guides/realtime-connect/#quickstart">Node.js、Python 或浏览器示例</a>，试一遍完整流程。</p>
 
-<h2 id="safety-identifiers">应用侧识别与权限</h2>
-<p>在应用侧维护用户、会话和权限的对应关系。让信任的服务端处理需要凭证的操作，在执行委托任务前核对权限；日志中不要保存 API 密钥或无必要的个人信息。</p>
+<h2 id="safety-identifiers">识别用户</h2>
+<p>在应用中将会话 ID 与登录用户关联。执行工具前，在服务器上核对用户权限。日志中不要记录 API 密钥或无关的个人信息。</p>
 
-<h2 id="beta-to-ga-migration">从其他实时接口接入</h2>
-<p>不能只替换 Base URL。NexusVAI 使用 <code>/v1/live/sessions</code> 和自身的会话生命周期，不提供 WebRTC、<code>/v1/realtime/calls</code> 或创建临时客户端密钥的 REST 接口。已有实时客户端应按<a href="/api/reference/realtime/">实时语音参考</a>调整握手、音频与事件映射。</p>
+<h2 id="beta-to-ga-migration">适配现有客户端</h2>
+<p>在 <code>/v1/live/sessions</code> 上使用 Live 握手。将客户端的音频和控制消息映射到 <a href="/api/reference/realtime/">Live 事件</a>。NexusVAI 不提供 WebRTC、<code>/v1/realtime/calls</code> 或创建临时客户端密钥的 REST 端点。</p>
 
 <span id="related-guides"></span>
-<h2 id="next-steps">后续步骤</h2>
+<h2 id="next-steps">下一步</h2>
 <cards>
-<card href="/api/docs/guides/realtime-connect/" title="连接与认证">建立 WebSocket 连接并发送第一段音频。</card>
-<card href="/api/docs/guides/realtime-sessions/" title="会话与后端模式" icon="cube">配置语音、会话和工具委托。</card>
-<card href="/api/docs/guides/realtime-billing/" title="计费与限制">核对语音时长、后端用量与会话限制。</card>
+<card href="/api/docs/guides/realtime-connect/" title="连接与认证">发送录音或使用麦克风。</card>
+<card href="/api/docs/guides/realtime-sessions/" title="会话与后端模式" icon="cube">选择后端并配置工具。</card>
+<card href="/api/docs/guides/realtime-billing/" title="计费与限制">估算一次对话的费用。</card>
 </cards>
 <span id="common-use-cases"></span>
 <span id="understand-different-architectures"></span>
@@ -36,4 +46,4 @@ lead: false
 <span id="transcription-sessions"></span>
 <span id="choose-a-connection-method"></span>
 <h2 id="other-audio-workflows">其他音频工作流</h2>
-<p>会话可返回实时转写，但不能替代独立的文件转写、翻译或文字转语音接口。见<a href="/api/docs/guides/audio/">音频与语音</a>。</p>
+<p>要根据录音获得文字回答，见<a href="/api/docs/guides/audio/#audio-input">音频与语音</a>。要显示实时字幕，读取<a href="/api/docs/guides/realtime-events/#server-events">双方的转写文本</a>。暂不提供独立的文件转写、语音翻译和文字转语音服务。</p>

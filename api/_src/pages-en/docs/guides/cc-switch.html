@@ -1,0 +1,48 @@
+---
+title: CC Switch
+description: Manage the NexusVAI Base URL and API key for multiple coding tools in CC Switch.
+tab: coding
+---
+<p>Use <a href="https://ccswitch.io">CC Switch</a> to save separate provider settings for Claude Code, Codex CLI, OpenCode, and OpenClaw. You can reuse the same key across tools.</p>
+
+<h2 id="prerequisites">What you need</h2>
+<ul>
+<li>CC Switch installed alongside the tools you want to configure.</li>
+<li>A <a href="/api/console/keys/">NexusVAI API key</a>.</li>
+</ul>
+
+<h2 id="configure">Configure CC Switch</h2>
+<ol>
+<li>Select the tool in the sidebar. For Claude Code or Codex, open the <strong>Direct</strong> tab.</li>
+<li>Select <strong>Add Provider → Custom Configuration</strong> and name the provider <code>NexusVAI</code>.</li>
+<li>Enter your API key (<code>cancri_sk_...</code>) and the Base URL for the tool's API. Select <strong>Add</strong>.</li>
+</ol>
+<table>
+<thead><tr><th>Tool</th><th>API</th><th>Base URL</th></tr></thead>
+<tbody>
+<tr><td>Claude Code, OpenClaw</td><td>Anthropic Messages</td><td><code>https://cn.nexusvai.xyz</code></td></tr>
+<tr><td>Codex CLI, OpenClaw</td><td>Responses</td><td><code>https://cn.nexusvai.xyz/v1</code></td></tr>
+<tr><td>OpenCode</td><td>Chat Completions or Responses</td><td><code>https://cn.nexusvai.xyz/v1</code></td></tr>
+</tbody>
+</table>
+
+<p>For Claude Code or Codex in Direct mode, select <strong>Switch</strong> on the NexusVAI card. In <a href="/api/docs/guides/opencode/">OpenCode</a> or <a href="/api/docs/guides/openclaw/">OpenClaw</a>, choose a model from the new provider.</p>
+
+<h2 id="verify">Verify the connection</h2>
+<p>On the provider card, select <strong>More → Connectivity check</strong> to test the address. To test the key and model, send a short prompt from each tool. Then check recent requests with the same key:</p>
+<pre data-lang="bash" data-title="Check recent requests">curl "https://cn.nexusvai.xyz/v1/balance?limit=5" \
+  -H "Authorization: Bearer cancri_sk_..."</pre>
+<p>Match each request to its model and timestamp in <a href="/api/docs/guides/coding-tools/#verify"><code>recent_usage.data</code></a>.</p>
+
+<h2 id="troubleshooting">Troubleshoot</h2>
+<ul>
+<li><strong>Claude Code returns <code>404</code> after the connection test passes.</strong> If the path is <code>/v1/v1/messages</code>, remove <code>/v1</code> from the Base URL.</li>
+<li><strong>Codex returns <code>421 relay_path_not_supported</code>.</strong> Add <code>/v1</code> to the end of the Base URL.</li>
+<li><strong>The tool still uses the previous provider.</strong> Check that NexusVAI is active and restart the tool.</li>
+</ul>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/claude-code/" title="Claude Code">Set the environment variables manually.</card>
+<card href="/api/docs/guides/codex-cli/" title="Codex CLI" icon="cube">Add a provider directly in config.toml.</card>
+</cards>

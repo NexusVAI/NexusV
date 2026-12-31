@@ -1,0 +1,53 @@
+---
+title: Prompt generation
+description: Draft a prompt or JSON Schema from a task description and test it with sample inputs.
+tab: models
+lead: false
+js: /api/assets/model-guide.js
+---
+<p>Use a <a href="/api/docs/guides/text/">text generation</a> request to write instructions for another request. Include a sample input and the result you expect.</p>
+
+<h2 id="overview">Describe the task</h2>
+<p>Suppose you want to turn meeting notes into a task list. Give the model a short brief like this:</p>
+<pre data-lang="text" data-title="Task description">Extract each task, owner, and due date from meeting notes.
+Input: Sam will send the proposal. We meet again on Friday.
+Expected: Send the proposal | Sam | unspecified
+The meeting date is not a deadline.</pre>
+
+<h2 id="prompts">Draft a prompt</h2>
+<h3 id="meta-prompts">Use a meta-prompt</h3>
+<p>A meta-prompt tells the model how to write a prompt. In a Responses request, put the following template in <code>instructions</code> and your task description in <code>input</code>.</p>
+<div id="content-switcher-meta-prompt" data-content-switcher-root>
+<label>Scenario <select aria-label="Scenario" data-guide-switch><option value="text-out">Text</option><option value="audio-out">Voice</option></select></label>
+<div data-content-switcher-pane data-value="text-out">
+<pre data-lang="text" data-title="Text meta-prompt">Write a system instruction for the task below.
+Specify the input, output format, and how to handle missing information.
+List any open questions separately from the instruction.</pre>
+</div>
+<div data-content-switcher-pane data-value="audio-out" hidden>
+<pre data-lang="text" data-title="Voice meta-prompt">Write short instructions for a voice assistant in this scenario.
+Describe its tone, what to confirm aloud, and how to resume after an interruption.
+Specify when to hand off and how to report an unconfirmed action.</pre>
+</div>
+</div>
+<h3 id="prompt-edits">Revise the draft</h3>
+<p>Test the draft on the example above and on new notes. If the model uses Friday as the deadline, show it the error. Ask for one change: “Only assign a date explicitly tied to the task.” Run both versions on the same cases.</p>
+
+<h2 id="schemas">Generate a JSON Schema</h2>
+<p>List the fields your application needs, their types, and when each is required. Ask for a schema for <a href="/api/docs/guides/responses/#structured-output">structured output</a> or <a href="/api/docs/guides/responses/#tools">function arguments</a>.</p>
+<h3 id="defining-a-constrained-meta-schema">Limit the field types</h3>
+<p>Specify how to represent missing values. For example, ask for a schema that requires a <code>due_date</code> field and accepts <code>null</code> when the date is unknown.</p>
+<pre data-lang="json" data-title="Example schema">{
+  "type": "object",
+  "properties": {"due_date": {"type": ["string", "null"]}},
+  "required": ["due_date"],
+  "additionalProperties": false
+}</pre>
+<h3 id="output-cleaning">Validate the draft</h3>
+<p>Check required fields, extra properties, and allowed values. In this example, accept <code>"due_date": null</code> and reject a record that omits <code>due_date</code>.</p>
+<h3 id="meta-schemas">Check the schema itself</h3>
+<p>A meta-schema defines the structure of a schema. Use it to validate generated schemas. Test the meaning of each field separately with sample records.</p>
+<cards>
+<card href="/api/docs/guides/prompt-engineering/" title="Prompt engineering">Compare prompt versions.</card>
+<card href="/api/docs/guides/structured-outputs/" title="Structured outputs" icon="cube">Use the schema in a request.</card>
+</cards>

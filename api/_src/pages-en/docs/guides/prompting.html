@@ -1,0 +1,33 @@
+---
+title: Overview
+description: Write a prompt, test it on real inputs, and reuse it in your application.
+tab: models
+lead: false
+---
+<p>A prompt is the set of instructions, examples, and context you send to a model. Start with a task you can check by reading the answer.</p>
+
+<h2 id="overview">Write your first prompt</h2>
+<p>Describe the task, what to return, and how to handle missing information. For example, to turn meeting notes into a task list:</p>
+<pre data-lang="text" data-title="Instructions">For each action item, list the task, owner, and due date.
+Write “unspecified” for any missing owner or date.
+If there are no action items, return “No action items.”</pre>
+<p>In <a href="/api/docs/guides/responses/#input">Responses</a>, put these rules in <code>instructions</code> and the notes in <code>input</code>. In Chat Completions, use a <code>system</code> message for the rules and a <code>user</code> message for the notes.</p>
+
+<h2 id="prompting-tools-and-techniques">Choose a technique</h2>
+<ul>
+<li>For inconsistent answers, add <a href="/api/docs/guides/prompt-engineering/#few-shot-learning">examples</a> that show how to handle tricky inputs.</li>
+<li>For answers your code parses, define a JSON Schema with <a href="/api/docs/guides/structured-outputs/">structured outputs</a> and validate the result.</li>
+<li>For repeated requests, put shared instructions first and variable inputs last to take advantage of <a href="/api/docs/guides/billing/#prompt-caching">prompt caching</a>.</li>
+</ul>
+
+<h2 id="refine-your-prompt">Test a change</h2>
+<p>Try notes with a deadline, notes without an owner, and notes with no tasks. If the model assigns a task to the speaker, add an example where the speaker names no owner. Change one instruction at a time and rerun the same cases.</p>
+
+<h2 id="prompts-in-your-application">Reuse a prompt</h2>
+<p>Store the template with your code and pass new values as function arguments. NexusVAI accepts inline prompts. If you have a hosted prompt ID, <a href="/api/docs/guides/prompting/migrate-from-prompt-object/">move the template into your application</a>.</p>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/text/" title="Text generation">Send a prompt and read the answer.</card>
+<card href="/api/docs/guides/prompt-engineering/" title="Prompt engineering" icon="cube">Refine instructions with examples and test cases.</card>
+</cards>

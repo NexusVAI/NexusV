@@ -1,0 +1,43 @@
+---
+title: Continue
+description: Add NexusVAI models to Continue in VS Code or JetBrains.
+tab: coding
+---
+<p><a href="https://continue.dev">Continue</a> reads model settings from <code>config.yaml</code>. Add a model with <code>provider: openai</code> and point <code>apiBase</code> at NexusVAI.</p>
+
+<h2 id="prerequisites">What you need</h2>
+<ul>
+<li>The Continue extension installed in VS Code or JetBrains.</li>
+<li>A <a href="/api/console/keys/">NexusVAI API key</a> and a <a href="/api/docs/models/">model ID</a>.</li>
+</ul>
+
+<h2 id="configure">Configure Continue</h2>
+<p>Open <strong>Settings</strong> in the Continue sidebar, or edit <code>~/.continue/config.yaml</code> directly. Keep the file's top-level <code>name</code>, <code>version</code>, and <code>schema</code>. Add this entry to <code>models</code> and replace <code>cancri_sk_...</code> with your key:</p>
+<pre data-lang="yaml" data-title="config.yaml">models:
+  - name: NexusVAI GPT-6.3 Astra
+    provider: openai
+    model: gpt-6.3-astra
+    apiBase: https://cn.nexusvai.xyz/v1
+    apiKey: cancri_sk_...</pre>
+<p>Continue shows <code>name</code> in the model picker and sends <code>model</code> in requests. To add another model, copy the list entry and change those two fields. Save the file.</p>
+
+<h2 id="verify">Verify the connection</h2>
+<p>Select <strong>NexusVAI GPT-6.3 Astra</strong> in the model picker. Send a chat message, then ask Agent to list the files in your project. Check recent requests with the same key:</p>
+<pre data-lang="bash" data-title="Check recent requests">curl "https://cn.nexusvai.xyz/v1/balance?limit=5" \
+  -H "Authorization: Bearer cancri_sk_..."</pre>
+<p>In <a href="/api/docs/guides/coding-tools/#verify"><code>recent_usage.data</code></a>, look for new entries with <code>model</code> set to <code>gpt-6.3-astra</code>.</p>
+
+<h2 id="troubleshooting">Troubleshoot</h2>
+<ul>
+<li><strong>Model missing from the picker.</strong> Check the YAML indentation. Each model belongs in the same <code>models</code> list.</li>
+<li><strong>Agent mode unavailable.</strong> Agent requires tool calling. If the model supports it, include <code>tool_use</code> in its <a href="https://docs.continue.dev/reference"><code>capabilities</code></a> list.</li>
+<li><code>404 model_not_found</code>: Match <code>model</code> to an ID from <code>GET /v1/models</code>.</li>
+<li><code>421 relay_path_not_supported</code>: Set <code>apiBase</code> to <code>https://cn.nexusvai.xyz/v1</code>.</li>
+</ul>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/chat-completions/" title="Chat Completions">Check the tool calling parameters.</card>
+<card href="/api/docs/models/" title="Model catalog" icon="cube">Compare models for chat and agent tasks.</card>
+<card href="/api/docs/guides/client-faq/" title="Client FAQ">Look up other client errors.</card>
+</cards>

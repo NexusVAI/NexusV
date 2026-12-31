@@ -1,0 +1,45 @@
+---
+title: Frontend prompting
+description: Describe the screen, interactions, and checks you want the model to implement.
+tab: models
+lead: false
+css: /api/assets/oai/markdown.css, /api/assets/oai/select.css, /api/assets/oai/segmented.css, /api/assets/model-guides/widgets/gallery.css
+js: /api/assets/model-guide.js
+---
+<p>Start with the task a person should be able to complete. Include the relevant component code, design conventions, and sample data so the model can work within your project.</p>
+
+<h2 id="describe-the-screen">Describe the screen</h2>
+<p>This example asks for a change to an existing invoice page. Put the prompt in <code>input</code> for <a href="/api/docs/guides/responses/#input">Responses</a> or a <code>user</code> message for Chat Completions.</p>
+<div class="not-prose my-6" data-astro-cid-gablthhq="">
+<div class="relative overflow-hidden rounded-2xl border border-primary-surface bg-surface shadow-[0_10px_28px_rgba(15,23,42,0.05)] dark:shadow-[0_16px_36px_rgba(0,0,0,0.28)]" data-astro-cid-gablthhq="">
+<div class="flex items-center justify-between gap-4 border-b border-primary-surface px-6 py-3" data-astro-cid-gablthhq="">
+<span class="text-sm font-medium text-secondary" data-astro-cid-gablthhq="">Prompt</span>
+<button aria-label="Copy prompt" class="_Button_6dmow_1 min-h-11 shrink-0 rounded-full px-3 text-sm text-secondary before:!bg-transparent hover:text-primary" data-astro-cid-gablthhq="true" data-color="secondary" data-guide-copy="Update the invoice page so a bookkeeper can find overdue invoices and open one for review.
+
+- Reuse the existing table, filters, and status labels.
+- Add an Overdue filter. Keep it selected when the user returns from an invoice.
+- On phones, keep the invoice number, due date, and amount visible.
+- Show a loading state. If nothing matches, offer to clear the filter. If loading fails, offer to retry.
+- Make the filter and invoice links usable with a keyboard.
+
+Return the component changes and a test that checks the filter after navigating back." data-size="md" data-state="closed" data-variant="ghost" type="button"><span class="_ButtonInner_6dmow_4"><span class="block relative h-[var(--button-icon-size)] w-[var(--button-icon-size)]" data-transition-position="absolute"><span class="_TransitionItem_1lpir_1 _TransitionGroupChild_1d6a5_1"><svg aria-hidden="true" fill="currentColor" height="1em" viewBox="0 0 24 24" width="1em"><path d="M8 6V3h13v14h-3v-2h1V5h-9v1zm-5 2h13v13H3zm2 2v9h9v-9z" fill-rule="evenodd"></path></svg></span></span><span data-guide-copy-label aria-live="polite">Copy prompt</span></span></button>
+</div>
+<div class="prompt-scroll-frame" data-astro-cid-gablthhq=""><div class="prompt-scroll prompt-scroll--header-actions max-h-96 overflow-y-auto" data-astro-cid-gablthhq=""><div class="prompt-scroll__content overflow-x-auto whitespace-pre-wrap leading-7 text-default/90 my-4" data-astro-cid-gablthhq="">Update the invoice page so a bookkeeper can find overdue invoices and open one for review.
+
+- Reuse the existing table, filters, and status labels.
+- Add an Overdue filter. Keep it selected when the user returns from an invoice.
+- On phones, keep the invoice number, due date, and amount visible.
+- Show a loading state. If nothing matches, offer to clear the filter. If loading fails, offer to retry.
+- Make the filter and invoice links usable with a keyboard.
+
+Return the component changes and a test that checks the filter after navigating back.</div></div></div>
+</div>
+</div>
+
+<h2 id="test-the-interaction">Test the interaction</h2>
+<p>Apply the changes locally. Select <strong>Overdue</strong>, open an invoice, and go back. The filter should still be active. Repeat with the keyboard and on a narrow screen.</p>
+<p>For a follow-up, send a screenshot and describe one mismatch: “The amount disappears on phones. Move the due date below the invoice number and keep the amount on the right.”</p>
+<cards>
+<card href="/api/docs/guides/code-generation/" title="Code generation">Define the scope of a change.</card>
+<card href="/api/docs/guides/images-vision/" title="Images and vision" icon="cube">Include a screenshot in a request.</card>
+</cards>

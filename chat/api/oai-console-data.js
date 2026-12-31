@@ -30,15 +30,12 @@
   // ⛔ 想重新引入的话，半径要 ≥24px 才看得出「平滑」，别再按 12/14 挂。
 
   function detectLang() {
-    // 控制台产品文案以中文为准；localStorage.lang=en 仍可强制英文模态框。
-    try {
-      var saved = localStorage.getItem("lang");
-      if (saved === "en") return "en";
-    } catch (e) {}
-    return "zh";
+    return window.NexusLang ? window.NexusLang.get() : "zh";
   }
 
   var LANG = detectLang();
+  var LOCALE = window.NexusLang ? window.NexusLang.locale() : "zh-CN";
+  function tr(text) { return window.NexusLang ? window.NexusLang.t(text) : text; }
 
   var LABELS = {
     credit: ["Credit remaining", "剩余额度"],
@@ -100,13 +97,13 @@
       confirm: "Confirm",
       create: "Create",
       creating: "Creating…",
-      createKeyTitle: "Create new secret key",
+      createKeyTitle: "Create API key",
       keyNameLabel: "Key name (optional)",
       keyGroupLabel: "Allowed model group (optional)",
       keyGroupAny: "All models (default, unrestricted)",
       keyInFlight: "In flight", keyToday: "Spent today", keySpent: "Lifetime spend", keyLast: "Last call", keyNever: "Never", keyNow: "Just now",
       keyGroupTag: "Group: ",
-      keyCreatedTitle: "Secret key created",
+      keyCreatedTitle: "API key created",
       keyCreatedHint: "Copy now — you won't see it again.",
       copy: "Copy",
       close: "Close",
@@ -121,11 +118,13 @@
       status: "Status",
       authLoadFail: "Failed to load auth scripts. Check network and refresh.",
       // 密钥页搜索 / 筛选（2026-09-07）
-      searchPlaceholder: "Search...",
+      searchPlaceholder: "Search by name or prefix…",
       searchAria: "Search API keys",
+      resultOne: "1 result",
       results: "{n} results",
       resultsOf: "{n} of {total} results",
       noMatch: "No keys match the current filters.",
+      callOne: "1 call",
       callsN: "{n} calls",
       clearFilter: "Clear filter",
       fAny: "Any",
@@ -140,7 +139,7 @@
       fAgeAfterOpt: "Within the last N days",
       fAgeBefore: "Older than {n} days",
       fAgeAfter: "Created in last {n} days",
-      fDaysUnit: "days ago",
+      fDaysUnit: "days",
       fCallsTitle: "Request count",
       fCallsMostOpt: "Top N most used",
       fCallsLeastOpt: "Top N least used",
@@ -149,7 +148,7 @@
       fKeysUnit: "keys",
       rangeAll: "All",
       // 日志页搜索 / 筛选 / 今日概览（2026-09-08）
-      logSearchPlaceholder: "Search by model...",
+      logSearchPlaceholder: "Search by model…",
       logSearchAria: "Search request logs",
       logNoMatch: "No requests match the current filters.",
       logTabResponses: "Responses",
@@ -347,6 +346,8 @@
   }
 
   function applyPageLocale() {
+    // Keep the original English snapshot. NexusLang handles the handwritten Chinese parts.
+    if (LANG === "en") return;
     document.documentElement.lang = "zh-CN";
     var pairs = [
       ["Credit remaining", "剩余额度"],
@@ -406,6 +407,7 @@
       // 首页工具卡
       ["Search the web in real-time", "实时联网搜索"],
       ["Upload, manage, and attach skills", "上传、管理并挂载技能"],
+      ["Speech-to-text or text-to-speech", "语音转文字或文字转语音"],
       // 日志页。Completions / Agent Traces / Conversations / ChatKit Threads
       // 四个页签已在 wireLogTabs 里删掉（本站没有这些产品线），对应汉化条目一并移除。
       ["Responses", "响应"],
@@ -425,6 +427,17 @@
       billing: "账单 · NexusVAI API",
     };
     if (titles[PAGE]) document.title = titles[PAGE];
+    var aria = {
+      "API key security guidance": "API 密钥安全指南",
+      "Dismiss navigation update": "关闭导航更新提示",
+      "Navigation tabs": "导航页签",
+      "N logo": "N 标志"
+    };
+    Object.keys(aria).forEach(function (label) {
+      document.querySelectorAll('[aria-label="' + label + '"]').forEach(function (item) {
+        item.setAttribute("aria-label", aria[label]);
+      });
+    });
     localizePatterns();
   }
 
@@ -466,7 +479,7 @@
     var node;
     while ((node = walker.nextNode())) {
       var raw = node.nodeValue;
-      if (!raw) continue;
+      if (!raw || node.parentElement.closest("[data-no-i18n],code,pre,script,style")) continue;
       var s = raw.trim();
       if (!s || s.length > 60 || !/[A-Za-z]/.test(s)) continue;
       if (s.length <= 60) {
@@ -525,7 +538,7 @@
       s.id = "nexusv-console-dismiss-fix";
       s.textContent =
         ".lkCln:before{pointer-events:none!important}" +
-        'button[aria-label="Dismiss navigation update"],' +
+        'button[data-cnc-dismiss-nav],' +
         'button[aria-label^="Dismiss update:"]{position:relative;z-index:2;pointer-events:auto}';
       document.head.appendChild(s);
     }
@@ -534,6 +547,7 @@
       'button[aria-label="Dismiss navigation update"]'
     );
     if (navBtn) {
+      navBtn.setAttribute("data-cnc-dismiss-nav", "");
       var navCard =
         navBtn.closest(".a6re5") ||
         navBtn.closest(".rxdQY") ||
@@ -590,12 +604,12 @@
     if (document.querySelector('link[href*="console.css"]')) return;
     var l = document.createElement("link");
     l.rel = "stylesheet";
-    l.href = "/chat/api/console.css?v=20261228-key-live";
+    l.href = "/chat/api/console.css?v=20261231-i18n";
     document.head.appendChild(l);
   }
 
   function nf(n) {
-    return (Number(n) || 0).toLocaleString();
+    return (Number(n) || 0).toLocaleString(LOCALE);
   }
 
   function esc(s) {
@@ -614,7 +628,7 @@
   function fmtMoney(v) {
     var n = Number(v);
     if (!isFinite(n)) n = 0;
-    return "¥" + n.toFixed(2);
+    return "¥" + n.toLocaleString(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
   function copyText(text) {
@@ -659,7 +673,7 @@
       return {};
     });
     if (!r.ok) {
-      throw Object.assign(new Error(d.message || d.error || r.statusText), {
+      throw Object.assign(new Error(tr(d.message || d.error || r.statusText)), {
         status: r.status,
         body: d,
       });
@@ -676,7 +690,7 @@
     );
     while (walker.nextNode()) {
       var n = walker.currentNode;
-      if (n.nodeValue && n.nodeValue.trim() === text) out.push(n);
+      if (n.nodeValue && n.nodeValue.trim() === text && !n.parentElement.closest("[data-no-i18n],code,pre,script,style")) out.push(n);
     }
     return out;
   }
@@ -787,20 +801,17 @@
 
   function updateUserChip(user) {
     var email = (user && user.email) || "";
-    var name = email.split("@")[0] || "User";
-    var initial = name.charAt(0).toUpperCase() || "U";
-    // ⛔ 必须同时替换英文原文与已汉化的「个人」（2026-08-15 实测 bug）：
-    // boot 里 applyPageLocale() 先跑（:1488）把 "Personal" 换成 "个人"，
-    // updateUserChip 后跑（:1496）再找 "Personal" 就已经找不到了 → 芯片永远停在「个人」。
-    // oai-billing.js 里的调用顺序恰好相反（先 chip 后 locale），所以两个页面表现不同。
-    // 这里对两种文案都替换，让结果与调用顺序无关。
-    replaceAllText("Personal", email || name);
-    replaceAllText("个人", email || name);
-    document.querySelectorAll("span, div").forEach(function (node) {
-      if (node.childNodes.length === 1 && node.textContent === "P") {
-        node.textContent = initial;
-      }
-    });
+    // Target the chip, not every occurrence of Personal / 个人 (also valid user data).
+    var name = document.querySelector("._8xLvG ._6UBrL");
+    var initial = document.querySelector("._8xLvG .bJhsr");
+    if (name) {
+      name.setAttribute("data-no-i18n", "");
+      name.textContent = email || tr("用户");
+    }
+    if (initial) {
+      initial.setAttribute("data-no-i18n", "");
+      initial.textContent = email.charAt(0).toUpperCase() || "U";
+    }
     decorateUserChip(email);
     if (user && user.id) watchTrustedBadge(user.id);
   }
@@ -865,7 +876,7 @@
   function toggleChipMenu(anchor, email) {
     if (chipMenuEl) { closeChipMenu(); return; }
     var items = [
-      { label: "复制邮箱", sub: email, act: function () { copyText(email); flashChipHint(anchor, "已复制邮箱"); } },
+      { label: "复制邮箱", sub: email, raw: true, act: function () { copyText(email); flashChipHint(anchor, "已复制邮箱"); } },
       { label: "账号设置", sub: "在聊天页打开", act: function () { window.location.href = CHAT_SETTINGS_URL + "&pane=account"; } },
       { label: "可信用户访问计划", sub: "了解个人权益、申请或查看进度", href: "/api/trusted-access/" },
       // 2026-08-18 晚：邀请奖励从「重置卡」改为「¥1 API 额度」；「重置卡」这一项
@@ -874,25 +885,28 @@
       { label: "邀请好友", sub: "查看邀请链接与人数", act: function () { window.location.href = CHAT_SETTINGS_URL + "&pane=invite"; } },
       // 2026-11-30：导出当前登录账号的账单（Excel）。账号以点击时的会话为准，见 console-export.js。
       { label: "导出账单", sub: "请求、扣费、流水 · Excel", act: function () { startExport(anchor); } },
+      window.NexusLang && { label: "语言", sub: window.NexusLang.label(), raw: true, act: function () { window.NexusLang.toggle(); } },
       { label: "退出登录", sub: "", act: function () { doSignOut(); } },
     ];
     if (!email) items.shift();
     var m = el("div");
     m.setAttribute("data-cnc-chip-menu", "1");
     m.style.cssText =
-      "position:fixed;z-index:99998;min-width:236px;padding:6px;border-radius:12px;" +
+      "position:fixed;z-index:99998;min-width:236px;max-height:calc(100vh - 16px);overflow-y:auto;padding:6px;border-radius:12px;" +
       "background:var(--color-surface,#fff);color:var(--color-text,#0d0d0d);" +
       "border:1px solid var(--color-border,#e5e5e2);box-shadow:0 12px 32px rgba(0,0,0,.18)";
     items.forEach(function (it) {
+      if (!it) return;
       var row = el(it.href ? "a" : "div");
       if (it.href) row.href = it.href;
       row.style.cssText =
         "padding:8px 10px;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;gap:2px;color:inherit;text-decoration:none";
-      var t = el("div"); t.textContent = it.label; t.style.cssText = "font-size:13px;font-weight:600";
+      var t = el("div"); t.textContent = tr(it.label); t.style.cssText = "font-size:13px;font-weight:600";
       row.appendChild(t);
       if (it.sub) {
         var s = el("div");
-        s.textContent = it.sub;
+        if (it.raw) s.setAttribute("data-no-i18n", "");
+        s.textContent = it.raw ? it.sub : tr(it.sub);
         s.style.cssText =
           "font-size:11.5px;color:var(--color-text-secondary,#6b6b6b);overflow:hidden;" +
           "text-overflow:ellipsis;white-space:nowrap;max-width:210px";
@@ -936,7 +950,7 @@
   }
 
   // ── 导出账单 ──
-  var EXPORT_SRC = "/chat/api/console-export.js?v=20261130-export";
+  var EXPORT_SRC = "/chat/api/console-export.js?v=20261231-i18n";
   var exportLoad = null;
   function loadExporter() {
     if (window.CancriConsoleExport) return Promise.resolve();
@@ -974,7 +988,10 @@
     showExportToast("正在准备导出…");
     loadExporter()
       .then(function () { return window.CancriConsoleExport.run(function (msg) { showExportToast(msg); }); })
-      .then(function (r) { showExportToast("已导出 " + r.usage + " 条请求、" + r.ledger + " 条流水", "ok"); })
+      .then(function (r) {
+        showExportToast(LANG === "en" ? "Exported · Requests: " + nf(r.usage) + " · Transactions: " + nf(r.ledger)
+          : "已导出 " + nf(r.usage) + " 条请求、" + nf(r.ledger) + " 条流水", "ok");
+      })
       .catch(function (e) {
         if (e && e.code === "not_logged_in" && window.PlatformAuth) { window.PlatformAuth.redirectToLogin(); return; }
         showExportToast((e && e.message) || "导出失败，请稍后重试。", "err");
@@ -1316,7 +1333,7 @@
         return selectableGroups((d && d.models) || []).map(function (g) {
           // g.count 是**组内线路条数**，不是分组数量。写「个分组」会让用户以为
           // 选一项等于选 N 个分组（2026-08-21 审计 findings 3）。
-          return { value: g.id, label: g.label + "（" + g.count + " 条线路）" };
+          return { value: g.id, label: tr(g.label) + (LANG === "en" ? " (" + nf(g.count) + " routes)" : "（" + nf(g.count) + " 条线路）") };
         });
       })
       .catch(function () { return []; });
@@ -1431,7 +1448,7 @@
   }
 
   function wireCreateKeyButton(onCreate) {
-    var needles = ["Create new secret key", "创建新密钥", "Create an API key", "创建 API 密钥"];
+    var needles = ["Create new secret key", "创建新密钥", "Create an API key", "创建 API 密钥", "Create API key"];
     document.querySelectorAll("button").forEach(function (btn) {
       var txt = (btn.textContent || "").replace(/\s+/g, " ").trim();
       var hit = false;
@@ -1444,6 +1461,9 @@
       if (!hit) return;
       if (btn.dataset.cncKeyWired === "1") return;
       btn.dataset.cncKeyWired = "1";
+      findTextNodes("Create new secret key", btn).forEach(function (node) {
+        node.nodeValue = " " + t("createKeyTitle");
+      });
       btn.addEventListener(
         "click",
         function (e) {
@@ -1488,7 +1508,7 @@
   function keyMoney(micro) {
     if (micro == null) return "—";
     var n = Number(micro);
-    return "¥" + (n / 1e6).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: n > 0 && n < 10000 ? 6 : 2 });
+    return "¥" + (n / 1e6).toLocaleString(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: n > 0 && n < 10000 ? 6 : 2 });
   }
 
   function inFlightText(k) {
@@ -1587,9 +1607,9 @@
       countEl.textContent =
         keys.length !== keysAll.length
           ? t("resultsOf")
-              .replace("{n}", keys.length)
-              .replace("{total}", keysAll.length)
-          : t("results").replace("{n}", keys.length);
+              .replace("{n}", nf(keys.length))
+              .replace("{total}", nf(keysAll.length))
+          : t(LANG === "en" && keys.length === 1 ? "resultOne" : "results").replace("{n}", nf(keys.length));
     }
 
     var emptyBlock = mount.querySelector("._4d2eR");
@@ -1624,7 +1644,7 @@
         var prefix = k.key_prefix || k.prefix || "cancri_sk_…";
         var name = k.name || k.label || "default";
         var created = k.created_at
-          ? new Date(k.created_at).toLocaleDateString("zh-CN")
+          ? new Date(k.created_at).toLocaleDateString(LOCALE)
           : "—";
         var id = k.id || k.key_id || "";
         var meta = [];
@@ -1634,10 +1654,10 @@
           meta.push(esc(t("keyGroupTag")) + esc(String(k.allowed_group)));
         }
         // 有「按调用次数筛前 N 把」这个筛选，就必须把次数摆出来，否则用户无从判断
-        meta.push(t("callsN").replace("{n}", nf(keyCallCount(k))));
+        meta.push(t(LANG === "en" && keyCallCount(k) === 1 ? "callOne" : "callsN").replace("{n}", nf(keyCallCount(k))));
         return (
           '<div class="api-key-row">' +
-          '<div class="cnc-key-main">' +
+          '<div class="cnc-key-main" data-no-i18n>' +
           '<div class="cnc-key-name">' + esc(name) + "</div>" +
           '<div class="cnc-key-prefix">' + esc(prefix) + "</div>" +
           '<div class="cnc-key-meta"><span>' + meta.join("</span><span>") + "</span></div>" +
@@ -1645,7 +1665,7 @@
           '<div class="cnc-key-stat"><span>' + esc(t("keyInFlight")) + '</span><strong class="cnc-key-inflight" data-key-inflight="' + esc(id) + '" data-active="' + (k.in_flight > 0 ? "1" : "0") + '">' + esc(inFlightText(k)) + '</strong></div>' +
           '<div class="cnc-key-stat"><span>' + esc(t("keyToday")) + '</span><strong>' + esc(keyMoney(k.today_spent_micro)) + '</strong></div>' +
           '<div class="cnc-key-stat"><span>' + esc(t("keySpent")) + '</span><strong>' + esc(keyMoney(k.spent_micro)) + '</strong></div>' +
-          '<div class="cnc-key-stat"><span>' + esc(t("keyLast")) + '</span><strong title="' + esc(k.last_used_at ? new Date(k.last_used_at).toLocaleString() : '') + '">' + esc(lastCall(k.last_used_at)) + '</strong></div>' +
+          '<div class="cnc-key-stat"><span>' + esc(t("keyLast")) + '</span><strong title="' + esc(k.last_used_at ? new Date(k.last_used_at).toLocaleString(LOCALE) : '') + '">' + esc(lastCall(k.last_used_at)) + '</strong></div>' +
           '<div class="cnc-key-side">' +
           '<span class="cnc-key-date" title="创建日期">' + esc(created) + "</span>" +
           '<button type="button" class="cnc-key-revoke" data-del-key="' +
@@ -2112,12 +2132,12 @@
     if (a >= 1e9) return (v / 1e9).toFixed(a >= 1e10 ? 1 : 2).replace(/\.0+$/, "") + "B";
     if (a >= 1e6) return (v / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace(/\.0+$/, "") + "M";
     if (a >= 1e4) return (v / 1e3).toFixed(1).replace(/\.0$/, "") + "k";
-    return v.toLocaleString("en-US");
+    return v.toLocaleString(LOCALE);
   }
 
   function microMoney(micro) {
     var v = (Number(micro) || 0) / 1e6;
-    return "¥" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: v > 0 && v < 1 ? 4 : 2 });
+    return "¥" + v.toLocaleString(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: v > 0 && v < 1 ? 4 : 2 });
   }
 
   function hitTone(h) {
@@ -2250,7 +2270,7 @@
         return seen[b] - seen[a] || a.localeCompare(b);
       })
       .map(function (m) {
-        return { v: m, label: m + "（" + nf(seen[m]) + "）" };
+        return { v: m, label: m + (LANG === "en" ? " (" + nf(seen[m]) + ")" : "（" + nf(seen[m]) + "）") };
       });
   }
 
@@ -2418,8 +2438,8 @@
     if (countEl) {
       countEl.textContent =
         rows.length !== logsAll.length
-          ? t("resultsOf").replace("{n}", rows.length).replace("{total}", logsAll.length)
-          : t("results").replace("{n}", rows.length);
+          ? t("resultsOf").replace("{n}", nf(rows.length)).replace("{total}", nf(logsAll.length))
+          : t(LANG === "en" && rows.length === 1 ? "resultOne" : "results").replace("{n}", nf(rows.length));
     }
     renderLogFilterChips();
     renderLogSummary(rows);
@@ -2467,7 +2487,7 @@
       }) +
         (rows.length > LOG_ROW_CAP
           ? '<div class="cnc-keys-empty">' +
-            esc(t("resultsOf").replace("{n}", LOG_ROW_CAP).replace("{total}", rows.length)) + "</div>"
+            esc(t("resultsOf").replace("{n}", nf(LOG_ROW_CAP)).replace("{total}", nf(rows.length))) + "</div>"
           : "");
       var nextScroll = list.querySelector(".cnc-log-scroll");
       if (nextScroll && scrollLeft) nextScroll.scrollLeft = scrollLeft;
@@ -2494,7 +2514,7 @@
         .map(function (r) {
           var ok = logIsOk(r);
           return (
-            "<tr><td>" + esc(new Date(r.created_at).toLocaleString("zh-CN")) + "</td>" +
+            "<tr><td>" + esc(new Date(r.created_at).toLocaleString(LOCALE)) + "</td>" +
             "<td>" + esc(r.model || "—") + "</td>" +
             '<td class="num">' + nf(r.tokens_in) + "</td>" +
             '<td class="num">' + nf(r.tokens_out) + "</td>" +
@@ -2506,7 +2526,7 @@
       "</tbody></table>" +
       (rows.length > LOG_ROW_CAP
         ? '<div class="cnc-keys-empty">' +
-          esc(t("resultsOf").replace("{n}", LOG_ROW_CAP).replace("{total}", rows.length)) +
+          esc(t("resultsOf").replace("{n}", nf(LOG_ROW_CAP)).replace("{total}", nf(rows.length))) +
           "</div>"
         : "");
   }
@@ -2786,7 +2806,7 @@
           .map(function (o) {
             return (
               "<tr><td>" +
-              esc(new Date(o.created_at).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })) +
+              esc(new Date(o.created_at).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })) +
               "</td><td>" + esc(METHOD_LABEL[o.method] || o.method || "—") +
               '</td><td class="num">' + esc(fmtMoney(o.amount_cny)) +
               '</td><td class="num">' +
@@ -2887,7 +2907,7 @@
       "@media (min-width:768px){main.sm8f7[data-sidebar=collapsed] .cnc-trusted{display:none}}" +
       ".cnc-theme-btn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;margin-left:4px;border:0;border-radius:8px;background:transparent;color:var(--color-text-secondary,inherit);cursor:pointer}" +
       ".cnc-theme-btn:hover{background:var(--color-background-primary-soft,rgba(127,127,127,.12));color:var(--color-text,inherit)}" +
-      "section._3s6q5.y5pFn .OQedc:empty::before{content:'（更新内容待填写）';display:block;padding:12px 0;color:var(--color-text-secondary,#888);font-size:14px}" +
+      "section._3s6q5.y5pFn .OQedc:empty::before{content:'" + tr("暂无更新") + "';display:block;padding:12px 0;color:var(--color-text-secondary,#888);font-size:14px}" +
       /* overview sparkline 穿模：卡片内强制裁切 */
       // ⚠ 不要给 .recharts-wrapper / svg 设 max-width：它们的父级是 recharts 那层
       // width:0;height:0 的测量容器，百分比会解析成 0，整张图直接消失。
@@ -2996,9 +3016,10 @@
 
   function wireSidebarCollapse() {
     var main = document.querySelector("main.sm8f7[data-sidebar]");
-    var btn = document.querySelector('button.O3ygq.FzNxy[aria-label*="侧边栏"], button.O3ygq.FzNxy');
+    var btn = document.querySelector("button.O3ygq.FzNxy");
     if (!main || !btn || btn.dataset.cncCollapseWired === "1") return;
     btn.dataset.cncCollapseWired = "1";
+    btn.setAttribute("aria-label", tr("收起侧边栏"));
 
     var animTimer = 0;
     function setCollapsed(collapsed, instant) {
@@ -3103,8 +3124,8 @@
       if (title) title.textContent = m.name;
       if (desc) desc.remove();
       var groups = card.querySelectorAll(".j4lZ6");
-      if (groups[0]) groups[0].setAttribute("aria-label", m.name + " top action");
-      if (groups[1]) groups[1].setAttribute("aria-label", m.name + " bottom action");
+      if (groups[0]) groups[0].setAttribute("aria-label", m.name + " · " + tr("模型详情"));
+      if (groups[1]) groups[1].setAttribute("aria-label", m.name + " · " + tr("调用示例"));
       rewriteActionLinks(card, m.id);
     });
     // remove leftover cards beyond featured set

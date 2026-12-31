@@ -1,34 +1,33 @@
 ---
 title: 概览
-description: 在 NexusVAI API 中创建、优化和维护提示词。
+description: 编写提示词，用实际输入测试，再在应用中复用。
 tab: models
 lead: false
 ---
-<p>提示词是你发送给模型的任务说明、示例与上下文。使用 <strong>NexusVAI API</strong> 时，把稳定的规则和每次变化的用户输入分开，便于维护、测试，也便于比较不同模型的效果。</p>
+<p>提示词是您发给模型的指令、示例和上下文。先选一个读完回答就能判断对错的任务。</p>
 
-<h2 id="overview">概览</h2>
-<p>先说明任务目标、输入边界和期望输出。对于不确定的情况，明确模型应该追问、回答「信息不足」，还是返回一个可供程序检查的状态。</p>
+<h2 id="overview">编写第一条提示词</h2>
+<p>说明任务、要返回的内容，以及如何处理缺失的信息。例如，把会议记录整理成任务清单：</p>
+<pre data-lang="text" data-title="指令">为每个待办事项列出任务、负责人和截止日期。
+缺少负责人或日期时，写「未说明」。
+如果没有待办事项，返回「无待办事项」。</pre>
+<p>使用 <a href="/api/docs/guides/responses/#input">Responses</a> 时，把规则放在 <code>instructions</code>，会议记录放在 <code>input</code>。使用 Chat Completions 时，用 <code>system</code> 消息发送规则，用 <code>user</code> 消息发送会议记录。</p>
 
-<h2 id="prompting-tools-and-techniques">提示工具与技巧</h2>
+<h2 id="prompting-tools-and-techniques">选择方法</h2>
 <ul>
-<li><a href="/api/docs/guides/billing/#prompt-caching">提示缓存</a>：把可复用的固定前缀放在开头，变化的输入放在后面；是否命中取决于模型和请求。</li>
-<li><a href="/api/docs/guides/prompt-engineering/">提示词工程</a>：用任务约束、示例和上下文提高结果的稳定性。</li>
-<li><a href="/api/docs/guides/structured-outputs/">结构化输出</a>：把字段要求写成 JSON Schema，并在应用侧验证。</li>
+<li>回答不一致时，添加<a href="/api/docs/guides/prompt-engineering/#few-shot-learning">示例</a>，演示如何处理容易出错的输入。</li>
+<li>代码需要解析回答时，用<a href="/api/docs/guides/structured-outputs/">结构化输出</a>定义 JSON Schema，并校验结果。</li>
+<li>重复请求时，把共用指令放在开头，把变化的输入放在末尾，以便使用<a href="/api/docs/guides/billing/#prompt-caching">提示缓存</a>。</li>
 </ul>
 
-<h2 id="refine-your-prompt">优化你的提示词</h2>
-<ul>
-<li>在 Responses 的 <code>instructions</code> 或 Chat Completions 的 <code>system</code> 消息中写整体规则，在用户输入中提供本轮任务和材料。</li>
-<li>用清楚的标签或分段区分示例、参考资料和指令。</li>
-<li>每次只改一个关键设置，用一组代表性输入比较升级前后的输出。</li>
-</ul>
+<h2 id="refine-your-prompt">测试改动</h2>
+<p>分别用写明截止日期、没有负责人和没有任务的会议记录测试。如果模型把任务分给了发言人，添加一个发言人未指定负责人的示例。每次只改一条指令，再运行同一组用例。</p>
 
-<h2 id="prompts-in-your-application">在应用中使用提示词</h2>
-<p>NexusVAI API 不支持托管的提示词 ID。把提示词存进应用的版本控制，用函数参数填入动态值，再将结果作为 <code>instructions</code> 和 <code>input</code> 发送给 <a href="/api/docs/guides/responses/#input">Responses API</a>。</p>
-<p>现有集成如果使用提示词对象，可按<a href="/api/docs/guides/prompting/migrate-from-prompt-object/">迁移指南</a>转成内联请求。</p>
+<h2 id="prompts-in-your-application">复用提示词</h2>
+<p>把模板和代码放在一起，用函数参数传入新值。NexusVAI 接受内联提示词。如果您使用托管的提示词 ID，请<a href="/api/docs/guides/prompting/migrate-from-prompt-object/">将模板移到应用中</a>。</p>
 
-<h2 id="next-steps">后续步骤</h2>
+<h2 id="next-steps">下一步</h2>
 <cards>
-<card href="/api/docs/guides/text/" title="文本生成">发出第一条提示词并读取回复。</card>
-<card href="/api/docs/guides/prompt-engineering/" title="提示词工程" icon="cube">为你的任务设计指令和示例。</card>
+<card href="/api/docs/guides/text/" title="文本生成">发送提示词并读取回答。</card>
+<card href="/api/docs/guides/prompt-engineering/" title="提示词工程" icon="cube">用示例和测试用例改进指令。</card>
 </cards>

@@ -15,379 +15,454 @@
       page_title: 'Terms of Service | NexusV',
       heading: 'Terms of Service',
       category: 'Legal',
-      effective: 'Last updated: October 8, 2026 · Effective: October 8, 2026',
+      effective: 'Last updated: 31 December 2026 · Effective: 31 December 2026',
       meta_description: 'NexusVAI Terms of Service, defining the rights and obligations of both parties, service scope, acceptable use, intellectual property, disclaimers, indemnification and dispute resolution.',
       content: `
+            <p>These Terms of Service are a binding agreement between you and the individual who operates NexusVAI (“we” or “the operator”). They govern your use of NexusVAI (“the Service”).</p>
+
             <div class="legal-toc" aria-label="Table of contents">
-                <p class="legal-toc-title">Table of Contents</p>
+                <p class="legal-toc-title">Contents</p>
                 <ol>
-                    <li><a href="#s1">Acceptance of Terms</a></li>
-                    <li><a href="#s2">Service Description</a></li>
-                    <li><a href="#s3">Account and Login</a></li>
-                    <li><a href="#s4">Acceptable Use</a></li>
-                    <li><a href="#s5">User Representations and Warranties</a></li>
-                    <li><a href="#s6">Content and Intellectual Property</a></li>
-                    <li><a href="#s7">API Use</a></li>
-                    <li><a href="#s8">Payment, Subscription and Refund</a></li>
-                    <li><a href="#s9">Service Changes, Suspension and Termination</a></li>
-                    <li><a href="#s10">Logs and Records</a></li>
-                    <li><a href="#s11">Disclaimers and Limitation of Liability</a></li>
+                    <li><a href="#s1">Accepting these Terms</a></li>
+                    <li><a href="#s2">Our services</a></li>
+                    <li><a href="#s3">Your account</a></li>
+                    <li><a href="#s4">Acceptable use</a></li>
+                    <li><a href="#s5">Your representations and warranties</a></li>
+                    <li><a href="#s6">Content and intellectual property</a></li>
+                    <li><a href="#s7">API use and teams</a></li>
+                    <li><a href="#s8">Payments, subscriptions and refunds</a></li>
+                    <li><a href="#s9">Changes, suspension and termination</a></li>
+                    <li><a href="#s10">Logs and records</a></li>
+                    <li><a href="#s11">Disclaimers and limits on liability</a></li>
                     <li><a href="#s12">Indemnification</a></li>
-                    <li><a href="#s13">Governing Law and Dispute Resolution</a></li>
-                    <li><a href="#s14">Amendments to the Terms</a></li>
-                    <li><a href="#s15">Operator and Contact Us</a></li>
+                    <li><a href="#s13">Governing law and disputes</a></li>
+                    <li><a href="#s14">Changes to these Terms</a></li>
+                    <li><a href="#s15">Operator and contact details</a></li>
                 </ol>
             </div>
 
-            <h2 id="s1">1. Acceptance of Terms</h2>
-            <p>These Terms of Service (hereinafter “the Terms”) constitute a legally binding agreement between you and the operator of NexusVAI (a natural person, hereinafter “we” or “the Operator”) regarding your use of NexusVAI (hereinafter “the Service”). By registering for, logging into, or otherwise using the Service, you represent that you have read, understood, and agreed to be bound by all provisions of these Terms. If you do not agree to any part of these Terms, please stop using the Service immediately.</p>
-            <p><strong>Special Notice:</strong> Content in these Terms that is presented in bold, underlined, or otherwise reasonably brought to your attention may include provisions that limit or exclude the liability of the Operator, impose additional obligations on you, or restrict your rights. Please read them carefully before registering, logging in, or making any payment, and use the Service only after fully understanding them.</p>
+            <h2 id="s1">1. Accepting these Terms</h2>
+            <p>By registering, signing in or otherwise using the Service, you are deemed to have read, understood and accepted these Terms in full. If you disagree with any part, stop using the Service immediately.</p>
+            <p><strong>Read these Terms carefully before you register, sign in or pay.</strong> Terms we highlight in bold, by underlining or by other reasonable means may limit or exclude our liability, increase your responsibilities or restrict your rights. Use the Service only once you fully understand these Terms.</p>
 
-            <h2 id="s2">2. Service Description</h2>
-            <p>NexusVAI is a technical access and dialogue platform that aggregates third-party artificial intelligence models, providing you with web-based chat, the Cancri Code desktop client, and an Open API. <strong>The Service only provides model-call aggregation, request forwarding, account management, billing and technical support. It does not participate in the training of third-party models, does not manually review model outputs, and is not the creator or publisher of any model output.</strong></p>
-            <p>To complete request forwarding and ensure service quality, we may perform necessary format conversion, protocol adaptation, routing selection, caching, security inspection, rate control, content filtering and error handling on your requests; however, the final model output is generated by the third-party model service provider you select.</p>
-            <p>The Service is provided on an “as is” and “as available” basis. To the maximum extent permitted by applicable law, we make no express or implied warranties, including of merchantability, fitness for a particular purpose, non-infringement, uninterrupted availability, error-free operation, or full compatibility with any third-party service. We are not responsible for the availability, output quality, content accuracy, policy changes or technical interruptions of third-party model service providers. The Service is maintained by an individual with existing technology and resources and does not commit to any SLA, uptime, or specific response time.</p>
-            <p>The Service is available to users worldwide. If the Service is prohibited in your jurisdiction, or if you are a sanctioned country, region, entity or individual, please do not register or use the Service.</p>
-            <p>Brand relationship: NexusVAI is an independent product line spun off from NexusV — NexusV focuses on GTA V single-player mods, while NexusVAI focuses on artificial general intelligence (AGI) research and AI services; the Cancri model family, Cancri Code, and related products all belong to NexusVAI. Both are maintained by the same operator but are independent in product positioning, technical architecture, and target audience.</p>
+            <h2 id="s2">2. Our services</h2>
+            <p>NexusVAI gives you access to third-party AI models through web chat, the Cancri Code desktop app and the public API. <strong>We only aggregate model access, forward requests, manage accounts, handle billing and provide technical support. We do not participate in training third-party models or manually review their outputs. We are not the creator or publisher of those outputs.</strong></p>
+            <p>To forward your requests and maintain service quality, we may, as necessary, convert formats, adapt protocols, select routes, cache requests, run security checks, limit request rates, filter content and handle errors. The third-party model provider you select generates the final output.</p>
+            <p><strong>We provide the Service “as is” and “as available”.</strong> To the fullest extent permitted by applicable law, we disclaim all express and implied warranties. These include merchantability, fitness for a particular purpose, non-infringement, continuous availability, error-free operation and full compatibility with any third-party service.</p>
+            <p>We are not responsible for third-party model providers’ availability, output quality, accuracy, policy changes or technical interruptions. An individual maintains the Service with the technology and resources available. We offer no service level agreement (SLA) or guarantees about uptime or response times.</p>
+            <p><strong>Availability.</strong> We offer the Service worldwide. Do not register or use the Service if your jurisdiction prohibits its use or if you are an individual or entity subject to sanctions.</p>
+            <p><strong>Our brands.</strong> NexusVAI grew out of NexusV as an independent product line. NexusV focuses on single-player mods for GTA V. NexusVAI focuses on artificial general intelligence (AGI) research and AI services. Its products include the Cancri models and Cancri Code. Both brands share an operator and have distinct product goals, technical architectures and user bases.</p>
 
-            <h2 id="s3">3. Account and Login</h2>
-            <h3>3.1 Registration Method</h3>
-            <p>The Service uses email one-time password (OTP) login; no account password is set. You must provide a real, valid email address that can receive messages, and complete login after receiving the verification code.</p>
+            <h2 id="s3">3. Your account</h2>
+            <h3 id="s3-1">3.1 Registration and sign-in</h3>
+            <p>Provide a valid email address that you can access. We use one-time email codes for registration and sign-in. After registering, you may set an optional password in Settings.</p>
 
-            <h3>3.2 Account Responsibility</h3>
-            <p>You should keep the email address and verification code used for login secure and are fully responsible for all operations performed through your account. If you discover any unauthorized use of your account, please notify us immediately through the contact information at the end of these Terms.</p>
+            <h3 id="s3-2">3.2 Account security</h3>
+            <p>You must safeguard your email account, sign-in codes and any password you set. You are fully responsible for all activity on your account. If you discover unauthorized use, <a href="#s15">contact us</a> immediately.</p>
 
-            <h3>3.3 One Account Per Person</h3>
-            <p>Each natural person may in principle register only one account. You may not register accounts in bulk, or sell, rent, lend, transfer or share accounts. If any violation of the above is discovered, we have the right to freeze or cancel the relevant accounts immediately and reserve the right to pursue legal liability. If several people need to use the API together, please use the Team feature described in Section 7.2 instead of sharing an account or API Key.</p>
+            <h3 id="s3-3">3.3 One account per person</h3>
+            <p>As a rule, each individual may register only one account. You may not register accounts in bulk or buy, sell, rent out, borrow, transfer or share accounts. We may immediately freeze or close accounts that violate these rules and reserve the right to pursue legal action.</p>
+            <p>To use the API together, use <a href="#s7-2">teams</a>. Do not share accounts or API keys.</p>
 
-            <h3>3.4 Age Restriction</h3>
-            <p>The Service is not directed to children under 14 years of age. If you are under 14, please do not register an account. If you discover that a child under 14 is using the Service, please contact us immediately; we will terminate the relevant account and handle the data in accordance with the <a href="privacy.html">Privacy Policy</a> after verification.</p>
+            <h3 id="s3-4">3.4 Minimum age</h3>
+            <p>The Service is not intended for children under 14. If you are under 14, do not register. If you learn that a child under 14 uses the Service, <a href="#s15">contact us</a> promptly. Once we verify this, we will close the account and handle the data under our <a href="privacy.html">Privacy Policy</a>.</p>
 
-            <h2 id="s4">4. Acceptable Use</h2>
-            <p>When using the Service, you may not engage in any of the following conduct:</p>
+            <h2 id="s4">4. Acceptable use</h2>
+            <p>When using the Service, you must not:</p>
             <ol>
-                <li>Violate the laws and regulations of the People’s Republic of China, or the laws and regulations of your jurisdiction;</li>
-                <li>Use the Service for activities that violate export controls, economic sanctions, anti-money laundering, counter-terrorism financing or other laws and regulations, or provide services to sanctioned countries, regions, entities or individuals;</li>
-                <li>Generate, transmit or store illegal or harmful content involving terrorism, violence, pornography, gambling, drugs, cults, ethnic hatred, disinformation, etc.;</li>
-                <li>Infringe the copyrights, trademark rights, patent rights, portrait rights, privacy rights, trade secrets or other lawful rights and interests of others;</li>
-                <li>Use automated scripts, crawlers, robots or unofficial clients to access the Service’s web or desktop clients (including simulating web requests, scraping internal endpoints or reusing login sessions); programmatic calls made through the open API with your own valid API Key, and the third-party tools listed in the <a href="/api/docs/">API Documentation</a>, are not restricted by this item;</li>
-                <li>Circumvent, bypass, interfere with or disrupt the Service’s access control, quota limits, verification codes, rate limits or security mechanisms;</li>
-                <li>Carry out denial-of-service attacks, injection attacks, vulnerability probing, reverse engineering, decompilation, disassembly or other destructive acts against the Service;</li>
-                <li>Register or use an account by deception, forgery or impersonation of another person;</li>
-                <li>Use the Service’s free quota, subscription benefits, activation codes or API resources for unauthorized commercial resale, secondary sales, large-scale distribution or provision of paid services to third parties;</li>
-                <li>Engage in any conduct that may harm the Service, other users or third parties’ lawful rights and interests.</li>
+                <li>Violate the laws or regulations of the People’s Republic of China or your jurisdiction.</li>
+                <li>Violate export controls, economic sanctions, laws against money laundering or terrorist financing, or other applicable rules. Do not provide services to sanctioned countries, regions, entities or individuals.</li>
+                <li>Generate, distribute or store illegal or harmful content, including content involving terrorism, violence, pornography, gambling, drugs, cults, ethnic hatred or false information.</li>
+                <li>Infringe anyone’s copyrights, trademarks, patents, rights to their likeness, privacy, trade secrets or other lawful rights or interests.</li>
+                <li>Access the website or desktop app using automated scripts, crawlers, bots or unofficial clients. This includes simulating web requests, scraping internal endpoints and reusing sign-in sessions. This restriction excludes programmatic calls to the public API with your own valid API key and third-party integrations listed in the <a href="/api/docs/">API documentation</a>.</li>
+                <li>Evade, bypass, interfere with or disable access controls, quotas, verification codes, rate limits or security measures.</li>
+                <li>Launch denial-of-service or injection attacks, probe for vulnerabilities, reverse engineer, decompile, disassemble or otherwise damage the Service.</li>
+                <li>Register or use an account through deception, forgery or impersonation.</li>
+                <li>Without authorization, use free quotas, subscription benefits, activation codes or API resources for commercial resale, secondary sales, mass distribution or paid services to others.</li>
+                <li>Do anything that could harm the lawful rights or interests of the Service, other users or third parties.</li>
             </ol>
-            <p>For conduct that violates the above norms, we have the right to take measures including but not limited to warnings, throttling, downgrading, freezing accounts, terminating services, revoking API keys and pursuing legal liability, without prior notice.</p>
+            <p><strong>We may act without prior notice if you violate these rules.</strong> Measures include warnings, rate limits, service downgrades, account freezes, termination of service, revocation of API keys and legal action.</p>
 
-            <h2 id="s5">5. User Representations and Warranties</h2>
-            <p>When using the Service, you represent and warrant that:</p>
+            <h2 id="s5">5. Your representations and warranties</h2>
+            <p>By using the Service, you represent and warrant that:</p>
             <ol>
-                <li>You have full civil capacity, or have obtained the consent of your guardian or legal representative;</li>
-                <li>You own lawful rights to, or have obtained necessary authorization for, any content you submit, upload or input;</li>
-                <li>Your submitted content does not infringe any third-party intellectual property rights, portrait rights, privacy rights, trade secrets or other lawful rights and interests;</li>
-                <li>Your use does not violate any applicable laws, regulations, rules, policies or industry standards;</li>
-                <li>When using the API or third-party model services, you will comply with the use policies, API terms, rate limits and acceptable use policies of the corresponding upstream model service providers;</li>
-                <li>You will not use model outputs directly for medical diagnosis, legal opinions, financial investment, tax planning, psychological counseling or other professional decisions without independent verification;</li>
-                <li>You will not use the Service for illegal, fraudulent, harassing, defamatory, hateful, discriminatory, violent, terrorist, gambling, money-laundering, tax-evasion or regulatory-evasion purposes.</li>
-            </ol>
-
-            <h2 id="s6">6. Content and Intellectual Property</h2>
-            <h3>6.1 Your Input</h3>
-            <p>Text, images, files and other content that you input or upload through the Service are and remain owned by you or the original rights holder. You should ensure that your input is lawful and does not infringe third-party rights. In order to provide the Service, you authorize us and the third-party model service provider you select to process your input within the necessary scope, in accordance with the rules set out in the <a href="privacy.html">Privacy Policy</a>.</p>
-
-            <h3>6.2 Model Output</h3>
-            <p>The ownership of output generated by each model service provider is determined by that provider’s terms of service. The Service does not claim ownership of any model output, acts only as a technical access platform, and does not assume the principal responsibility for generating the output. The Service may perform necessary format conversion, routing, caching, security inspection and filtering on requests, but is not responsible for the final content generated by the model. When using, copying or distributing outputs, you should comply with the corresponding upstream terms of service.</p>
-
-            <h3>6.3 Platform Intellectual Property</h3>
-            <p>Except for your input and model outputs, the copyrights and other intellectual property rights in the Service’s website design, source code, interface, brand identity, domain names and documentation belong to the Operator. Without our written authorization, you may not copy, modify, distribute or commercially exploit the above content.</p>
-
-            <h2 id="s7">7. API Use</h2>
-            <h3>7.1 General</h3>
-            <p>The Service provides developers with an API compatible with common protocols such as OpenAI and Anthropic, but you understand and agree that:</p>
-            <ol>
-                <li>We do not guarantee that any model will remain continuously available or online; the model list, model names, parameters, billing standards and multipliers may be adjusted at any time;</li>
-                <li>Upstream model service providers may take models offline, impose rate limits, change policies or adjust prices at any time, causing calls to fail, time out, return errors or be rejected;</li>
-                <li>The API compatibility provided by us is as described in the <a href="/api/docs/">API Documentation</a>; we do not guarantee it is 100% consistent with the latest upstream version;</li>
-                <li>Retry, timeout and retry strategies do not guarantee that every call will succeed;</li>
-                <li>API Keys (prefixed with <code>cancri_sk_</code>) are for your personal use only; a Team Key may be used only by the team member who created it. No key may be shared, rented, sold, or embedded in public repositories or clients;</li>
-                <li>There is an upper limit on the number of active API Keys each account may hold at the same time, as displayed in the <a href="/api/console/keys/">API Key console</a>;</li>
-                <li>Pay-as-you-go API top-ups are credited to an independent wallet, completely isolated from Chat/IDE plan quotas.</li>
+                <li>You have full legal capacity to act in civil matters or have consent from your guardian or legal representative.</li>
+                <li>You have the rights or authorizations needed for all content you submit, upload or enter.</li>
+                <li>The content you submit does not infringe any third party’s intellectual property, likeness rights, privacy, trade secrets or other lawful rights or interests.</li>
+                <li>Your use complies with all applicable laws, regulations, rules, policies and industry standards.</li>
+                <li>When using the API or a third-party model service, you will comply with the applicable upstream model provider’s usage policies, API terms, rate limits and acceptable use policies.</li>
+                <li>You will not rely directly on outputs for professional decisions, including medical diagnoses, legal opinions, investments, tax planning or psychological counseling. You will independently verify outputs before using them.</li>
+                <li>You will not use the Service for unlawful or harmful purposes, including fraud, harassment, defamation, hatred, discrimination, violence, terrorism, gambling, money laundering, tax evasion or evasion of regulation.</li>
             </ol>
 
-            <h3>7.2 Team Feature</h3>
-            <p>The Service offers a Team feature that lets multiple users call the API using a shared team balance. When using the Team feature, you understand and agree that:</p>
+            <h2 id="s6">6. Content and intellectual property</h2>
+            <h3 id="s6-1">6.1 Your input</h3>
+            <p>You or the original rights holder retain intellectual property and other lawful rights in text, images, files and other content you enter or upload. You must ensure your input is lawful and respects third-party rights. You authorize us and the third-party model provider you choose to process your input only as necessary to provide the Service. See our <a href="privacy.html">Privacy Policy</a>.</p>
+
+            <h3 id="s6-2">6.2 Model output</h3>
+            <p>The model provider’s terms determine who owns the rights in its outputs. We claim no ownership of those outputs. Our role is limited to providing technical access and processing requests as described in <a href="#s2">Section 2</a>. We do not assume the model provider’s responsibility for generating the output or liability for its final content. Follow the provider’s terms when using, copying or distributing output.</p>
+
+            <h3 id="s6-3">6.3 Platform rights</h3>
+            <p>The operator owns the copyright and other intellectual property in the website design, source code, interface, brand marks, domain names, documentation and similar materials. This excludes your input and model output. You need our written permission to copy, modify, distribute or commercially exploit these materials.</p>
+
+            <h2 id="s7">7. API use and teams</h2>
+            <h3 id="s7-1">7.1 Using the API</h3>
+            <p>Our developer API supports common protocols, including OpenAI and Anthropic. You understand and agree that:</p>
             <ol>
-                <li>The creator of a team is its administrator. The administrator is responsible for invitations and member management and should send invitation links only to people they trust. All charges incurred by members through Team Keys are borne by the team balance and are not refunded because a member later leaves, is removed, or disputes the charges;</li>
-                <li>Amounts the administrator transfers to the team balance cannot be transferred back to a personal balance. When a team is dissolved, the remaining team balance, after deducting any outstanding debt, is returned to the administrator’s personal API balance; the team balance is not refunded to any payment channel, and refunds are governed by Section 8.3;</li>
-                <li>Arrangements and disputes among team members regarding cost sharing, usage, membership, announcements or similar matters are to be resolved by the members themselves. The Operator is not a party to such arrangements and bears no liability for them, and will provide system-recorded usage and billing information only where required by law or where the Operator considers it necessary;</li>
-                <li>Team announcements are posted by the administrator and do not represent the Operator’s position. The administrator shall ensure that announcements are lawful and is responsible for their content;</li>
-                <li>If any member violates these Terms, we may take the measures described in Sections 4 and 9 against that member and, depending on the circumstances, revoke the relevant Team Keys, restrict team features or freeze the team balance;</li>
-                <li>By joining a team you acknowledge and agree that the team administrator can see your email address, as well as the usage and key information generated through your Team Keys; if the administrator makes usage public, other members can also see your team usage. See the <a href="privacy.html">Privacy Policy</a> for details.</li>
+                <li>We do not guarantee continuous or permanent access to any model. The model list, names, parameters, rates and multipliers may change at any time.</li>
+                <li>Providers may retire models, impose rate limits, change policies or adjust prices at any time. Requests may fail, time out, return errors or be rejected.</li>
+                <li>The <a href="/api/docs/">API documentation</a> defines our compatibility. We do not guarantee a complete match with the latest provider versions.</li>
+                <li>Retries and timeout policies cannot guarantee success for every call.</li>
+                <li>API keys use the prefix <code>cancri_sk_</code>. Only you may use your personal keys. Only the team member who created a team key may use it. <strong>Do not share, rent out or sell any key. Do not embed keys in public repositories or client applications.</strong></li>
+                <li>The maximum number of active API keys an account may hold at one time is the limit published in the <a href="/api/console/keys/">API key console</a> at that time.</li>
+                <li>We credit pay-as-you-go API top-ups to a separate wallet. The wallet balance and monthly Chat/IDE plan quotas are independent and cannot be used interchangeably.</li>
             </ol>
 
-            <h2 id="s8">8. Payment, Subscription and Refund</h2>
-            <h3>8.1 Billing Method</h3>
-            <p>The Service offers a Free tier, monthly subscription tiers (Go / Plus / Pro), one-time top-up packages (if available), and pay-as-you-go API top-ups for developers. Specific tiers, prices, quotas, model multipliers, overflow rules and error codes are as displayed on the <a href="chat/pricing.html">purchase page</a>, the <a href="/api/docs/models/">model gallery</a> and the <a href="/api/docs/">API documentation</a> at the relevant time.</p>
-            <p>The Chat/IDE monthly quota pool and the API wallet are independent and not interchangeable. Monthly subscription quotas reset each billing cycle; unused portions generally do not carry over to the next cycle; monthly subscriptions do not auto-renew and must be manually repurchased after expiry; after the plan quota is exhausted, pay-as-you-go overflow may apply, with specific overflow discounts and rules as displayed on the purchase page. Free quotas, limited-time benefits and trial features are entitlements provided at the Operator's discretion and may be adjusted, suspended or revoked at any time; they do not constitute a commitment to continued availability.</p>
+            <h3 id="s7-2">7.2 Teams</h3>
+            <p>Teams let members pay for API calls from a shared balance. By using teams, you understand and agree to the following:</p>
+            <ol>
+                <li><strong>Administration and charges.</strong> The team creator is the administrator. The administrator manages invitations and membership. Administrators must send invitation links only to people they trust. All charges for members’ team keys come from the team balance. We do not refund charges because a member later leaves, is removed or disputes the charges.</li>
+                <li><strong>Transfers.</strong> Administrators cannot transfer funds they add to the team balance back to a personal balance. When a team dissolves, we deduct outstanding debt and return the remainder to the administrator’s personal API balance. Team balances cannot be refunded through the original payment channel. <a href="#s8-3">Section 8.3</a> governs refund requests.</li>
+                <li><strong>Agreements and disputes.</strong> Members make their own agreements on cost sharing, usage, membership, announcements and similar matters. They resolve related disputes among themselves. The operator has no contractual role or liability in those matters. We provide recorded usage and billing information only when required by law or when we consider it necessary.</li>
+                <li><strong>Announcements.</strong> Team administrators publish announcements on their own behalf. They are responsible for the content and must ensure it is lawful.</li>
+                <li><strong>Violations.</strong> If a member violates these Terms, we may take the measures in <a href="#s4">Section 4</a> and <a href="#s9">Section 9</a> against that member. Depending on the circumstances, we may also revoke the relevant team keys, limit team features or freeze the team balance.</li>
+                <li><strong>Visibility.</strong> By joining, you acknowledge and agree that the administrator can see your full email address, active team key details and team key usage. Other members can see your team usage if the administrator enables sharing. See <a href="privacy.html#p5-3">Section 5.3 of the Privacy Policy</a>.</li>
+            </ol>
 
-            <h3>8.2 Payment and Activation</h3>
-            <p>Plans and API top-ups are currently purchased as card codes (activation codes) through a third-party card-issuing channel designated by the Operator on the purchase page, and take effect immediately once redeemed within the Service. For codes bought via third-party channels, ordering, payment, invoicing and after-sales matters are governed by that channel’s rules — we only guarantee that the codes redeem normally within the Service, and disputes arising on third-party channels are resolved between you and that channel. A code is deemed activated once successfully redeemed; please keep unredeemed codes safe, as we cannot reverse or reissue a code redeemed by someone else after it was leaked. Activation codes previously obtained through on-site orders (QR-code payment with manual verification by the Operator) can still be redeemed as before. Payment and fulfillment channels may be adjusted from time to time, as displayed on the purchase page at the relevant time. The Service does not integrate any third-party payment-platform SDK and does not touch your payment credentials.</p>
+            <h2 id="s8">8. Payments, subscriptions and refunds</h2>
+            <h3 id="s8-1">8.1 Plans and billing</h3>
+            <table>
+                <thead><tr><th scope="col">Option</th><th scope="col">How it works</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Free</th><td>We offer free quotas, limited-time benefits and trial features at our discretion. We may change, suspend or withdraw them at any time and do not guarantee continued availability.</td></tr>
+                    <tr><th scope="row">Go, Plus and Pro</th><td>Monthly Chat/IDE quotas reset each billing cycle. Unused quota generally does not carry over. Subscriptions do not renew automatically. Buy again manually when your plan expires.</td></tr>
+                    <tr><th scope="row">Add-on packs</th><td>One-time purchases, when available.</td></tr>
+                    <tr><th scope="row">API top-ups</th><td>Developers pay by usage from the separate API wallet described in <a href="#s7-1">Section 7.1</a>.</td></tr>
+                </tbody>
+            </table>
+            <p>Once your plan quota runs out, pay-as-you-go charges may apply. The <a href="chat/pricing.html">purchase page (in Chinese)</a> sets the overage rules and discounts. Current plans, prices, quotas, model multipliers, overage rules and error codes are those published there, in the <a href="/api/docs/models/">model catalog</a> and in the <a href="/api/docs/">API documentation</a>.</p>
 
-            <h3>8.3 Refund</h3>
-            <p><strong>Except as otherwise provided by law or these Terms, activated plans, top-up packages and API credits are non-refundable.</strong> Amounts you pay mainly cover upstream calls and operating costs. Upstream provider outages, rate limits, policy changes, regional network restrictions, or interruptions outside our reasonable control are not grounds for a refund. Refunds may be requested only if: (1) after paying through an on-site order, no activation code was claimed (unredeemed card codes bought via a third-party channel are handled under that channel’s after-sales rules); or (2) a major failure of the Service itself (meaning the Operator-controlled core entry points were completely unavailable for a continuous period confirmed by Operator logs) made paid entitlements unusable for more than 50% of the entitlement period. Refund requests go to the email at the end of these Terms; whether a major failure occurred is determined by the Operator based on logs.</p>
+            <h3 id="s8-2">8.2 Payment and activation</h3>
+            <p>We currently offer plans and API top-ups through the third-party activation-code sellers listed on the purchase page. Payment and delivery channels may change. The purchase page lists the current channels. We use no third-party payment platform SDK and do not receive your payment credentials.</p>
+            <p>The seller’s rules govern orders, payment, invoices and after-sales support. We guarantee only that you can redeem and use the code in the Service. Resolve disputes with the seller directly.</p>
+            <p><strong>Successful redemption activates the code, and the plan or API top-up takes effect immediately.</strong> Keep unused codes secure. If someone redeems a code after it leaks, we cannot reverse the redemption or replace the code. You can still redeem codes from earlier on-site orders as before. Those orders used QR payments that we verified manually.</p>
 
-            <h2 id="s9">9. Service Changes, Suspension and Termination</h2>
-            <p>We reserve the right to decide, at our sole discretion, whether to accept a registration, continue providing services to a specific user, open or restrict a particular model, or restrict access from a particular region or class of IP addresses. We also reserve the following rights without liability to you:</p>
+            <h3 id="s8-3">8.3 Refunds</h3>
+            <p><strong>Activated plans, add-on packs and API top-ups are nonrefundable unless the law or these Terms provide otherwise.</strong> Payments mainly cover upstream model calls and operating costs. Model providers’ outages, rate limits or policy changes do not qualify for refunds. Neither do regional network restrictions or interruptions beyond our reasonable control.</p>
+            <p>You may request a refund only in these two cases:</p>
+            <ol>
+                <li>You paid for an on-site order and have not claimed the activation code. For unredeemed codes bought from a third party, the seller’s after-sales rules apply.</li>
+                <li>A major failure of our Service made your paid benefits unusable for <strong>more than 50% of the paid period</strong>. A major failure means the core access points under our control were completely unavailable during the same continuous period, as confirmed by our logs.</li>
+            </ol>
+            <p>Send refund requests to an <a href="#s15">email address in Section 15</a>. The operator independently determines from the logs whether a major failure occurred.</p>
+
+            <h2 id="s9">9. Changes, suspension and termination</h2>
+            <p>We have sole discretion to accept registrations, continue serving specific users, allow or restrict access to a model, or restrict access by region or IP address category.</p>
+            <p>We may also take the following actions without liability to you for breach of contract:</p>
             <ul>
-                <li>To add, modify, suspend or terminate any function of the Service at any time according to business needs;</li>
-                <li>To adjust the available model list, billing method or interface protocol according to changes in third-party model service provider policies;</li>
-                <li>To freeze, restrict or cancel accounts that violate laws, regulations, security audits or anti-abuse requirements;</li>
-                <li>To suspend the Service due to force majeure, upstream failures, network interruptions, government actions, cyber attacks, computer viruses, power failures, equipment failures, communication line interruptions or other reasons beyond our reasonable control.</li>
+                <li>Add, change, suspend or end any feature at any time for business reasons.</li>
+                <li>Change available models, billing methods or API protocols in response to changes in model providers’ policies.</li>
+                <li>Freeze, restrict or close accounts in violation as needed for legal compliance, security audits or abuse prevention.</li>
+                <li>Suspend service due to force majeure, provider failures, network outages, government action, cyberattacks, computer viruses, power or equipment failures, communication outages or other causes beyond our reasonable control.</li>
             </ul>
-            <p>To ensure service security and prevent abuse, we have the right to investigate abnormal calls, large-scale token consumption, proxy resale, robot behavior and suspected illegal or harmful content, and to request that you provide additional identity information. If necessary, we may suspend, restrict or terminate services, freeze or cancel accounts, or revoke API keys without prior notice.</p>
-            <p>We have the right to intercept, filter or refuse to process requests, inputs or outputs suspected of violating laws or regulations; to the extent permitted by applicable law, we assume no liability for service unavailability or losses caused by filtering, interception or false positives.</p>
-            <p>If an account is frozen or cancelled for violating these Terms, any unused subscription quota, top-up balance and API wallet balance in that account may likewise be frozen and will not be refunded, except where mandatory law provides otherwise.</p>
+            <p><strong>Security and abuse prevention.</strong> We may investigate unusual requests, large-scale token consumption, resale through intermediaries, bot activity and suspected unlawful or prohibited content. We may require additional identity information. When necessary, we may suspend, restrict or end service, freeze or close accounts, or revoke API keys without prior notice.</p>
+            <p><strong>Filtering.</strong> We may block, filter or refuse to process requests, inputs or outputs we suspect violate laws or rules. To the extent permitted by applicable law, we are not liable for outages or losses caused by filtering, blocking or incorrect decisions.</p>
+            <p><strong>Unused balances.</strong> If we freeze or close your account for violating these Terms, we may also freeze unused subscription quotas, add-on balances and API wallet balances without refund. Mandatory legal exceptions apply.</p>
 
-            <h2 id="s10">10. Logs and Records</h2>
-            <p>To ensure service security, prevent abuse, comply with legal obligations and handle disputes, we may retain necessary logs and records, including: request time, request ID, user ID, model name, endpoint called, input/output token counts, billing amount, IP address, User-Agent, device identification information, error logs, payment reconciliation records, and account suspension/violation handling records. The retention, use and deletion of such logs are governed by the <a href="privacy.html">Privacy Policy</a> and applicable laws and regulations. You acknowledge that such records may serve as the basis for us to handle abuse, disputes or compliance matters.</p>
+            <h2 id="s10">10. Logs and records</h2>
+            <p>We may keep the records needed to secure the Service, prevent abuse, meet legal obligations and resolve disputes. Examples include:</p>
+            <table>
+                <thead><tr><th scope="col">Category</th><th scope="col">Records</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Requests</th><td>Time, request ID, user ID, model name, endpoint, input and output token counts, and error logs.</td></tr>
+                    <tr><th scope="row">Billing</th><td>Charges and payment verification records.</td></tr>
+                    <tr><th scope="row">Security</th><td>IP address, User-Agent, device identification data and records of account bans and actions on violations.</td></tr>
+                </tbody>
+            </table>
+            <p>Our <a href="privacy.html">Privacy Policy</a> and applicable laws and regulations govern retention, use and deletion. You acknowledge that we may rely on these records to address abuse, disputes and compliance matters.</p>
 
-            <h2 id="s11">11. Disclaimers and Limitation of Liability</h2>
-            <h3>11.1 Service Use Notice</h3>
-            <p>You understand and agree that artificial intelligence model outputs may contain: factual errors, omissions, outdated content, bias, statements inconsistent with facts, fabricated references or sources, content that infringes third-party rights, and content that does not comply with local laws and regulations. The outputs do not constitute professional advice such as medical, legal, financial, tax or psychological counseling. You should independently verify the reliability of outputs and bear the risks arising from any decisions made based on them.</p>
+            <h2 id="s11">11. Disclaimers and limits on liability</h2>
+            <h3 id="s11-1">11.1 Relying on outputs</h3>
+            <p>You understand and agree that AI outputs may contain factual errors, omissions, outdated information, bias, false statements or invented citations and sources. They may infringe third-party rights or violate local laws or regulations. Outputs do not constitute professional advice, including medical, legal, financial, tax or psychological advice. Verify their reliability independently. You bear the risk of decisions you base on them.</p>
 
-            <h3>11.2 Limitation of Liability</h3>
-            <p><strong>To the maximum extent permitted by applicable law, we are not liable for any indirect, incidental, special, punitive or consequential damages arising from your use or inability to use the Service, or reliance on outputs, including but not limited to lost profits, data loss, loss of goodwill, business interruption, or the cost of substitute services.</strong></p>
-            <p><strong>We are not liable for our inability to perform the Service due to force majeure, upstream service interruption, changes in third-party model service provider policies, network regulation, government actions, cyber attacks, computer viruses, power failures, equipment failures, communication line interruptions or other reasons beyond our reasonable control.</strong></p>
-            <p><strong>To the maximum extent permitted by applicable law, the Operator's aggregate liability arising out of the Service shall not exceed the total fees you actually paid to the Operator for the Service in the twelve (12) months before the claim arose; if you paid nothing in that period, the cap is RMB 100 (¥100). The foregoing is your sole and exclusive remedy for related disputes.</strong></p>
-            <p><strong>This section does not apply to personal injury caused by our intentional misconduct or gross negligence, or liability that cannot be excluded under mandatory law.</strong></p>
+            <h3 id="s11-2">11.2 Limits on liability</h3>
+            <p><strong>To the fullest extent permitted by applicable law, we exclude liability for indirect, incidental, special, punitive or consequential damages arising from use of the Service, inability to use it or reliance on outputs. Examples include lost profits, data loss, loss of goodwill, business interruption and the cost of substitute services.</strong></p>
+            <p><strong>We are not liable if we cannot provide the Service due to force majeure, upstream outages, changes in third-party model providers’ policies, network restrictions, government action, cyberattacks, computer viruses, power or equipment failures, communication outages or other causes beyond our reasonable control.</strong></p>
+            <p><strong>To the fullest extent permitted by applicable law, the operator’s total liability for the Service is capped at the fees you actually paid the operator for it. Only fees paid in the 12 months before the event giving rise to the claim count. If you paid nothing during that period, the cap is CNY 100 (¥100). The foregoing is your sole and exclusive remedy for related disputes.</strong></p>
+            <p><strong>This section does not apply to personal injury caused by our intentional misconduct or gross negligence, or to liability that mandatory law prohibits us from excluding.</strong></p>
 
             <h2 id="s12">12. Indemnification</h2>
-            <p>If your violation of these Terms, applicable laws and regulations, third-party terms of service, or infringement of any third-party lawful rights and interests causes the Operator, its affiliates, employees, agents or partners to suffer any claims, penalties, investigations, litigation, arbitration, attorneys’ fees, investigation costs or other losses, you shall bear full liability for compensation and hold the Operator harmless.</p>
-            <p>If your violation causes the Operator to be subject to any claim, penalty or demand by a third party (including but not limited to regulatory authorities, copyright holders or upstream model service providers), you agree to actively cooperate with the investigation and bear all reasonable costs incurred by the Operator as a result.</p>
+            <p>If your breach of these Terms, applicable laws or regulations, or third-party terms of service, or your infringement of a third party’s lawful rights or interests, causes loss to the operator or any of the operator’s affiliates, employees, agents or partners, you must fully indemnify each affected party and hold the operator harmless. Losses include claims, penalties, investigations, litigation, arbitration, legal fees and investigation costs.</p>
+            <p>If your violation leads a third party to assert rights, impose penalties or bring claims against the operator, you must actively cooperate with the investigation. You must cover all reasonable costs the operator incurs as a result. Third parties include regulators, copyright holders and model providers.</p>
 
-            <h2 id="s13">13. Governing Law and Dispute Resolution</h2>
-            <p>The conclusion, effectiveness, interpretation, performance and dispute resolution of these Terms shall be governed by the laws and regulations of mainland China (excluding the laws of the Hong Kong Special Administrative Region, the Macao Special Administrative Region and the Taiwan region).</p>
-            <p>Any dispute arising from or in connection with these Terms shall first be resolved through friendly negotiation between the parties; if negotiation fails, either party may file a lawsuit with the competent people’s court at the Operator’s principal place of business.</p>
-            <p>If any provision of these Terms is held to be invalid, unlawful or unenforceable, that provision shall be modified or excluded to the minimum extent necessary, and the remaining provisions shall remain effective and binding on both parties (severability). Provisions on disclaimers, limitation of liability, indemnification, intellectual property, governing law and dispute resolution survive termination of the Service.</p>
-            <p>These Terms constitute the entire agreement between the parties regarding the Service and supersede all prior oral or written agreements. You may not assign rights or obligations under these Terms without the Operator’s written consent; the Operator may assign its rights and obligations together.</p>
+            <h2 id="s13">13. Governing law and disputes</h2>
+            <p><strong>Governing law.</strong> The laws and regulations of mainland China (People’s Republic of China) govern the formation, effectiveness, interpretation and performance of these Terms and dispute resolution. This excludes the laws of the Hong Kong and Macao Special Administrative Regions and Taiwan.</p>
+            <p><strong>Disputes.</strong> Both parties must first try to resolve any dispute arising out of or relating to these Terms through amicable negotiation. If talks fail, either party may sue in the people’s court with jurisdiction at the operator’s principal place of business.</p>
+            <p><strong>Severability and survival.</strong> If a provision is found to be invalid, unlawful or unenforceable, it will be modified or excluded only to the minimum extent necessary. The rest remains effective and binding on both parties. Provisions including disclaimers, liability limits, indemnification, intellectual property, governing law and dispute resolution survive termination of the Service.</p>
+            <p><strong>Entire agreement and assignment.</strong> These Terms are the entire agreement between the parties about the Service and replace all prior oral and written agreements. You need the operator’s written consent to assign your rights or obligations. The operator may assign its rights and obligations together.</p>
 
-            <h2 id="s14">14. Amendments to the Terms</h2>
-            <p>We may revise these Terms from time to time. Revised Terms take effect when published on this page with an updated “Last updated” date. We may notify you via site announcements, in-site notices or registered email; continued use of the Service constitutes acceptance. If you do not agree, stop using the Service.</p>
+            <h2 id="s14">14. Changes to these Terms</h2>
+            <p>We may revise these Terms. Revisions take effect when posted on this page, as of the “Last updated” date. We may notify you by site announcement, a message on the Service or email to your registered address. Continued use means you accept the revisions. If you disagree, stop using the Service.</p>
 
-            <h2 id="s15">15. Operator and Contact Us</h2>
-            <p>The Service is operated and maintained by an individual and is not offered in the name of a company or other commercial entity under these Terms. Contact:</p>
+            <h2 id="s15">15. Operator and contact details</h2>
+            <p>An individual operates and maintains the Service. The operator does not enter into these Terms on behalf of a company or other commercial entity.</p>
             <ul>
-                <li><strong>Email</strong>: <a href="mailto:nexusvai@139.com">nexusvai@139.com</a> / <a href="mailto:nexusvai@foxmail.com">nexusvai@foxmail.com</a></li>
-                <li><strong>GitHub Issues</strong>: <a href="https://github.com/NexusVAI" target="_blank" rel="noopener">github.com/NexusVAI</a></li>
-                <li><strong>X (Twitter)</strong>: <a href="https://x.com/NexusVAI" target="_blank" rel="noopener">@NexusVAI</a></li>
-                <li><strong>Website</strong>: <a href="https://www.nexusvai.xyz/" target="_blank" rel="noopener">www.nexusvai.xyz</a></li>
+                <li><strong>Email:</strong> <a href="mailto:nexusvai@139.com">nexusvai@139.com</a> or <a href="mailto:nexusvai@foxmail.com">nexusvai@foxmail.com</a></li>
+                <li><strong>GitHub profile:</strong> <a href="https://github.com/NexusVAI" target="_blank" rel="noopener">github.com/NexusVAI</a></li>
+                <li><strong>X (Twitter):</strong> <a href="https://x.com/NexusVAI" target="_blank" rel="noopener">@NexusVAI</a></li>
+                <li><strong>Website:</strong> <a href="https://www.nexusvai.xyz/" target="_blank" rel="noopener">www.nexusvai.xyz</a></li>
             </ul>
-            <p>Please do not send API Keys, verification codes, ID numbers or other sensitive information by email or Issue. We will handle requests within a reasonable time and do not commit to a fixed response SLA.</p>
+            <p>Do not send API keys, verification codes, ID numbers or other sensitive information by email or GitHub Issues. We handle requests within a reasonable time, without a fixed response deadline.</p>
 
-            <p class="legal-footer-note">
-                <strong>The Chinese version of these Terms is the authoritative version; if there are other language translations and they conflict with the Chinese version, the Chinese version shall prevail.</strong>
-            </p>
+            <p class="legal-footer-note"><strong>The Chinese version of these Terms is authoritative and prevails over any conflicting translation.</strong></p>
       `.trim()
     },
     privacy: {
       page_title: 'Privacy Policy | NexusV',
       heading: 'Privacy Policy',
       category: 'Legal',
-      effective: 'Last updated: October 8, 2026 · Effective: October 8, 2026',
+      effective: 'Last updated: 31 December 2026 · Effective: 31 December 2026',
       meta_description: 'NexusVAI Privacy Policy, explaining how we collect, use, share, transfer internationally and protect your personal information, and stating your rights and choices.',
       content: `
-            <p class="legal-summary"><strong>Important Notice:</strong> When you use chat, generation, API and other functions, the Service will forward your input to the third-party model service provider you select; that provider may be located outside mainland China. To provide the Service, we need to process and transfer part of your information internationally. Please make sure you understand this Policy before using the Service.</p>
+            <p class="legal-summary">When you chat, generate content or call the API, we send your input to the third-party model provider you choose. The provider may be outside mainland China. <strong>Providing the Service requires us to process some of your information and transfer it outside mainland China.</strong> Read and understand this Policy before using the Service.</p>
 
             <div class="legal-toc" aria-label="Table of contents">
-                <p class="legal-toc-title">Table of Contents</p>
+                <p class="legal-toc-title">Contents</p>
                 <ol>
-                    <li><a href="#p1">Scope of Application</a></li>
+                    <li><a href="#p1">Scope</a></li>
                     <li><a href="#p2">Definitions</a></li>
-                    <li><a href="#p3">Information We Collect</a></li>
-                    <li><a href="#p4">How We Use Information and Legal Bases</a></li>
-                    <li><a href="#p5">Processing and Sharing</a></li>
-                    <li><a href="#p6">Data Storage and Security</a></li>
-                    <li><a href="#p7">Cookies and Local Storage</a></li>
-                    <li><a href="#p8">Cross-border Data Transfers</a></li>
-                    <li><a href="#p9">Protection of Minors</a></li>
-                    <li><a href="#p10">Your Rights</a></li>
-                    <li><a href="#p11">Policy Updates</a></li>
-                    <li><a href="#p12">Operator and Contact Us</a></li>
+                    <li><a href="#p3">Information we collect</a></li>
+                    <li><a href="#p4">How and why we use information</a></li>
+                    <li><a href="#p5">Who receives information</a></li>
+                    <li><a href="#p6">Retention and security</a></li>
+                    <li><a href="#p7">Cookies and local storage</a></li>
+                    <li><a href="#p8">Cross-border transfers</a></li>
+                    <li><a href="#p9">Children and teens</a></li>
+                    <li><a href="#p10">Your rights</a></li>
+                    <li><a href="#p11">Changes to this Policy</a></li>
+                    <li><a href="#p12">Operator and contact details</a></li>
                 </ol>
             </div>
 
-            <h2 id="p1">1. Scope of Application</h2>
-            <p>This Privacy Policy (hereinafter “this Policy”) applies to all products and services provided to you by NexusVAI (hereinafter “the Service” or “we”) through the website, desktop client, Open API and related functions. This Policy and the <a href="terms.html">Terms of Service</a> together form the basic rules governing your use of the Service. By using the Service, you represent that you have read, understood and agreed to this Policy.</p>
+            <h2 id="p1">1. Scope</h2>
+            <p>This Privacy Policy covers all products and services NexusVAI (“we”) offers through our website, desktop app, public API and related features (“the Service”). This Policy and our <a href="terms.html">Terms of Service</a> govern your use of the Service. By using the Service, you are deemed to have read, understood and agreed to this Policy.</p>
 
             <h2 id="p2">2. Definitions</h2>
-            <p>The meanings of relevant terms in this Policy are as follows:</p>
             <ul>
-                <li><strong>Personal information</strong>: information relating to an identified or identifiable natural person recorded in electronic or other form, excluding information after anonymization.</li>
-                <li><strong>Sensitive personal information</strong>: personal information that, once disclosed or used unlawfully, is likely to harm the dignity of a natural person or endanger personal or property safety, including biometric, religious belief, specific identity, medical health, financial account, and location-trail information.</li>
-                <li><strong>Processing</strong>: includes the collection, storage, use, processing, transmission, provision, disclosure and deletion of personal information.</li>
-                <li><strong>Personal information controller</strong>: an organization or individual that independently decides the purposes and means of processing.</li>
-                <li><strong>Processor</strong>: an organization or individual that processes personal information on behalf of and under the instructions of a controller.</li>
-                <li><strong>Third-party service provider</strong>: an independent third party that provides us with model capability, cloud computing, database, email communication, human-machine verification and other services.</li>
-                <li><strong>Model service provider</strong>: an upstream third party that provides underlying large language models or multimodal generation capabilities.</li>
+                <li><strong>Personal information</strong> is information recorded electronically or otherwise about an identified or identifiable individual. It excludes anonymized information.</li>
+                <li><strong>Sensitive personal information</strong> is personal information whose disclosure or unlawful use is likely to harm a person’s dignity or endanger their safety or property. Examples include biometrics, religious beliefs, specific identities, health and medical information, financial accounts and location history.</li>
+                <li><strong>Processing</strong> includes collecting, storing, using, transforming, transmitting, sharing, publishing and deleting personal information.</li>
+                <li>A <strong>controller</strong> is an organization or individual who independently decides why and how to process personal information.</li>
+                <li>A <strong>processor</strong> is an organization or individual who processes personal information on a controller’s behalf and follows its instructions.</li>
+                <li><strong>Third-party service providers</strong> are independent parties that provide us with AI models, cloud computing, databases, email, human verification or similar services.</li>
+                <li><strong>Model providers</strong> are upstream third parties that supply the underlying large language models or multimodal generation services.</li>
             </ul>
 
-            <h2 id="p3">3. Information We Collect</h2>
-            <p>We collect personal information only to the extent necessary to provide services to you.</p>
+            <h2 id="p3">3. Information we collect</h2>
+            <p>We collect the information necessary to provide the Service and, where you make an additional choice, the information described for that purpose below.</p>
 
-            <h3>3.1 Information You Provide Voluntarily</h3>
-            <ul>
-                <li><strong>Account information</strong>: email address. The Service uses email one-time password (OTP) as the primary registration and login method.</li>
-                <li><strong>Payment and redemption information</strong>: when you buy a card code (activation code) through a third-party card-issuing channel and redeem it in the Service, we receive the code and redemption information (redemption time, redeeming account and face value), not the payment details you submit to that channel. If you previously purchased through an on-site order, we retain the email address and QQ or WeChat ID you submitted at that time for manual payment reconciliation.</li>
-                <li><strong>Conversation and generated content</strong>: text, images, files, prompts, and the model, parameters and settings you select when using chat, image generation, video generation, file analysis and other functions.</li>
-                <li><strong>Feedback and appeal information</strong>: bug reports, feature suggestions, appeal materials and user evaluations you actively submit.</li>
-                <li><strong>Model improvement authorization</strong>: you may choose in Settings whether to allow your conversation data to be used to improve the Cancri model. This function is turned on by default; it is processing for a purpose beyond the basic service and is based on your consent, and you may turn it off at any time in Settings. After turning it off, new conversations will still be saved for your review but will be marked as not participating in model training. The same setting applies to requests you make with a personal API Key and the responses returned. Before turning it off, please do not input other people’s personal information or content subject to confidentiality obligations.</li>
-                <li><strong>Memory</strong>: the memory feature is on by default. When it is on, we use a model to extract a small amount of long-term information from your conversations (such as how you like to be addressed, preferences and common settings) and save it, so that later conversations can be more consistent. You can view or delete individual memories, or turn the memory feature off, in Settings; once it is off, no new memories are extracted automatically.</li>
-                <li><strong>Team information</strong>: if you create or join a team, we process the team name, your membership and role, join time, team announcements, and the usage records generated through your Team Keys, in order to provide the Team feature and team billing. What is visible within a team is described in Section 5.3.</li>
-            </ul>
+            <h3 id="p3-1">3.1 Information you provide</h3>
+            <table>
+                <thead><tr><th scope="col">Category</th><th scope="col">What we collect</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Account</th><td>Your email address and, if you set a password, a salted hash used to verify it. We primarily use one-time email codes for registration and sign-in.</td></tr>
+                    <tr><th scope="row">Payments and codes</th><td>When you redeem an activation code bought from a third party, we receive the code, redemption time, account and face value. We do not receive the payment details you give the seller. For earlier on-site orders, we keep the email and QQ or WeChat ID you provided for manual payment verification.</td></tr>
+                    <tr><th scope="row">Chat and generation</th><td>Text, images, files and prompts you submit for chat, image or video generation, file analysis and similar features. We also collect the model, parameters and settings you choose. If you use profiles, projects or memory, we may include relevant details and file excerpts in the context sent with your model request.</td></tr>
+                    <tr><th scope="row">Voice input</th><td>We do not access your microphone unless you start voice input and grant microphone access. Depending on your browser, speech recognition may run through the browser or we may send your recording to a transcription provider to convert it to text.</td></tr>
+                    <tr><th scope="row">Feedback and appeals</th><td>Bug reports, feature suggestions, appeal materials, reviews and other feedback you submit.</td></tr>
+                    <tr><th scope="row">Teams</th><td>If you create or join a team, we process the team name, membership, roles, join times, announcements and team key usage records for team features and billing. <a href="#p5-3">Section 5.3</a> explains who can see them.</td></tr>
+                </tbody>
+            </table>
+            <p><strong>Model improvement.</strong> You can choose in Settings whether to allow your conversations to be used to improve Cancri models. This optional use goes beyond the basic Service. The setting is on by default and also covers requests and responses using your personal API key.</p>
+            <p>You can turn it off at any time. We will still save new conversations for you to view and mark them for exclusion from training. While the setting is on, do not submit other people’s personal information or information you must keep confidential. <a href="#p5-4">Section 5.4</a> explains how this setting affects failure diagnostics.</p>
+            <p><strong>Memory.</strong> Memory is on by default. When it is on, a model extracts a few lasting details from your chats, such as how to address you, your preferences and common settings. We save them to give more consistent answers in later chats. In Settings, you can view or delete individual memories or turn memory off. Turning it off stops automatic extraction of new memories.</p>
 
-            <h3>3.2 Information We Collect Automatically</h3>
-            <ul>
-                <li><strong>Device and network information</strong>: IP address, User-Agent, browser type, operating system, screen resolution, time zone and language preference.</li>
-                <li><strong>Usage records and server logs</strong>: for each request, the model identifier, call time, request ID, input/output token count, billing amount (if applicable), session metadata, interface response status, IP address, User-Agent and error logs.</li>
-                <li><strong>Client diagnostic information</strong>: with your explicit consent, when an uncaught JavaScript exception occurs we collect browser UA, current page URL, viewport size, exception message and stack, the URLs and status codes of the most recent 10 fetch requests (excluding request or response bodies), and a locally generated anonymous identifier, to locate and fix client-side issues. If you do not consent, we will not collect the above information.</li>
-                <li><strong>Device identification information</strong>: after you log in, in order to detect multi-account abuse on the same device and to maintain network and account security, we may collect browser Canvas, WebGL, Audio fingerprint, WebRTC IP, fonts, screen, time zone, navigator information, hardware concurrency, device memory and other metrics in accordance with the provisions of the Cybersecurity Law and the Personal Information Protection Law concerning network security and personal information protection obligations, and generate an irreversible device identifier. This information is used only for anti-fraud and account security, not for advertising, profiling or personalized recommendations, and is not reported to third parties. The same browser usually reports once every 24 hours, silently on failure, without affecting normal use. Because of security and risk-control requirements, this function usually cannot be turned off; if you do not agree, please stop using the Service.</li>
-                <li><strong>Human-machine verification information</strong>: during login and registration, we may require you to complete third-party human-machine verification. That service only returns the verification result and is not used for cross-site advertising tracking.</li>
-            </ul>
+            <h3 id="p3-2">3.2 Information we collect automatically</h3>
+            <table>
+                <thead><tr><th scope="col">Category</th><th scope="col">What we collect and when</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Device and network</th><td>IP address, User-Agent, browser type, operating system, screen resolution, time zone and language preference.</td></tr>
+                    <tr><th scope="row">Usage and server logs</th><td>For each request: model ID, time, request ID, input and output token counts, charges if applicable, session metadata, response status, IP address, User-Agent and error logs.</td></tr>
+                    <tr><th scope="row">Client diagnostics</th><td>Your browser temporarily keeps information about up to 10 recent network requests in memory. If you agree to diagnostics, it may send us the page URL, browser and viewport information, error message and stack trace, a browser identifier, and recent request URLs, methods, status codes, times and durations. These request records exclude request and response bodies. We use them to diagnose and fix errors. If you decline, we do not send error reports. Whether you accept or decline, we may record your choice, browser identifier, IP address, User-Agent and, if signed in, your account ID.</td></tr>
+                    <tr><th scope="row">Device identification</th><td>After sign-in we may collect Canvas, WebGL and Audio fingerprints, WebRTC IP addresses, fonts, screen data, time zone, navigator data, hardware concurrency, device memory and similar signals. We use them to generate an irreversible device identifier.</td></tr>
+                    <tr><th scope="row">Human verification</th><td>We may require third-party verification at sign-up or sign-in. The provider returns only the result. This check is not used for cross-site ad tracking.</td></tr>
+                </tbody>
+            </table>
+            <p><strong>Device identification.</strong> We may identify devices to detect abuse by multiple accounts on one device and protect network and account security. We do this under the security and personal information protection obligations of China’s Cybersecurity Law and Personal Information Protection Law.</p>
+            <p>We use device identification data only for fraud prevention and account security, not for advertising, profiling or personalized recommendations. We send the device fingerprint to our own service. When your browser checks its network addresses using WebRTC, a third-party network discovery service may receive your IP address. A browser normally reports once every 24 hours. Failures are silent and do not interrupt the Service. For security reasons, you generally cannot turn this off. If you disagree, stop using the Service.</p>
 
-            <h3>3.3 Information We Do Not Collect</h3>
-            <p>We do not actively collect the following information: precise geolocation, address book, photo album, microphone, camera, biometric information, ID number, bank card number or payment password. The Service does not integrate any third-party payment-platform SDK; payment is completed through a third-party card-issuing channel (earlier on-site orders were paid by QR code with manual verification), and we do not touch your payment credentials.</p>
+            <h3 id="p3-3">3.3 Information we do not actively collect</h3>
+            <p>We do not actively collect precise location, contacts, photo libraries, camera data, biometrics, ID numbers, bank card numbers or payment passwords.</p>
+            <p>You pay through third-party activation code sellers. Earlier on-site orders used QR payments with manual verification. We use no third-party payment platform SDK and do not receive your payment credentials.</p>
 
-            <h3>3.4 Separate Consent</h3>
-            <p>In accordance with the separate-consent requirements of the Personal Information Protection Law, the following processing activities require you to give separate consent on the basis of full knowledge. By reading this Policy and clicking “Agree,” you are deemed to have given separate consent to the following matters:</p>
+            <h3 id="p3-4">3.4 Separate consent</h3>
+            <p>China’s Personal Information Protection Law requires your separate, informed consent to the activities below. When you read this Policy and click “Agree”, we treat that as separate consent to each item:</p>
             <ol>
-                <li><strong>Providing information to model service providers</strong>: to complete chat or generation services, your input, prompts, files and context will be forwarded in real time to the third-party model service provider you select;</li>
-                <li><strong>Cross-border transfer of personal information</strong>: the above information may be transferred outside mainland China (including to jurisdictions where model service providers and infrastructure providers are located) for processing;</li>
-                <li><strong>Device identification information</strong>: after you log in, device identification information is collected and processed for account security and anti-fraud purposes;</li>
-                <li><strong>Model improvement</strong>: after the “Model Improvement Authorization” is turned on in Settings, your conversation data will be used to improve the Cancri model; if you keep the default-on state, you are deemed to consent to such processing;</li>
-                <li><strong>Client diagnostics</strong>: after explicit consent in the “Telemetry Consent” pop-up or Settings, client diagnostic information is collected;</li>
-                <li><strong>Providing information to team members</strong>: when you join a team through an invitation link, you agree that the information described in Section 5.3 is shown to that team’s administrator and other members.</li>
+                <li><strong>Model providers.</strong> We forward your input, prompts, files and context in real time to the provider you choose for chat or generation.</li>
+                <li><strong>Cross-border transfers.</strong> We may transfer that information for processing outside mainland China, including to jurisdictions where model and infrastructure providers operate.</li>
+                <li><strong>Device identification.</strong> After sign-in, we may collect and process device identification data for account security and fraud prevention.</li>
+                <li><strong>Model improvement.</strong> When you enable model improvement in Settings, you allow us to use your conversations to improve Cancri models. Leaving the default setting on counts as consent.</li>
+                <li><strong>Client diagnostics.</strong> We send error reports only after you expressly agree in the diagnostics prompt or its preferences. <a href="#p3-2">Section 3.2</a> explains how we record your choice.</li>
+                <li><strong>Content safety review.</strong> For Claude models, we send only the text of your first message in each new chat to the review model provider for a safety decision. If that first message contains only images, we send them to a text recognition provider to extract the text. See <a href="#p5-4">Section 5.4</a>.</li>
+                <li><strong>Team members.</strong> When you join a team through an invitation link, you agree to share the information specified for each recipient in <a href="#p5-3">Section 5.3</a> with the team administrator and other members.</li>
             </ol>
-            <p>If you do not agree to any of the above, please do not use the corresponding function or the Service, and exercise your deletion right in accordance with Section 10.</p>
+            <p>If you disagree with any item, do not use the relevant feature or the Service. Exercise your right to deletion under <a href="#p10">Section 10</a>.</p>
 
-            <h2 id="p4">4. How We Use Information and Legal Bases</h2>
-            <p>We process your personal information only for the following purposes:</p>
-            <ol>
-                <li>Completing account registration, login, identity verification and account security protection;</li>
-                <li>Providing core services such as chat, text generation, image generation, video generation, file analysis and the Open API to you, and forwarding your input to the model service provider you select;</li>
-                <li>Executing billing, quota management and usage statistics for plans, top-up packages and API wallets;</li>
-                <li>Detecting abnormal login, volume brushing, automated abuse and cyber attacks, and performing necessary security scanning and content filtering in accordance with laws and regulations to protect the security of the Service and all users;</li>
-                <li>Carrying out de-identified, aggregated service statistics, model effect analysis and product improvement;</li>
-                <li>Using conversation data to improve the Cancri model within the scope of your authorization; if you turn off the authorization, new conversations will still be saved but marked as not participating in training;</li>
-                <li>Handling your orders, appeals, customer-service requests and operational notices;</li>
-                <li>Complying with laws, regulations and regulatory requirements, or cooperating with lawful investigations.</li>
-            </ol>
+            <h2 id="p4">4. How and why we use information</h2>
+            <p>We process personal information only for these purposes:</p>
+            <table>
+                <thead><tr><th scope="col">Purpose</th><th scope="col">How we use information</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Accounts</th><td>Register and sign you in, verify your identity and secure your account.</td></tr>
+                    <tr><th scope="row">Core features</th><td>Provide core features such as chat, text, image and video generation, file analysis and public API access. Forward your input to your chosen model provider.</td></tr>
+                    <tr><th scope="row">Billing</th><td>Calculate charges, manage quotas and track usage for plans, add-on packs and API wallets.</td></tr>
+                    <tr><th scope="row">Safety</th><td>Detect unusual sign-ins, artificial traffic, automated abuse and cyberattacks. Run the security scans and content filters required by law to protect the Service and all users.</td></tr>
+                    <tr><th scope="row">Analysis</th><td>Use de-identified, aggregated data for service statistics, model evaluation and product improvements.</td></tr>
+                    <tr><th scope="row">Cancri models</th><td>Use conversations to improve models within the consent you give under <a href="#p3-1">Section 3.1</a>.</td></tr>
+                    <tr><th scope="row">Support</th><td>Handle orders, appeals and support requests, and send service notices.</td></tr>
+                    <tr><th scope="row">Compliance</th><td>Comply with laws, regulations and regulatory requirements, and cooperate with lawful investigations.</td></tr>
+                </tbody>
+            </table>
 
-            <h3>4.1 Legal Bases for Processing</h3>
-            <p>We process personal information mainly on the following legal bases:</p>
+            <h3 id="p4-1">4.1 Legal bases for processing</h3>
+            <p>We rely mainly on the following legal bases:</p>
+            <table>
+                <thead><tr><th scope="col">Basis</th><th scope="col">When it applies</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Your consent</th><td>Examples include cross-border transfers, model improvement, client diagnostics and marketing communications, if any.</td></tr>
+                    <tr><th scope="row">Performing our contract</th><td>Processing necessary for registration, sign-in, chat, generation, API access, billing and quota management.</td></tr>
+                    <tr><th scope="row">Legal duties</th><td>Processing necessary for network security, safety precautions, fraud prevention, content safety, cooperation with law enforcement and regulatory investigations, and log retention.</td></tr>
+                    <tr><th scope="row">Emergencies</th><td>In extreme emergencies, processing necessary to respond to a public health crisis or protect a person’s life, health or property.</td></tr>
+                </tbody>
+            </table>
+
+            <h2 id="p5">5. Who receives information</h2>
+            <h3 id="p5-1">5.1 Model providers</h3>
+            <p>For chat and generation, we relay your input, including text, images, files and prompts, in real time to the model provider you select. Depending on the model, the provider may be in or outside mainland China. The <a href="/api/docs/models/">model catalog</a> shows the current models, brands and providers.</p>
+            <p>Each provider acts as an independent controller under its own current privacy policy and terms. Our role in this exchange is limited to relaying data between you and the provider. We do not control subsequent processing or bear direct responsibility for how the provider handles your data. We do not endorse or guarantee how providers process data.</p>
+
+            <h3 id="p5-2">5.2 Infrastructure and communications providers</h3>
+            <p>For speech recognition and transcription, see <a href="#p3-1">Section 3.1</a>. For third-party network address discovery using WebRTC, see <a href="#p3-2">Section 3.2</a>.</p>
+            <p>The service providers listed below act as our processors. They may process your information only on our instructions, under our agreements and for the agreed purposes. The providers may change.</p>
+            <table>
+                <thead><tr><th scope="col">Provider</th><th scope="col">Purpose</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Cloud, content delivery and edge networks</th><td>Host access points, stream responses and provide basic security.</td></tr>
+                    <tr><th scope="row">Managed databases</th><td>Store account, session, billing, usage and other service data.</td></tr>
+                    <tr><th scope="row">Email</th><td>Send verification codes, notices and operational emails.</td></tr>
+                    <tr><th scope="row">Human verification</th><td>Run sign-in security checks.</td></tr>
+                    <tr><th scope="row">Code issuers and sellers, if applicable</th><td>Deliver third-party activation codes and verify redemption.</td></tr>
+                </tbody>
+            </table>
+
+            <h3 id="p5-3">5.3 What your team can see</h3>
+            <p>Users create and manage teams. When you join, the following visibility rules apply:</p>
+            <table>
+                <thead><tr><th scope="col">Who</th><th scope="col">Information shared</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">All team members</th><td>Your member ID, display name, role and join date. If you have not set a display name, we show a partially masked email prefix.</td></tr>
+                    <tr><th scope="row">Administrator</th><td>Your full email address. For each active team key you created: name, prefix, creation and last use times, and call count. For your team keys: daily requests, token counts and charges.</td></tr>
+                </tbody>
+            </table>
+            <p>The team usage view covers the most recent 30 days. Other members can see your team usage only if the administrator enables sharing.</p>
+            <p>We do not show your personal API keys, personal balance, personal key usage or conversation content to the team.</p>
+            <p>If you leave or are removed, you no longer appear on the member list. We keep usage from your team keys during membership as team billing records. The administrator can still see these records.</p>
+            <p>Administrators are independent users responsible for their subsequent use of this information. Join only teams you trust.</p>
+
+            <h3 id="p5-4">5.4 Content safety review and failure diagnostics</h3>
+            <p>NexusVAI reviews the first message of each new Claude conversation to block dangerous requests before they reach the model provider. We use a large language model provided by Shanghai AI Laboratory through its API. <strong>This check is mandatory for every account and cannot be turned off.</strong> If you do not want your first message reviewed, do not use Claude models.</p>
+            <p><strong>What we send.</strong> We send only the text of your first message in each new conversation for review. We exclude system prompts, earlier replies, file attachments, tool results and images sent with text. We do not attach identifiers such as your account ID, email or IP address.</p>
+            <p><strong>Images without text.</strong> If your first message contains images only, with no text, we send them to DeepSeek’s text recognition API. The review model provider receives only the extracted text, not the images. We do not save images or extracted text for review. We cannot mask sensitive details before recognition. Keep passwords, identity documents and other people’s personal information out of images.</p>
+            <p><strong>Before review.</strong> We automatically mask common formats of keys, tokens, cookies, authorization headers, email addresses, mobile numbers, ID numbers and bank card numbers in text. For long messages, we send only the portions needed for a decision. Masking can miss sensitive data. Do not put passwords, keys or others’ personal information in prompts.</p>
+            <p><strong>Decision.</strong> Our gateway outside mainland China (<a href="#p8">Section 8</a>) sends the text to Shanghai AI Laboratory’s API and receives the result. The sole purpose is to check for violations of laws, regulations, our <a href="terms.html">Terms of Service</a> or the model provider’s usage policies. We do not use results for ads or profiling. The review provider’s terms govern its processing of the text.</p>
+            <p><strong>Review records.</strong> When we block a request, we record the time, model and result for security and account actions under <a href="#p4">Section 4</a>. We also log the review outcome and timing and, where relevant, text-recognition status and counts. These review records and logs exclude the submitted text and images.</p>
+            <p><strong>Failure diagnostic records have a seven-day retention period.</strong> If first-message review blocks a request or cannot complete, the diagnostic record excludes the request body. For other failures, we may retain request or error content only when the account or API key holder’s model improvement setting is on. We mask recognized credentials, but other personal information may remain. This setting is on by default and can be turned off in Settings.</p>
+
+            <h3 id="p5-5">5.5 Other disclosures</h3>
+            <p>Beyond the cases above, we disclose personal information only:</p>
             <ul>
-                <li><strong>Obtaining individual consent</strong>: cross-border transfer, model improvement, client diagnostics, marketing communications (if any);</li>
-                <li><strong>Necessary for performing a contract</strong>: account registration and login, providing chat/generation/API services, billing and quota management;</li>
-                <li><strong>Necessary for fulfilling statutory duties or obligations</strong>: network security protection, security prevention, anti-fraud, content security management, cooperation with law enforcement and regulatory investigations, log retention;</li>
-                <li><strong>Necessary for responding to public-health emergencies, or protecting natural persons’ life, health or property safety in emergencies</strong>: necessary processing in extreme emergency situations.</li>
+                <li>To comply with applicable laws, regulations, court orders or administrative requirements, or to assist lawful investigations by government authorities.</li>
+                <li>When necessary to protect personal safety, property or other lawful rights and interests of the Service, users or third parties.</li>
+                <li>In a merger, acquisition, asset restructuring or similar circumstance, if the transferee continues to meet personal information protection obligations at least as protective as this Policy.</li>
             </ul>
+            <p>Outside these circumstances, we do not sell, rent or otherwise provide personal information to third parties. We do not sell your chat history or personal information for advertising or marketing.</p>
 
-            <h2 id="p5">5. Processing and Sharing</h2>
-            <h3>5.1 Model Service Providers</h3>
-            <p>To provide chat or generation services, your input (text, images, files, prompts, etc.) will be forwarded in real time to the model service provider you select. Such providers have their own independent privacy policies and terms of service, and act as independent personal information controllers for the data they receive; the Service only acts as a transmission channel, forwarding data between you and that provider, and does not control its subsequent processing. We are not directly responsible for their processing behavior.</p>
-            <p>Depending on the model you select, your input may be forwarded to different domestic or overseas model service providers. The available models and their brands/providers are as shown in real time on the <a href="/api/docs/models/">model gallery</a> and are subject to those providers’ then-current privacy policies and terms. This Policy does not endorse or guarantee any upstream provider’s processing.</p>
+            <h2 id="p6">6. Retention and security</h2>
+            <h3 id="p6-1">6.1 Where and how long we keep data</h3>
+            <table>
+                <thead><tr><th scope="col">Data</th><th scope="col">Retention and deletion</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Account</th><td>We keep account information until you close your account. We then delete or anonymize it within the period required by law.</td></tr>
+                    <tr><th scope="row">Chat history</th><td>We store chats in a managed database. You can delete individual chats from your conversation list. We remove them from the active database as soon as possible. If backups, audits or legal requirements delay deletion, we delete or anonymize them within the shortest reasonable time needed. We also delete chats through the account closure process.</td></tr>
+                    <tr><th scope="row">Usage and billing</th><td>At least the minimum period required by applicable laws and regulations.</td></tr>
+                    <tr><th scope="row">Server logs</th><td>A reasonable period for security audits, abuse prevention and disputes. We then delete or anonymize logs on a rolling basis. For failure diagnostics, see <a href="#p5-4">Section 5.4</a>.</td></tr>
+                    <tr><th scope="row">Client error reports</th><td>We delete logs on a rolling basis after identifying and fixing the problem. We do not keep them long term.</td></tr>
+                    <tr><th scope="row">Device identification</th><td>As long as needed for account security and fraud prevention. We unlink this data from your account after closure.</td></tr>
+                    <tr><th scope="row">Review and model-side blocks</th><td>We retain applicable safety-block records, including the time, model and result, for the life of your account to review appeals and count qualifying violations. A block based on text recognized in an image, missing text or an unavailable review service does not count as a violation.</td></tr>
+                    <tr><th scope="row">Backups</th><td>Backups expire under the managed database provider’s rolling backup policy.</td></tr>
+                </tbody>
+            </table>
 
-            <h3>5.2 Infrastructure and Communication Service Providers</h3>
-            <p>We may entrust the following categories of third parties to process part of your information:</p>
+            <h3 id="p6-2">6.2 Security measures</h3>
+            <p>We use standard industry safeguards, including encrypted communications, authentication, access controls, rate limits and anomaly detection. Measures may change as risks evolve. No online service is completely secure.</p>
+            <p>After confirming the impact of a data security incident, we will notify affected users by site announcement or email to their registered address. We will take reasonable steps to reduce the impact.</p>
+
+            <h2 id="p7">7. Cookies and local storage</h2>
+            <p>We use your browser’s <code>localStorage</code> and <code>sessionStorage</code> for:</p>
             <ul>
-                <li><strong>Cloud computing and content-delivery / edge-network service providers</strong>: used to host the access layer, stream responses and basic security protection;</li>
-                <li><strong>Managed database service providers</strong>: used to store account, session, billing and usage-record data;</li>
-                <li><strong>Email service providers</strong>: used to send verification codes, notices and operational emails to you;</li>
-                <li><strong>Human-machine verification service providers</strong>: used for security verification during login;</li>
-                <li><strong>Card-code / fulfillment channel providers</strong> (if applicable): used for delivery and redemption verification of activation codes purchased through third-party channels.</li>
+                <li><strong>Sign-in:</strong> Access and refresh tokens.</li>
+                <li><strong>Preferences:</strong> Theme, interface state and recently used models.</li>
+                <li><strong>Language:</strong> We use your chosen language when available. Otherwise, we may check the country or region associated with your IP address through Cloudflare’s <code>/cdn-cgi/trace</code> on our domain. We store the selected language, manual-choice flag and automatically selected language with its timestamp in <code>localStorage</code>. We reuse the automatic choice for 24 hours and use your browser language if the lookup fails.</li>
+                <li><strong>Consent and IDs:</strong> Your diagnostics choice, browser identifier, device identifier and a flag that limits fingerprint reporting frequency.</li>
+                <li><strong>Chats and drafts:</strong> We cache up to 100 chat summaries in <code>localStorage</code>. A title may contain the first 20 characters of your message. We temporarily save unsent draft text and the associated account and chat IDs in <code>sessionStorage</code>.</li>
+                <li><strong>Profiles and projects:</strong> We may save your name, profession, custom instructions, project information, associated chat IDs, file details and up to 32,000 characters of text from each supported project source file in <code>localStorage</code>.</li>
+                <li><strong>API keys:</strong> The API key console displays a new key when you create it. Older interfaces may temporarily store the most recently generated key in <code>sessionStorage</code> for the current tab.</li>
+                <li><strong>Team invitations:</strong> When you open an invitation link, we may store the invitation code and time in <code>localStorage</code>. We use the saved code for up to seven days and clear it when you join or decline.</li>
             </ul>
-            <p>The above third parties are processors that handle data only in accordance with our instructions and contractual provisions, and may not use it beyond the agreed purposes.</p>
+            <p>We do not use third-party tracking cookies or participate in cross-site ad tracking. The human verification provider may set its own cookies to maintain a verification session. It does not use them for profiling or ads.</p>
+            <p>You can disable cookies or clear local storage in your browser settings. Disabling cookies or storage may sign you out or make some features unavailable.</p>
 
-            <h3>5.3 Visibility Within a Team</h3>
-            <p>Teams are created and managed by users. After you join a team, the following information is shown within the team:</p>
+            <h2 id="p8">8. Cross-border transfers</h2>
+            <p><strong>Cross-border transfers are necessary to provide the Service.</strong> We may store or process service data and network traffic outside mainland China. When you select an overseas provider, we transfer your input, prompts, files and context in real time to servers where that service operates. The overseas recipient processes the data.</p>
+            <p>Transfers are limited to your chosen model calls, generation services and necessary technical support. Recipients are the relevant model providers and the infrastructure providers in <a href="#p5-2">Section 5.2</a>. The processing methods are real-time forwarding, temporary processing and storage under each provider’s applicable policy.</p>
+            <p>We treat continued use of the Service after reading this Policy as your fully informed consent to these transfers. If you disagree, do not use the Service. Exercise your right to deletion under <a href="#p10">Section 10</a>.</p>
+            <p>If the volume of personal information transferred reaches a statutory reporting or filing threshold, we will take one of these steps as required by law:</p>
             <ul>
-                <li><strong>Visible to the team administrator</strong>: your nickname and email address, role and join time; the name, prefix, creation and last-used time and request count of Team Keys you create; and the daily request count, token count and charges generated through your Team Keys;</li>
-                <li><strong>Visible to other members</strong>: your nickname (or a partially hidden email prefix if you have not set one), role and join time; if the administrator turns on “Share team usage with members”, other members can also see your team usage;</li>
-                <li><strong>Never shown</strong>: your personal API Keys, personal balance, personal key usage, or your conversation content.</li>
+                <li>Apply to the national cyberspace authority for a data export security assessment.</li>
+                <li>Sign and file a standard contract for cross-border transfers of personal information (SCC).</li>
+                <li>Obtain certification.</li>
             </ul>
-            <p>After you leave or are removed from a team, you no longer appear in the member list, but the usage records generated through Team Keys while you were a member are retained as the team’s billing records and remain visible to the administrator. A team administrator is an independent user who is responsible for any further use of this information; please join only teams you trust.</p>
+            <p>We will continue to meet applicable legal and regulatory requirements.</p>
 
-            <h3>5.4 Other Disclosures</h3>
-            <p>Except as described above, we disclose your personal information only in the following circumstances:</p>
+            <h2 id="p9">9. Children and teens</h2>
+            <p>The Service is not intended for children under 14. If you are under 14, do not register. If you learn that a child under 14 uses the Service, <a href="#p12">contact us</a>. Once we verify this, we will delete the account and related data. If you are 14 or older but under 18, we recommend reading this Policy with a guardian.</p>
+
+            <h2 id="p10">10. Your rights</h2>
             <ul>
-                <li>To comply with applicable laws, regulations, court orders or administrative supervision requirements, or to assist investigations conducted by state organs in accordance with law;</li>
-                <li>When necessary to protect the life, property safety or other lawful rights and interests of the Service, users or third parties;</li>
-                <li>In the event of a merger, acquisition, asset restructuring or similar transaction, where the transferee undertakes personal information protection obligations no lower than those set out in this Policy.</li>
+                <li><strong>Access.</strong> Sign in and open your conversation list to view your chat history.</li>
+                <li><strong>Correction.</strong> <a href="#p12">Contact us</a> to change your email address. We process the request after verifying your identity.</li>
+                <li><strong>Deletion.</strong> Delete individual chats or request account closure. We will delete or anonymize your data within a reasonable time after verification. We retain legally required records for the statutory minimum period and cannot delete them immediately. These include transaction and billing records, audit logs and law enforcement investigation materials.</li>
+                <li><strong>Copy and portability.</strong> You can request a copy of your personal information.</li>
+                <li><strong>Withdrawal of consent.</strong> You can turn off model improvement or memory at any time in Settings. To reset your diagnostics choice, clear this site’s stored data in your browser and choose again when prompted. Clearing the browser setting does not delete a consent record already saved on our servers. Leaving a team stops us from showing it new information about you.</li>
+                <li><strong>Complaints.</strong> If you believe we have violated this Policy or applicable law, you can complain to us or a regulator.</li>
             </ul>
-            <p>Except as described above, we will not sell, rent or otherwise provide your personal information to any third party; in particular, we will not sell your chat history or personal information for advertising or marketing purposes.</p>
+            <p>Exercising these rights is usually free. For clearly unfounded or excessively repetitive requests, or those involving substantial technical costs, we may decline the request or charge a reasonable fee to cover costs. We will explain how we calculate fees when we accept the request.</p>
 
-            <h2 id="p6">6. Data Storage and Security</h2>
-            <h3>6.1 Storage Location and Retention Period</h3>
+            <h2 id="p11">11. Changes to this Policy</h2>
+            <p>We may revise this Policy. Revisions take effect when posted on this page, as of the “Last updated” date. We may notify you by site announcement, a message on the Service or email to your registered address. Continued use means you accept the revisions. If you disagree, stop using the Service and exercise your right to deletion under <a href="#p10">Section 10</a>.</p>
+
+            <h2 id="p12">12. Operator and contact details</h2>
+            <p>An individual operates and maintains the Service. Contact us with questions, suggestions or complaints about this Policy or our handling of personal information, or to reach our privacy contact.</p>
             <ul>
-                <li><strong>Account information</strong>: retained until you cancel your account, after which it is deleted or anonymized within the period required by laws and regulations;</li>
-                <li><strong>Conversation history</strong>: stored in a managed business database; you may delete individual sessions in the session list; after you delete a session, we will delete it from the active database as soon as possible, and if it cannot be deleted immediately due to backups, audits or legal requirements, we will delete or anonymize it within the shortest reasonable period necessary to achieve the deletion purpose; after account cancellation, it is deleted in accordance with the process;</li>
-                <li><strong>Usage and billing records</strong>: retained for no less than the minimum period required by applicable laws and regulations;</li>
-                <li><strong>Server logs</strong>: retained for a reasonable period for security audits, anti-abuse and dispute handling, after which they are rolled off or anonymized;</li>
-                <li><strong>Client diagnostic logs</strong>: rolled off after problem location and repair, and not retained long-term;</li>
-                <li><strong>Device identification information</strong>: retained for the period necessary to achieve account security and anti-fraud purposes, and disassociated after account cancellation;</li>
-                <li><strong>Backup data</strong>: phased out in accordance with the rolling-backup policy of the managed database service provider.</li>
+                <li><strong>Email, including privacy matters:</strong> <a href="mailto:nexusvai@139.com">nexusvai@139.com</a>. For privacy requests, include “个人信息保护” (Personal information protection) in your message.</li>
+                <li><strong>Backup email:</strong> <a href="mailto:nexusvai@foxmail.com">nexusvai@foxmail.com</a></li>
+                <li><strong>GitHub profile:</strong> <a href="https://github.com/NexusVAI" target="_blank" rel="noopener">github.com/NexusVAI</a>. Send privacy requests by email.</li>
+                <li><strong>X (Twitter):</strong> <a href="https://x.com/NexusVAI" target="_blank" rel="noopener">@NexusVAI</a></li>
+                <li><strong>Website:</strong> <a href="https://www.nexusvai.xyz/" target="_blank" rel="noopener">www.nexusvai.xyz</a></li>
             </ul>
+            <p>We will respond within a reasonable time after receiving your request, without a fixed deadline.</p>
 
-            <h3>6.2 Security Measures</h3>
-            <p>We adopt industry-standard security measures to protect your information, including encrypted communication, identity authentication, access control, rate limiting and anomaly detection. Specific technical means may evolve with the security landscape, for example HTTPS/TLS, JSON Web Tokens, verification codes and least-privilege access. There is no absolute security on the Internet. If a data-security incident occurs, we will notify affected users through site announcements or registered email promptly after confirming the impact, and take reasonable measures to reduce the impact.</p>
-
-            <h2 id="p7">7. Cookies and Local Storage</h2>
-            <p>The Service uses the browser’s localStorage and sessionStorage to save the following categories of information:</p>
-            <ul>
-                <li><strong>Login state</strong>: access / refresh token;</li>
-                <li><strong>Preference settings</strong>: theme, language, interface state, recently used model;</li>
-                <li><strong>Consent and identifiers</strong>: telemetry consent state, anonymous identifier, device identifier, fingerprint reporting throttle mark;</li>
-                <li><strong>Session-level temporary information</strong>: the most recently generated API Key (sessionStorage only, automatically cleared when the tab is closed);</li>
-                <li><strong>Team invitations</strong>: if you open a team invitation link before signing in, the invitation code is stored temporarily and cleared once you join or dismiss it.</li>
-            </ul>
-            <p>We do not save chat content in local storage. We do not use third-party tracking cookies and do not participate in cross-site advertising tracking. The human-machine verification provider may set its own cookies to maintain the verification session, but not for user profiling or advertising. You may disable cookies or clear local storage in browser settings, but disabling them may prevent the login state from being maintained or cause some functions to be unavailable.</p>
-
-            <h2 id="p8">8. Cross-border Data Transfers</h2>
-            <p><strong>The Service involves cross-border data transfers, and such transfers are necessary to provide the Service.</strong> Business data and access traffic may be stored or processed outside mainland China; when you select a model provided by an overseas entity, your input, prompts, files and context will be transferred in real time to a server in the location of that service and processed by that overseas recipient.</p>
-            <p>The purpose of transfer is limited to completing the model call and generation service you selected and the necessary technical support; the recipients are the corresponding third-party model service providers and the categories of infrastructure providers described in Section 5.2; the processing method is real-time forwarding, temporary processing and storage in accordance with the service provider’s own policy. By reading this Policy and continuing to use the Service, you are deemed to have been fully informed of and to have consented to such cross-border data transfer. If you do not agree, please do not use the Service and exercise your deletion right in accordance with Section 10.</p>
-            <p>If the volume of personal information we process that is transferred cross-border reaches the threshold for declaration/filing as provided by laws and regulations, we will declare a data-export security assessment to the national cyberspace administration, sign and file a standard contract for cross-border transfer of personal information (SCC), or obtain certification, and continue to satisfy relevant laws and regulations.</p>
-
-            <h2 id="p9">9. Protection of Minors</h2>
-            <p>The Service is not directed to children under 14 years of age. If you are under 14, please do not register an account. If you discover that a child under 14 is using the Service, please inform us through the contact information at the end of this Policy; we will delete the relevant account and data after verification. Users aged 14 to 18 are advised to read this Policy with their guardians.</p>
-
-            <h2 id="p10">10. Your Rights</h2>
-            <p>You have the following rights regarding your personal information:</p>
-            <ul>
-                <li><strong>Right of access</strong>: after logging in, view your conversation history through the session list;</li>
-                <li><strong>Right of rectification</strong>: if you need to change your email, please apply through the contact information at the end of this Policy; we will process it after identity verification;</li>
-                <li><strong>Right of erasure</strong>: you may delete individual sessions; you may also apply to cancel your account, and we will delete or anonymize your data within a reasonable period after verification. However, transaction records, billing records, audit logs and law-enforcement investigation materials that are required to be preserved by laws and regulations will be retained for the statutory minimum period and cannot be deleted immediately;</li>
-                <li><strong>Right to copy/portability</strong>: you may apply for a copy of your personal information;</li>
-                <li><strong>Right to withdraw consent</strong>: you may turn off the model improvement authorization or the memory feature in Settings at any time, or clear the telemetry consent state; leaving a team stops new information about you from being shown to that team;</li>
-                <li><strong>Right to complain</strong>: if you believe we have violated this Policy or relevant laws and regulations, you may complain to the Service or to the regulatory authority.</li>
-            </ul>
-            <p>Exercise of the above rights is usually free of charge; if a request is clearly unfounded, excessively repetitive or requires substantial technical cost, we may refuse to process it or require payment of a reasonable cost fee. The specific cost standard will be communicated when the request is accepted.</p>
-
-            <h2 id="p11">11. Policy Updates</h2>
-            <p>We may revise this Policy from time to time. The revised Policy will be published on this page and marked with the “Last updated” date. For changes that affect your material rights and interests, such as an expansion of the scope of collection, the addition of sharing recipients or changes to cross-border arrangements, we will inform you 7 days in advance through site announcements, in-site notices or registered email. By continuing to use the Service after the revised Policy takes effect, you are deemed to accept the revised Policy. If you do not agree to the revision, please stop using the Service and exercise your deletion right in accordance with Section 10.</p>
-
-            <h2 id="p12">12. Operator and Contact Us</h2>
-            <p>The Service is operated and maintained by an individual. If you have questions, suggestions or complaints about this Policy or personal information processing, or need to reach the contact for personal information protection matters, please contact us as follows:</p>
-            <ul>
-                <li><strong>Official email (including personal information protection officer)</strong>: <a href="mailto:nexusvai@139.com">nexusvai@139.com</a> (please mark “Personal Information Protection Officer”)</li>
-                <li><strong>Backup email</strong>: <a href="mailto:nexusvai@foxmail.com">nexusvai@foxmail.com</a></li>
-                <li><strong>GitHub Issues</strong>: <a href="https://github.com/NexusVAI" target="_blank" rel="noopener">github.com/NexusVAI</a> (privacy-related requests should be submitted by email)</li>
-                <li><strong>X (Twitter)</strong>: <a href="https://x.com/NexusVAI" target="_blank" rel="noopener">@NexusVAI</a></li>
-                <li><strong>Website</strong>: <a href="https://www.nexusvai.xyz/" target="_blank" rel="noopener">www.nexusvai.xyz</a></li>
-            </ul>
-            <p>We will respond within a reasonable period after receiving the request. The Chinese version of this Policy is the authoritative version; if there are other language versions and they conflict with the Chinese version, the Chinese version shall prevail.</p>
-
-            <p class="legal-footer-note">
-                <strong>The Chinese version of this Policy is the official version.</strong>
-            </p>
+            <p class="legal-footer-note"><strong>The Chinese version of this Policy is authoritative. It prevails over any conflicting translation.</strong></p>
       `.trim()
     }
   };
@@ -428,6 +503,10 @@
   // Title
   const titleEl = document.querySelector('title');
   if (titleEl) captureZhText(prefix + '.page_title', titleEl);
+
+  // OG title (same key as the page title)
+  const ogTitle = document.querySelector('meta[property="og:title"]');
+  if (ogTitle) captureZhAttr(prefix + '.page_title', ogTitle, 'content');
 
   // H1 heading
   const h1El = document.querySelector('.legal-title');

@@ -1,0 +1,65 @@
+---
+title: Free models
+description: Check which models are free and when your token quota resets.
+---
+<p>Choose a model marked <strong>Free</strong> in the <a href="/api/docs/models/#free-models">model catalog</a> and use your regular <code>cancri_sk_</code> key. Free requests don't use your balance. <code>GET /v1/models</code> lists IDs without prices or free labels.</p>
+
+<h2 id="free-quota">Free quota</h2>
+<table>
+<thead><tr><th>Per account</th><th>Quota</th></tr></thead>
+<tbody>
+<tr><td>Tokens</td><td>100,000,000 per 24 hours</td></tr>
+<tr><td>Credits in the console</td><td>10,000 credits (1 credit = 10,000 tokens)</td></tr>
+<tr><td>What counts</td><td>Input and output tokens from free models only</td></tr>
+<tr><td>Where it applies</td><td>NexusV Chat, Cancri Code, bots, and the API share the quota.</td></tr>
+</tbody>
+</table>
+<p>Your first use of a free model starts a 24-hour period. Once it ends, your next use starts a new period.</p>
+
+<h2 id="quota-exhausted">When you reach the limit</h2>
+<p>The next free request returns <code>429 free_plan_exhausted</code>. Wait until <code>error.resets_at</code> to retry. The API sends <code>x-should-retry: false</code> without <code>Retry-After</code> so the SDK skips automatic retries.</p>
+<pre data-lang="json" data-title="429 free_plan_exhausted (excerpt)">{
+  "error": {
+    "type": "rate_limit_error",
+    "code": "free_plan_exhausted",
+    "resets_at": "2026-11-08T04:30:00.000Z",
+    "limit_tokens": 100000000,
+    "used_tokens": 100004096,
+    "retry_after_seconds": 41250
+  }
+}</pre>
+<p>All three APIs, including <code>/v1/messages</code>, return these fields in <code>error</code>:</p>
+<table>
+<thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>resets_at</code></td><td>Reset time in UTC (ISO 8601)</td></tr>
+<tr><td><code>limit_tokens</code></td><td>Token quota for the period</td></tr>
+<tr><td><code>used_tokens</code></td><td>Tokens used in this period</td></tr>
+<tr><td><code>retry_after_seconds</code></td><td>Seconds until the quota resets</td></tr>
+</tbody>
+</table>
+
+<h2 id="remove-limit">Remove the quota</h2>
+<p>The quota no longer applies once your total <a href="/api/console/billing/">top-ups</a> reach ¥10 or while you have an active plan. This leaves your rate limits in place for requests per minute (RPM) and tokens per minute (TPM).</p>
+
+<h2 id="team-keys">Team keys</h2>
+<p>Free requests with a <a href="/api/docs/guides/teams/">team key</a> count toward the key holder's personal quota. Once transfers into the team balance total ¥10, the quota no longer applies to the team's keys.</p>
+
+<h2 id="unavailable-models">Unavailable models</h2>
+<table>
+<thead><tr><th>Model</th><th>API response</th></tr></thead>
+<tbody>
+<tr><td>Exclusive to Cancri Code</td><td><code>403 model_ide_only</code></td></tr>
+<tr><td>Limited-time model after access ends</td><td><code>404 model_not_found</code> (Messages: <code>404 not_found_error</code>)</td></tr>
+</tbody>
+</table>
+
+<h2 id="context-length">Context window</h2>
+<p>Each model card lists the context window and maximum output tokens. If a request exceeds the input limit, shorten the conversation or choose a model with a larger window.</p>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/models/" title="Model catalog" icon="cube">Compare free models and their context windows.</card>
+<card href="/api/docs/guides/rate-limits/" title="Rate limits" icon="bolt">Look up your account's RPM and TPM.</card>
+<card href="/api/docs/guides/billing/" title="Billing" icon="bolt">Check how paid requests use your balance.</card>
+</cards>

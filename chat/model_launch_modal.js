@@ -12,6 +12,28 @@
   var API = global.NexusVModelLaunch || {};
   var STYLE_ID = "nexusv-model-launch-modal-styles";
   var activeById = Object.create(null);
+  var lang = global.NexusLang;
+  function pick(zh, en) { return lang ? lang.pick(zh, en) : zh; }
+  // The two campaign scripts supply Chinese copy, including inline markup.
+  var english = {
+    "全新上线": "New",
+    "稍后再说": "Not now",
+    "现在不行": "Not now",
+    "立即体验": "Try now",
+    "即刻使用 →": "Try now →",
+    "去了解CancriCode": "Explore Cancri Code",
+    "Cancri Code 3<br />见识一下你的软件工程师": "Cancri Code 3<br />Meet your software engineer",
+    "读得懂整个项目、在云端沙箱里动手干活、改完先验证再交付。Windows 桌面端现已开放下载。": "Cancri Code reads your project, works in a cloud sandbox and verifies changes before handing them back. Available now for Windows.",
+    "部署在我们硬件上的<br />GLM-5.2 FP8 版本<sup>1</sup>": "GLM-5.2 FP8<br />on our hardware<sup>1</sup>",
+    "即刻体验部署在 NexusV AI 硬件上的 GLM-5.2 FP8。": "Try GLM-5.2 FP8 on NexusV AI hardware.",
+    "<sup>1</sup> 确保你了解了我们的政策": "<sup>1</sup> Review our policies before you start."
+  };
+  function copy(zh) {
+    return Object.prototype.hasOwnProperty.call(english, zh) ? pick(zh, english[zh]) : zh;
+  }
+  if (lang) lang.onChange(function () {
+    Object.keys(activeById).forEach(function (id) { activeById[id].updateLanguage(); });
+  });
 
   function escapeHtml(s) {
     var d = document.createElement("div");
@@ -115,7 +137,7 @@
       "padding:16px;background:rgba(15,15,15,.52);",
       "opacity:0;transition:opacity .28s ease;-webkit-transform:translateZ(0);transform:translateZ(0)}",
       ".f5lm-overlay.f5lm-open{opacity:1}",
-      ".f5lm-card{position:relative;width:100%;max-width:920px;max-height:92vh;overflow:hidden;",
+      ".f5lm-card{position:relative;width:100%;max-width:920px;max-height:92vh;overflow-x:hidden;overflow-y:auto;",
       "background:#faf9f5;color:#29261b;border-radius:20px;",
       "box-shadow:0 1px 2px rgba(0,0,0,.05),0 16px 40px rgba(0,0,0,.12);",
       "border:1px solid rgba(112,107,87,.2);transform:translateY(10px) scale(.982);",
@@ -193,9 +215,8 @@
     var primary = cfg.primary || {};
     var primaryHref =
       surface === "api" ? String(primary.hrefApi || "") : String(primary.hrefChat || "");
-    var primaryLabel = escapeHtml(primary.label || "立即体验");
     var noteBlock = cfg.noteHtml
-      ? '<div class="f5lm-note">' + cfg.noteHtml + "</div>"
+      ? '<div class="f5lm-note"></div>'
       : "";
 
     var overlay = document.createElement("div");
@@ -211,37 +232,44 @@
       '    <div class="f5lm-panel">' +
       '      <div style="display:flex;flex-direction:column;gap:14px">' +
       (cfg.badge
-        ? '        <span class="f5lm-badge">' + escapeHtml(cfg.badge) + "</span>"
+        ? '        <span class="f5lm-badge"></span>'
         : "") +
       (mediaInner ? '        <div class="f5lm-media-mobile">' + mediaInner + "</div>" : "") +
       '        <h1 class="f5lm-title" id="' +
       escapeAttr(titleId) +
-      '">' +
-      cfg.titleHtml +
-      "</h1>" +
-      '        <p class="f5lm-lead">' +
-      cfg.leadHtml +
-      "</p>" +
+      '"></h1>' +
+      '        <p class="f5lm-lead"></p>' +
       noteBlock +
       "      </div>" +
       '      <div class="f5lm-actions">' +
-      '        <a class="f5lm-btn f5lm-btn--primary" data-f5lm-action="primary" href="' +
-      escapeAttr(primaryHref) +
-      '">' +
-      primaryLabel +
-      "</a>" +
-      '        <button type="button" class="f5lm-btn f5lm-btn--secondary" data-f5lm-action="later">' +
-      escapeHtml(cfg.secondaryLabel) +
-      "</button>" +
+      '        <a class="f5lm-btn f5lm-btn--primary" data-f5lm-action="primary"></a>' +
+      '        <button type="button" class="f5lm-btn f5lm-btn--secondary" data-f5lm-action="later"></button>' +
       "      </div>" +
       "    </div>" +
       (mediaInner ? '    <div class="f5lm-media">' + mediaInner + "</div>" : "") +
       "  </div>" +
-      '  <button type="button" class="f5lm-close" aria-label="关闭">' +
+      '  <button type="button" class="f5lm-close">' +
       '    <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M15.147 4.146a.5.5 0 0 1 .707.707L10.707 10l5.147 5.147a.5.5 0 0 1-.63.771l-.078-.064L10 10.707l-5.146 5.147a.5.5 0 0 1-.708-.707L9.293 10 4.146 4.853a.5.5 0 0 1 .708-.707L10 9.293z"></path></svg>' +
       "  </button>" +
       "</div>";
 
+    overlay.updateLanguage = function () {
+      if (cfg.badge) overlay.querySelector(".f5lm-badge").textContent = copy(cfg.badge);
+      overlay.querySelector(".f5lm-title").innerHTML = copy(cfg.titleHtml);
+      overlay.querySelector(".f5lm-lead").innerHTML = copy(cfg.leadHtml);
+      if (cfg.noteHtml) overlay.querySelector(".f5lm-note").innerHTML = copy(cfg.noteHtml);
+      var action = overlay.querySelector('[data-f5lm-action="primary"]');
+      action.textContent = copy(primary.label || "立即体验");
+      action.setAttribute("href", primaryHref);
+      overlay.querySelector('[data-f5lm-action="later"]').textContent = copy(cfg.secondaryLabel);
+      overlay.querySelector(".f5lm-close").setAttribute("aria-label", pick("关闭", "Close"));
+      if (lang && lang.get() === "en") {
+        overlay.querySelectorAll('a[href^="/api/docs/"]').forEach(function (a) {
+          a.setAttribute("href", a.getAttribute("href").replace(/^\/api\/docs\//, "/api/en/docs/"));
+        });
+      }
+    };
+    overlay.updateLanguage();
     return overlay;
   }
 

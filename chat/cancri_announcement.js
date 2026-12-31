@@ -103,6 +103,9 @@
       });
     });
     observer.observe(modal, { attributes: true, attributeFilter: ["class"] });
+    window.NexusLang?.onChange(() => {
+      if (modal.classList.contains("open")) initClampAndExpand();
+    });
     // 刻意不在 load 时预跑一次：那时 .modal 还是 display:none（cancri_chat.css:5003），
     // 量到的 scrollHeight 全是 0，只会得出「谁都不用截断」的错误结论。
   }

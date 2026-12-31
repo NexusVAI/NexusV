@@ -4,6 +4,8 @@
   <meta charset="UTF-8" /><script src="/js/clean-url.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://chat.nexusvai.xyz; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <script src="/js/site-lang.js?v=20261231-i18n"></script>
+  <script src="/api/contact/contact-i18n.js?v=20261231-i18n"></script>
   <title>联系我们 | NexusVAI API</title>
   <meta name="description" content="向 NexusVAI 提交工单或反馈，我们会通过你的注册邮箱回复。注册即可创建 API Key。" />
     <link rel="canonical" href="https://www.nexusvai.xyz/api/contact/" />
@@ -42,6 +44,30 @@
   <link href="/fonts/gf/newsreader-notosanssc.css" rel="stylesheet" />
   <link rel="stylesheet" href="/css/display-fonts.css" />
   <link rel="stylesheet" href="/chat/api/oai-home.css?v=20260830-menu-scale" />
+  <style>
+    /* Match the /api header pill using the blog navbar's four theme colors. */
+    body.cs-page .navbar.is-scrolled { background: var(--nav-bg) !important; }
+    .nav-right .lang-selector {
+      appearance: none; display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center;
+      gap: 8px; height: 40px; padding: 0 16px 0 14px; border: 1px solid var(--border-light); border-radius: 999px;
+      background: transparent; color: var(--text-color); font-size: 14px; font-weight: 600; line-height: 1;
+      white-space: nowrap; cursor: pointer; transition: background-color .2s, border-color .2s, color .2s;
+    }
+    .nav-right .lang-selector:hover { border-color: var(--secondary-text); background: var(--pill-bg); }
+    .nav-right .lang-selector:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+    .nav-right .lang-icon { display: block; flex-shrink: 0; }
+    .nav-right .lang-label { display: block; }
+    @media (max-width: 768px) { .nav-right .lang-selector { height: 38px; padding: 0 14px 0 12px; font-size: 13px; } }
+    @media (min-width: 911px) and (max-width: 1100px) {
+      .navbar-inner .nav-left, .navbar-inner .nav-links, .navbar-inner .nav-right { gap: 10px; }
+      .nav-right .btn-pill { padding-inline: 8px; white-space: nowrap; }
+    }
+    @media (min-width: 911px) and (max-width: 990px), (max-width: 379px) {
+      .navbar-inner { padding-inline: 10px; }
+      .navbar-inner .logo img { height: 20px !important; }
+      .navbar-inner .nav-right { gap: 6px; }
+    }
+  </style>
 </head>
 <body class="cs-page" data-login-url="/chat/">
 <link rel="stylesheet" type="text/css" href="/chat/assets/p2m-loader.css" />
@@ -57,6 +83,13 @@
 </div>
 <script src="/chat/assets/p2m-loader.js" defer></script>
 
+  <div id="api-nav-actions" hidden>
+    <button type="button" class="lang-selector" data-lang-toggle aria-label="切换语言">
+      <svg class="lang-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3a15.3 15.3 0 0 1 0 18"></path><path d="M12 3a15.3 15.3 0 0 0 0 18"></path></svg>
+      <span class="lang-label" data-lang-label>中文 中国</span>
+    </button>
+    <a class="btn-pill" href="/api/console/">控制台</a>
+  </div>
   <main class="api-home">
     <div class="cs-wrap">
       <!-- 顶部渐变背景图（对标 OpenAI form-bg，全宽，延伸到导航栏后方） -->
@@ -66,7 +99,7 @@
       <!-- HERO：标题 + 副标题 -->
       <div class="cs-head">
         <h1 class="cs-head__title">联系我们</h1>
-        <p class="cs-head__sub">提交工单或反馈，我们会通过你的注册邮箱回复。需要 API？现在无需申请，<a href="/api/console/keys/">直接创建 Key</a>。</p>
+        <p class="cs-head__sub">提交工单或反馈，我们会通过你的注册邮箱回复。需要 API？ <a href="/api/console/keys/">直接创建 Key</a></p>
       </div>
 
       <!-- 两栏：左功能 / 右表单 -->
@@ -162,12 +195,12 @@
 
               <div class="cs-field cs-field--half">
                 <label class="cs-label" for="email">回复邮箱（注册邮箱）</label>
-                <input id="email" class="cs-input" type="email" autocomplete="email" disabled />
+                <input id="email" class="cs-input" type="email" autocomplete="email" data-no-i18n disabled />
               </div>
 
               <div class="cs-field">
                 <label class="cs-label" for="cs-order">相关订单号（选填，付费订阅请填）</label>
-                <input id="cs-order" class="cs-input" type="text" autocomplete="off" />
+                <input id="cs-order" class="cs-input" type="text" autocomplete="off" data-no-i18n />
               </div>
 
               <div class="cs-field">
@@ -179,7 +212,7 @@
               <div id="msg" class="cs-msg"></div>
             </form>
 
-            <p class="cs-help">如有其他问题，请访问我们的<a href="/chat/">帮助中心</a>。</p>
+            <p class="cs-help">如有其他问题，请访问 <a href="/chat/">帮助中心</a></p>
 
             <div id="key-section" class="cs-state" style="display:none;margin-top:24px">
               <button id="manage-keys-btn" class="cs-btn">前往控制台 · API 密钥</button>
@@ -193,20 +226,30 @@
 
   <div data-page-footer></div>
 
-  <script src="/js/components.js?v=20261001-discord" defer></script>
-  <script src="/js/i18n.js?v=2026-09-28-api-nav" defer></script>
+  <script src="/js/components.js?v=20261231-i18n" defer></script>
+  <script src="/js/i18n.js?v=20261231-i18n" defer></script>
   <script src="/js/theme.js" defer></script>
-  <script src="/js/main.js?v=20261001-discord" defer></script>
-  <script src="/js/menu.js?v=2026-09-28-api-nav" defer></script>
+  <script src="/js/main.js?v=20261231-i18n" defer></script>
+  <script src="/js/menu.js?v=20261231-i18n" defer></script>
   <script src="/js/vendor/supabase-js-2.46.1.js"></script>
   <script src="/chat/cancri_config.js?v=2026-05-13e"></script>
   <script src="/chat/api/oai-trusted-logos.js?v=20260817-logos-cap2" defer></script>
-  <script src="/chat/api/oai-apply.js?v=20261117-loginreturn" defer></script>
+  <script src="/chat/api/oai-apply.js?v=20261231-i18n" defer></script>
   <script>document.addEventListener('DOMContentLoaded', function () { if (window.injectComponents) injectComponents({}); });
   window.addEventListener('nexus:components-injected', function () {
     if (window.initMegaMenu) window.initMegaMenu();
     if (window.initMobileMenu) window.initMobileMenu();
     if (window.initActiveNavItem) window.initActiveNavItem();
+    const nav = document.querySelector('.navbar');
+    const syncBackground = () => nav?.classList.toggle('is-scrolled', window.scrollY > 24);
+    window.addEventListener('scroll', syncBackground, { passive: true });
+    syncBackground();
+    const actions = document.getElementById('api-nav-actions');
+    const menu = document.querySelector('.nav-right .mobile-menu-btn');
+    if (menu && actions) {
+      if (!window.NexusLang) actions.querySelector('[data-lang-toggle]')?.remove();
+      menu.before(...actions.children);
+    }
   });
   </script>
 </body>

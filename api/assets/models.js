@@ -8,6 +8,11 @@
 (function () {
   "use strict";
 
+  // The offline pricing tests use a document stub without an <html> element.
+  var en = document.documentElement && document.documentElement.getAttribute("data-lang-page") === "en";
+  function tr(zh, english) { return en ? english : zh; }
+  function docsUrl(path) { return (en ? "/api/en/docs/" : "/api/docs/") + path; }
+
   var GW_PATH = "/functions/v1/chat-gateway";
   var GW_FALLBACK = "https://chat.nexusvai.xyz" + GW_PATH;
   var BASE_URL = "https://cn.nexusvai.xyz/v1";
@@ -61,7 +66,7 @@
   ];
   // Free section: these first, then every other free-tier line in catalog order. Never folded,
   // otherwise a free line would turn into its paid group card.
-  var CANCRI_TITLE = { id: "cancri-alpha-0.8b", guide: "/api/docs/guides/cancri-alpha-0-8b/", listPrice: "¥0.01 / 千次" };
+  var CANCRI_TITLE = { id: "cancri-alpha-0.8b", guide: docsUrl("guides/cancri-alpha-0-8b/"), listPrice: tr("¥0.01 / 千次", "¥0.01 / 1,000 calls") };
   var FREE_ORDER = [
     CANCRI_TITLE.id,
 
@@ -92,7 +97,30 @@
     "ministral-14b-2512": 1, "mistral-large-2512": 1, "mistral-small-2603": 1,
     "or:arcee-ai/trinity-large-thinking": 1,
   };
-  var BRAND_LABELS = { Nvidia: "NVIDIA" };
+  // Keep raw group/provider values for filtering, URLs, ordering and icons. Translate only their labels.
+  var CATALOG_LABELS = {
+    "标准": "Standard", "官KEY": "Official key", "按次": "Per call", "免费": "Free",
+    "0731 快照": "0731 snapshot", "0813 快照": "0813 snapshot", "快照": "Snapshot",
+    "小米 MiMo": "Xiaomi MiMo", "其他": "Other", "豆包": "Doubao", "智谱": "Zhipu",
+    "通义千问": "Qwen", "月之暗面": "Moonshot", "深度求索": "DeepSeek",
+    "思考": "Reasoning", "思考模式": "Reasoning", "图像输入": "Image input",
+    "文本": "Text", "图像": "Image", "视频": "Video", "音频": "Audio",
+    "输入": "Input", "输出": "Output", "缓存命中": "Cached input", "暂不可用": "Unavailable",
+  };
+  var HAN = /[\u3400-\u9fff\uf900-\ufaff]/;
+  function catalogLabel(value) {
+    if (!en || !value || !HAN.test(value)) return value;
+    return CATALOG_LABELS[value] || "Other";
+  }
+  // Some display names end in the group tag, e.g. "(按次)". Keep the actual model name intact.
+  function displayName(m) {
+    var name = m.displayName || modelId(m);
+    var tag = variantOf(m);
+    if (!en || !tag || !HAN.test(tag)) return name;
+    if (name.endsWith(" " + tag)) return name.slice(0, -tag.length) + catalogLabel(tag);
+    if (name.endsWith("(" + tag + ")")) return name.slice(0, -tag.length - 1) + catalogLabel(tag) + ")";
+    return name;
+  }
   // Vendor logos: the chat app's model-menu mapping (chat/src/main.js BRAND_ICON_MAP), as site paths.
   var BRAND_ICON = {
     OpenAI: "/chat/openai.svg", Anthropic: "/chat/claude-color.svg", Google: "/chat/gemini-color.svg",
@@ -160,7 +188,7 @@
     return isFinite(n) ? n : null;
   }
   function detailUrl(id) {
-    return "/api/docs/models/detail/?model=" + encodeURIComponent(id);
+    return docsUrl("models/detail/?model=") + encodeURIComponent(id);
   }
 
   // ── gateway ────────────────────────────────────────────────────────────
@@ -199,7 +227,7 @@
         },
         function (err) {
           clearTimeout(timer);
-          throw err && err.name === "AbortError" ? new Error("请求超时") : err;
+          throw err && err.name === "AbortError" ? new Error(tr("请求超时", "Request timed out")) : err;
         },
       );
   }
@@ -211,7 +239,7 @@
     var attempts = [[urls[0], 6000, 0], [urls[1] || urls[0], 15000, 0], [urls[0], 12000, 600]];
     var i = 0;
     function next(lastErr) {
-      if (i >= attempts.length) return Promise.reject(lastErr || new Error("网络错误"));
+      if (i >= attempts.length) return Promise.reject(lastErr || new Error(tr("网络错误", "Network error")));
       var a = attempts[i++];
       return new Promise(function (resolve) {
         setTimeout(resolve, a[2]);
@@ -330,6 +358,7 @@
       }
       if (ex.available === false && m.available !== false) assign(ex, m, { id: cid });
       if (!ex.publicDescription && m.publicDescription) ex.publicDescription = m.publicDescription;
+      if (!ex.publicDescriptionEn && m.publicDescriptionEn) ex.publicDescriptionEn = m.publicDescriptionEn;
     });
     var rank = {};
     FEATURED_ORDER.forEach(function (id, i) {
@@ -356,7 +385,7 @@
     return (m && m.brand) || "其他";
   }
   function brandLabel(b) {
-    return BRAND_LABELS[b] || b;
+    return b === "Nvidia" ? "NVIDIA" : catalogLabel(b);
   }
 
   function prepare(data) {
@@ -504,12 +533,12 @@
   function load(opts) {
     var cached = !(opts && opts.fresh) && readCache(Number(opts && opts.maxAgeMs) || 0);
     if (cached) return Promise.resolve(withSearch(prepare(cached)));
-    if (!window.__SUPABASE_ANON_KEY__) return Promise.reject(new Error("站点配置未就绪，请刷新页面"));
+    if (!window.__SUPABASE_ANON_KEY__) return Promise.reject(new Error(tr("请刷新页面", "Reload the page")));
     if (!pending) {
       pending = postGateway({ endpoint: "model_public_catalog" }).then(
         function (data) {
           pending = null;
-          if (!data || !Array.isArray(data.models)) throw new Error("模型目录格式异常");
+          if (!data || !Array.isArray(data.models)) throw new Error(tr("模型目录格式有误", "Invalid catalog data"));
           writeCache(data);
           return withSearch(prepare(data));
         },
@@ -529,7 +558,7 @@
       searchFilled = true;
       var list = (window.__apiSearchExtra = window.__apiSearchExtra || []);
       cat.raw.forEach(function (m) {
-        list.push({ t: m.displayName || m.id, u: detailUrl(m.id), s: "模型", d: description(m) || priceText(m), h: [], x: m.id });
+        list.push({ t: displayName(m), u: detailUrl(m.id), s: tr("模型", "Models"), d: description(m) || priceText(m), h: [], x: m.id });
       });
     }
     return cat;
@@ -599,10 +628,11 @@
   }
   function hourTip(hourIso, total, rate) {
     var d = new Date(hourIso);
-    if (!hourIso || isNaN(d.getTime())) return total ? "成功率 " + rate + "% · " + total + " 次" : "无调用样本";
+    var tip = total ? tr("成功率 " + rate + "% · " + total + " 次请求", rate + "% success · " + total + (total === 1 ? " request" : " requests")) : tr("无请求样本", "No samples");
+    if (!hourIso || isNaN(d.getTime())) return tip;
     var end = new Date(d.getTime() + 3600000);
     var span = pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + "–" + pad2(end.getHours()) + ":" + pad2(end.getMinutes());
-    return total ? span + " 成功率 " + rate + "% · " + total + " 次" : span + " 无调用样本";
+    return span + " · " + tip;
   }
   function uptimeHtml(hourly, size) {
     var hours = Array.isArray(hourly) ? hourly : [];
@@ -620,7 +650,7 @@
       var ratio = total > 0 ? Math.max(0.42, total / max) : 0.34;
       segs += '<span class="models-uptime__seg" data-state="' + state + '" style="height:' + Math.round(ratio * 100) + '%" title="' + escAttr(hourTip(h.hour, total, rate)) + '"></span>';
     }
-    return '<div class="models-uptime"' + (size ? ' data-size="' + size + '"' : "") + ' role="img" aria-label="近 24 小时用户请求成功率">' + segs + "</div>";
+    return '<div class="models-uptime"' + (size ? ' data-size="' + size + '"' : "") + ' role="img" aria-label="' + tr("近 24 小时请求成功率", "Request success rate over the last 24 hours") + '">' + segs + "</div>";
   }
 
   // ── prices ─────────────────────────────────────────────────────────────
@@ -671,11 +701,15 @@
   }
   function priceText(m) {
     var p = priceOf(m);
-    if (p.kind === "free") return "免费";
-    if (p.kind === "token") return "输入 " + yen(p.input) + " · 输出 " + yen(p.output) + " / 百万 token";
-    if (p.kind === "call") return yen(p.call) + " / 次";
-    if (p.kind === "display") return p.text;
-    return fmtMult(p.mult) + " token 倍率";
+    if (p.kind === "free") return catalogLabel("免费");
+    if (p.kind === "token") return catalogLabel("输入") + " " + yen(p.input) + " · " + catalogLabel("输出") + " " + yen(p.output) + tr(" / 百万 token", " / MTok");
+    if (p.kind === "call") return yen(p.call) + tr(" / 次", " / call");
+    if (p.kind === "display") {
+      if (!en) return p.text;
+      var text = (m.priceDisplayEn || p.text).replace(/输入|输出|缓存命中|免费/g, catalogLabel).replace(/千次/g, "1,000 calls").replace(/次/g, "call").replace(/百万 token/g, "MTok");
+      return HAN.test(text) ? "—" : text;
+    }
+    return fmtMult(p.mult) + tr(" token 倍率", " token multiplier");
   }
   // The cheapest line of a folded card. Never compares ¥/1M tokens with ¥/call: a free line wins,
   // then the lowest token input price, then the lowest per-call price, else the card itself.
@@ -707,17 +741,32 @@
   function errorText(err) {
     var msg = String((err && err.message) || err || "");
     var http = msg.match(/^HTTP (\d+)/);
-    if (http) return "服务暂时不可用（HTTP " + http[1] + "）";
-    if (!msg || (err && err.name === "TypeError") || /fetch|network/i.test(msg)) return "网络连接失败";
-    return msg;
+    if (http) return tr("服务暂不可用（HTTP " + http[1] + "）", "Service unavailable (HTTP " + http[1] + ")");
+    if (!msg || (err && err.name === "TypeError") || /fetch|network/i.test(msg)) return tr("网络连接失败", "Network connection failed");
+    return en && HAN.test(msg) ? "Request failed" : msg;
   }
 
+  function englishText(value) {
+    return typeof value === "string" && !HAN.test(value) ? value.trim() : "";
+  }
   function description(m) {
     var id = modelId(m);
-    if (HIDE_CARD_DESC[id]) return "";
-    if (/^claude-(?:opus|sonnet)-5-5$/.test(id) && m.groupInfo) return "切换标准或 quick 分组，查看对应的 Model ID 和价格。";
-    if (/^claude-(?:opus|sonnet|haiku)-5-5$/.test(id)) return "CC Max/Pro混池";
-    return (m && m.publicDescription) || (m && m.brand ? m.brand + " 模型" : "");
+    if (!m || HIDE_CARD_DESC[id]) return "";
+    if (en) {
+      var text = englishText(m.publicDescriptionEn) || englishText(m.public_description_en) || englishText(m.descriptionEn) || englishText(m.description_en) || englishText(m.publicDescription && m.publicDescription.en);
+      if (text) return text;
+    }
+    if (id === CANCRI_TITLE.id) return tr("根据第一条用户消息生成对话标题。", "Generates a conversation title from the first user message.");
+    var context = compactTokens(m.maxInputTokens);
+    // The catalog's free-text notes often name a service rather than describe a model.
+    // Use the selected group's specifications, which can differ from the default group's.
+    if (!en && !context) {
+      if (/^claude-(?:opus|sonnet)-5-5$/.test(id) && m.groupInfo) return "选择标准或 quick 分组，查看模型 ID 和价格。";
+      if (/^claude-(?:opus|sonnet|haiku)-5-5$/.test(id)) return "CC Max/Pro混池";
+      if (m.publicDescription) return m.publicDescription;
+    }
+    var input = m.multimodal ? tr("文本和图像输入", "Text + image input") : tr("文本输入", "Text input");
+    return [m.brand && brandLabel(m.brand), context && context + tr(" 上下文", " context"), input].filter(Boolean).join(" · ");
   }
 
   // ── tokens ─────────────────────────────────────────────────────────────
@@ -831,9 +880,9 @@
     var b = brandOf(m);
     var img = brandIcon(modelId(m) === CANCRI_TITLE.id ? "Cancri" : b);
     if (!img) return "";
-    var label = "只看 " + brandLabel(b) + " 的模型";
+    var label = tr("只看 " + brandLabel(b) + " 的模型", "Show only " + brandLabel(b) + " models");
     var attrs = ' class="models-brand-logo" title="' + escAttr(label) + '" aria-label="' + escAttr(label) + '"';
-    if (mode === "link") return '<a href="/api/docs/models/?brand=' + encodeURIComponent(b) + '"' + attrs + ">" + img + "</a>";
+    if (mode === "link") return '<a href="' + docsUrl("models/?brand=") + encodeURIComponent(b) + '"' + attrs + ">" + img + "</a>";
     return '<button type="button" data-brand-filter="' + escAttr(b) + '"' + attrs + ">" + img + "</button>";
   }
   function badge(text, color) {
@@ -881,6 +930,11 @@
 
   window.NexusModels = {
     BASE_URL: BASE_URL,
+    tr: tr,
+    catalogLabel: catalogLabel,
+    displayName: displayName,
+    englishText: englishText,
+    docsUrl: docsUrl,
     cancriTitle: CANCRI_TITLE,
     isRetiredClaude55: isRetiredClaude55,
     load: load,

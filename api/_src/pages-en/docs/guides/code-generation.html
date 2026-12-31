@@ -1,0 +1,73 @@
+---
+title: Code generation
+description: Review a function, generate a regression test, or work on a repository with Codex CLI.
+tab: models
+lead: false
+css: /api/assets/oai/markdown.css, /api/assets/model-guides/widgets/gallery.css
+js: /api/assets/model-guides/widgets/boot.js
+---
+<p>Give the model the code, the behavior you expect, and a way to check the result. For a bug fix, include an input that fails and ask for a test that reproduces it.</p>
+
+<h2 id="get-started">Choose how to work</h2>
+<cards>
+<card href="#use-codex" title="Work in a repository">Use Codex CLI to inspect files and run project tests.</card>
+<card href="#integrate-with-coding-models" title="Build a code review feature" icon="cube">Send a snippet from your application with the Responses API.</card>
+</cards>
+
+<h2 id="use-codex">Use Codex CLI</h2>
+<p>Follow the <a href="/api/docs/guides/codex-cli/">Codex CLI setup guide</a> to configure your API key, Base URL, and <a href="/api/docs/models/">model ID</a>. Open the project directory and describe the change.</p>
+<pre data-lang="text" data-title="Example prompt">Find the average function. Make it return None for an empty list.
+Keep the result for nonempty lists unchanged. Add a test for each case and run both.</pre>
+
+<h2 id="integrate-with-coding-models">Review code with the API</h2>
+<p>Set <a href="/api/docs/quickstart/#create-key"><code>CANCRI_API_KEY</code></a>. This request sends a Python function to the <a href="/api/reference/responses/">Responses API</a>. It asks for the failing case before the fix.</p>
+<code-tabs title="Review a Python function">
+<pre data-lang="python" data-label="Python">import os
+from openai import OpenAI
+
+client = OpenAI(base_url="https://cn.nexusvai.xyz/v1", api_key=os.environ["CANCRI_API_KEY"])
+response = client.responses.create(
+    model="gpt-6.3-astra",
+    instructions="Show a failing test, then fix the function. Empty lists should return None.",
+    input="def average(nums): return sum(nums) / len(nums)",
+)
+print(response.output_text)</pre>
+<pre data-lang="javascript" data-label="Node.js">import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: "https://cn.nexusvai.xyz/v1",
+  apiKey: process.env.CANCRI_API_KEY,
+});
+const response = await client.responses.create({
+  model: "gpt-6.3-astra",
+  instructions: "Show a failing test, then fix the function. Empty lists should return None.",
+  input: "def average(nums): return sum(nums) / len(nums)",
+});
+console.log(response.output_text);</pre>
+<pre data-lang="bash" data-label="cURL">curl https://cn.nexusvai.xyz/v1/responses \
+  -H "Authorization: Bearer $CANCRI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gpt-6.3-astra",
+    "instructions": "Show a failing test, then fix the function. Empty lists should return None.",
+    "input": "def average(nums): return sum(nums) / len(nums)"
+  }'</pre>
+</code-tabs>
+<p>The original function raises <code>ZeroDivisionError</code> for <code>average([])</code>. Review the change in <code>output_text</code>, then run both checks against the revised function.</p>
+<pre data-lang="python" data-title="Check the fix">assert average([]) is None
+assert average([2, 4]) == 3</pre>
+
+<h2 id="frontend-development">Build a user interface</h2>
+<p>Describe what the user can do and how the screen changes. For example, ask for a search box that shows a loading indicator, an empty result, and a retry button on failure. Copy a gallery prompt to try a different layout.</p>
+<div data-guide-widget="CodeGallery" data-props="{}" ssr="">
+<figure class="not-prose my-4">
+<img src="/api/assets/model-guides/img/10927dd890630ed847ae.png" alt="Blue and peach gradient from the interface gallery" loading="lazy" class="max-h-72 w-auto rounded-lg">
+</figure>
+</div>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/coding-tools/" title="Coding tools">Connect an editor or CLI.</card>
+<card href="/api/docs/guides/frontend-prompt/" title="Frontend prompting" icon="cube">Specify a layout and interaction states.</card>
+<card href="/api/docs/guides/reasoning/" title="Reasoning models">Set reasoning effort for complex changes.</card>
+</cards>

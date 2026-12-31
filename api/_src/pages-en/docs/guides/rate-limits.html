@@ -1,0 +1,91 @@
+---
+title: Rate limits
+description: Find your account limits, read rate limit headers, and handle HTTP 429 responses.
+---
+<p>NexusVAI measures requests per minute (RPM) and tokens per minute (TPM). Your API keys share the account’s limits with web, desktop, and bot requests. <a href="/api/docs/guides/teams/">Team keys</a> share the team’s limits.</p>
+
+<h2 id="tiers">Usage tiers</h2>
+<table>
+<thead><tr><th>Tier</th><th>Minimum total top-ups</th><th>RPM</th><th>TPM</th></tr></thead>
+<tbody>
+<tr><td>Tier 0</td><td>¥0</td><td>150</td><td>5,000,000</td></tr>
+<tr><td>Tier 1</td><td>¥10</td><td>300</td><td>5,000,000</td></tr>
+<tr><td>Tier 2</td><td>¥30</td><td>1,200</td><td>8,000,000</td></tr>
+<tr><td>Tier 3</td><td>¥80</td><td>10,000</td><td>10,000,000</td></tr>
+<tr><td>Tier 4</td><td>¥300</td><td>12,000</td><td>12,000,000</td></tr>
+<tr><td>Tier 5</td><td>¥1,000</td><td>20,000</td><td>16,000,000</td></tr>
+</tbody>
+</table>
+<p>These limits took effect on November 28, 2026. You get the higher of your <a href="/api/console/billing/">top-up</a> tier and your active plan’s minimum: Go (Tier 1), Plus (Tier 2), or Pro (Tier 3). Tier changes apply automatically to existing keys and can take a few minutes to appear.</p>
+<p>Vouchers and promotional credit don’t count toward top-ups. Teams qualify through total transfers into the team balance. Members’ plans and personal top-ups don’t count.</p>
+<p><a href="/api/docs/guides/trusted-access/">Trusted Access</a> removes account RPM and TPM limits for personal model requests. Key limits, free quotas, and billing still apply. <a href="/api/trusted-access/">Apply or check your status</a>.</p>
+
+<h2 id="metering">How requests count</h2>
+<p>Each limit refills continuously up to one minute of capacity. The API has no separate concurrency, hourly, or daily rate limit for model requests. The free desktop channel in Cancri Code has a separate RPM limit and no TPM limit.</p>
+<table>
+<thead><tr><th>Stage</th><th>RPM</th><th>TPM</th></tr></thead>
+<tbody>
+<tr><td>Request starts</td><td>Each accepted request uses 1, even if it later fails.</td><td>The API reserves estimated input plus the output limit, capped at 1,000,000 tokens each. It adjusts input for recent cache hits, reserving at least 5% of the input estimate.</td></tr>
+<tr><td>Request ends</td><td>No refund.</td><td>The API adjusts the reservation to actual uncached input, cache writes, and output. Cache reads don’t count.</td></tr>
+</tbody>
+</table>
+<p>A request can take a positive TPM balance below zero. Further requests return 429 until capacity recovers. To reserve fewer tokens, set <code>max_tokens</code>, <code>max_completion_tokens</code> (Chat Completions), or <code>max_output_tokens</code> (Responses) close to the expected output. See <a href="/api/docs/guides/billing/#prededuction">default estimates</a>.</p>
+
+<h2 id="key-rpm">Per-key RPM</h2>
+<p>If you set an RPM limit on a key, the lower of the key and account limits applies. Full-response cache hits count, including for trusted accounts. A key limit returns <code>429 rate_limit_exceeded</code> with <code>error.scope</code> set to <code>key</code>.</p>
+
+<h2 id="headers">Response headers</h2>
+<table>
+<thead><tr><th>Value</th><th>Chat Completions and Responses</th><th>Messages</th></tr></thead>
+<tbody>
+<tr><td>RPM limit</td><td><code>x-ratelimit-limit-requests</code></td><td><code>anthropic-ratelimit-requests-limit</code></td></tr>
+<tr><td>Requests remaining</td><td><code>x-ratelimit-remaining-requests</code></td><td><code>anthropic-ratelimit-requests-remaining</code></td></tr>
+<tr><td>Full RPM capacity</td><td><code>x-ratelimit-reset-requests</code></td><td><code>anthropic-ratelimit-requests-reset</code></td></tr>
+<tr><td>TPM limit</td><td><code>x-ratelimit-limit-tokens</code></td><td><code>anthropic-ratelimit-tokens-limit</code></td></tr>
+<tr><td>Tokens remaining</td><td><code>x-ratelimit-remaining-tokens</code></td><td><code>anthropic-ratelimit-tokens-remaining</code></td></tr>
+<tr><td>Full TPM capacity</td><td><code>x-ratelimit-reset-tokens</code></td><td><code>anthropic-ratelimit-tokens-reset</code></td></tr>
+</tbody>
+</table>
+<p><code>/v1/chat/completions</code> and <code>/v1/responses</code> report reset durations such as <code>1s</code> or <code>6m0s</code>. <code>/v1/messages</code> reports RFC 3339 timestamps and rounds remaining tokens down to the nearest 1,000.</p>
+<p>RPM headers reflect the limit with fewer requests left. Trusted accounts receive no TPM headers and receive RPM headers only for keys with an RPM limit.</p>
+
+<h2 id="handling-429">Handle HTTP 429</h2>
+<table>
+<thead><tr><th><code>error.code</code></th><th>Cause and action</th></tr></thead>
+<tbody>
+<tr><td><code>rate_limit_exceeded</code></td><td>Wait the number of seconds in <code>Retry-After</code>. For model requests, check <code>error.limit</code> (<code>requests</code> or <code>tokens</code>), <code>error.scope</code> (<code>account</code> or <code>key</code>), and <code>error.tier</code>.</td></tr>
+<tr><td><code>request_too_large</code></td><td>The unadjusted reservation exceeds 4× the tier’s TPM. Shorten the prompt or lower <code>max_tokens</code>.</td></tr>
+<tr><td><code>free_plan_exhausted</code></td><td>Wait until <code>error.resets_at</code>, reach ¥10 in total top-ups, or activate a plan.</td></tr>
+<tr><td><code>key_token_quota_exhausted</code><br><code>key_request_quota_exhausted</code></td><td>The key reached its cumulative token or request limit. Use another key.</td></tr>
+<tr><td><code>upstream_rate_limit</code></td><td>The model is busy. Retry later or switch models.</td></tr>
+<tr><td><code>model_daily_capacity_exhausted</code></td><td>The model has used its daily capacity. Switch models.</td></tr>
+<tr><td><code>auth_rate_limited</code></td><td>Too many unknown keys from one IP. Correct the key and follow <code>Retry-After</code>.</td></tr>
+</tbody>
+</table>
+<pre data-lang="json" data-title="429 rate_limit_exceeded">{
+  "error": {
+    "type": "rate_limit_error",
+    "message": "Rate limit reached for requests per minute (RPM): limit 150. Please try again in 1s.",
+    "code": "rate_limit_exceeded",
+    "limit": "requests",
+    "scope": "account",
+    "tier": 0
+  }
+}</pre>
+<p>Stop automatic retries on <code>x-should-retry: false</code>. Oversized reservations, exhausted free or key quotas, and <code>402 insufficient_balance</code> return this header without <code>Retry-After</code>. See <a href="/api/docs/guides/error-codes/#retries">retry guidance</a>.</p>
+
+<h2 id="other-limits">Other limits</h2>
+<table>
+<thead><tr><th>Resource</th><th>Limit</th></tr></thead>
+<tbody>
+<tr><td><a href="/api/docs/guides/free-tier/">Free model quota</a></td><td>100,000,000 tokens per account per 24 hours, unless exempt</td></tr>
+<tr><td><code>GET /v1/balance</code></td><td>30 per account per minute, separate from model RPM and TPM</td></tr>
+<tr><td><code>POST /v1/messages/count_tokens</code></td><td>600 per key per minute, separate from model RPM and TPM. Wait 60 seconds on <code>429 rate_limit_error</code>.</td></tr>
+<tr><td>Unknown API keys</td><td>20 per minute and 100 per hour per IP (IPv6: per /64)</td></tr>
+<tr><td>Text generation and token counting</td><td>64 MiB (67,108,864 bytes) for the full UTF-8 JSON request body</td></tr>
+<tr><td>Personal API keys</td><td>5 active per account, up to 10 created per hour</td></tr>
+</tbody>
+</table>
+
+<h2 id="next-steps">Related guides</h2>
+<p><a href="/api/docs/guides/error-codes/">Errors</a> · <a href="/api/docs/guides/billing/">Billing</a> · <a href="/api/docs/guides/production-best-practices/">Production best practices</a></p>

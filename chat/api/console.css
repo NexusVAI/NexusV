@@ -40,6 +40,15 @@
   --focus-ring-soft: rgba(1, 105, 204, 0.20);
 }
 
+/* The snapshot keeps sidebar labels on one line while collapsing. Let longer copy wrap. */
+html[lang="en"] .rxdQY .DzoQI { white-space: normal; }
+@media (max-width: 640px) {
+  body[data-console-page="keys"] .css-12h0o2i { max-width: 100%; flex-wrap: wrap; }
+  .billing-plan .flex.flex-row, #convert-card .convert-title, #convert-card .convert-plan-row { flex-wrap: wrap; }
+  .cnc-today-card { overflow-x: auto; }
+  .cu-presets { flex-wrap: wrap; }
+}
+
 .cs-console {
   min-height: 100dvh;
   display: flex;

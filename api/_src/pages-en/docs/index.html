@@ -1,0 +1,54 @@
+---
+title: Overview
+description: Use the NexusVAI API to call GPT, Claude, Gemini, and DeepSeek models with one API key.
+---
+<p>NexusVAI supports OpenAI Chat Completions, OpenAI Responses, and Anthropic Messages. All three share a model catalog and an account balance. If you already use one of these APIs, <a href="/api/docs/guides/migration/">update your client settings</a> to keep using your SDK.</p>
+
+<h2 id="first-request">Send your first request</h2>
+<p><a href="/api/console/keys/">Create an API key</a> and set the <code>CANCRI_API_KEY</code> environment variable. This request asks DeepSeek V4.1 Flash for a Git branch name. To run it without a balance, replace <code>deepseek-v4.1-flash</code> with a <a href="/api/docs/models/#free-models">free model ID</a>.</p>
+<pre data-lang="bash" data-label="cURL">curl https://cn.nexusvai.xyz/v1/chat/completions \
+  -H "Authorization: Bearer $CANCRI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "deepseek-v4.1-flash",
+    "messages": [
+      {"role": "user", "content": "Suggest a Git branch name for a duplicate email fix."}
+    ]
+  }'</pre>
+<p>Read the reply in <code>choices[0].message.content</code>. For Python, Node.js, and streaming examples, see the <a href="/api/docs/quickstart/">quickstart</a>.</p>
+
+<h2 id="base-url">Base URL</h2>
+<table>
+<thead><tr><th>Client</th><th>Base URL</th></tr></thead>
+<tbody>
+<tr><td>OpenAI SDK, Codex CLI, Cursor, Cline, Continue, Cherry Studio</td><td><code>https://cn.nexusvai.xyz/v1</code></td></tr>
+<tr><td>Anthropic SDK, Claude Code, OpenClaw in Messages mode</td><td><code>https://cn.nexusvai.xyz</code></td></tr>
+</tbody>
+</table>
+<p>Anthropic clients append <code>/v1/messages</code> to the Base URL.</p>
+<p>You can also use <code>https://chat.nexusvai.xyz/functions/v1/api-gateway</code>. Append <code>/v1</code> for OpenAI clients. Both addresses use the same keys, model IDs, request formats, and prices.</p>
+
+<h2 id="endpoints">Endpoints</h2>
+<table>
+<thead><tr><th>Endpoint</th><th>Use</th><th>Price</th></tr></thead>
+<tbody>
+<tr><td><code>POST /v1/chat/completions</code></td><td>Send a list of <a href="/api/docs/guides/chat-completions/">chat messages</a>.</td><td>Per model</td></tr>
+<tr><td><code>POST /v1/responses</code></td><td>Send <a href="/api/docs/guides/responses/">Responses</a> requests from Codex CLI or your app.</td><td>Per model</td></tr>
+<tr><td><code>POST /v1/messages</code></td><td>Use <a href="/api/docs/guides/messages/">Messages</a> with Claude or another model.</td><td>Per model</td></tr>
+<tr><td><code>POST /v1/messages/count_tokens</code></td><td>Estimate input tokens. Claude Code calls this automatically.</td><td>Free</td></tr>
+<tr><td><code>GET /v1/models</code></td><td><a href="/api/reference/models/">List model IDs</a> without an API key.</td><td>Free</td></tr>
+<tr><td><code>GET /v1/balance</code></td><td>Check your <a href="/api/docs/guides/usage/">balance, key limits, and recent requests</a>.</td><td>Free</td></tr>
+</tbody>
+</table>
+<p>For <a href="/api/docs/guides/realtime/">realtime voice</a>, connect over WebSocket. See <a href="/api/docs/guides/conventions/#supported-features">supported features</a> for image, audio, video, and tool support.</p>
+
+<h2 id="pricing-and-limits">Pricing and limits</h2>
+<p>Paid requests draw from your balance at the <a href="/api/docs/pricing/">model's price</a>. The standard <a href="/api/docs/guides/free-tier/">quota for free models</a> is 100,000,000 tokens per 24 hours.</p>
+<p>Your account's <a href="/api/docs/guides/rate-limits/">rate limits</a> set the number of requests per minute (RPM) and tokens per minute (TPM). Your tier depends on your total top-ups and active plan.</p>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/quickstart/" title="Quickstart" icon="bolt">Install an SDK and stream your first reply.</card>
+<card href="/api/docs/models/" title="Model catalog" icon="cube">Compare capabilities, context windows, and prices.</card>
+<card href="/api/docs/libraries/" title="SDKs and compatibility" icon="bolt">Configure an SDK, framework, or coding tool.</card>
+</cards>

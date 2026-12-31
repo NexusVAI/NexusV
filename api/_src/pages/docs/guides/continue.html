@@ -1,58 +1,43 @@
 ---
 title: Continue
-description: 在 Continue 的 config.yaml 中把 OpenAI provider 指向 NexusVAI，用于 VS Code 和 JetBrains。
+description: 在 VS Code 或 JetBrains 的 Continue 扩展中添加 NexusVAI 模型。
 tab: coding
 ---
-<p><a href="https://continue.dev">Continue</a> 是支持 VS Code 和 JetBrains 的开源 AI 编程扩展。在 <code>config.yaml</code> 中添加一个使用 OpenAI provider 的模型，把 <code>apiBase</code> 指向 NexusVAI 即可。</p>
+<p><a href="https://continue.dev">Continue</a> 从 <code>config.yaml</code> 读取模型设置。添加一个使用 <code>provider: openai</code> 的模型，将 <code>apiBase</code> 指向 NexusVAI。</p>
 
-<h2 id="prerequisites">前提条件</h2>
+<h2 id="prerequisites">准备工作</h2>
 <ul>
 <li>已在 VS Code 或 JetBrains 中安装 Continue 扩展。</li>
-<li>一个 NexusVAI API 密钥，可以在<a href="/api/console/keys/">控制台</a>创建。</li>
-<li>要使用的模型 ID，例如 <code>gpt-6-astra</code>。</li>
+<li>一把 <a href="/api/console/keys/">NexusVAI API 密钥</a>和一个<a href="/api/docs/models/">模型 ID</a>。</li>
 </ul>
 
-<h2 id="configure">添加模型</h2>
-<p>打开 Continue 侧边栏的 <strong>Settings</strong>，编辑 <code>config.yaml</code>（也可以直接打开 <code>~/.continue/config.yaml</code>），在 <code>models</code> 数组中追加一项：</p>
+<h2 id="configure">配置 Continue</h2>
+<p>在 Continue 侧边栏打开 <strong>Settings</strong>，或直接编辑 <code>~/.continue/config.yaml</code>。保留文件顶层的 <code>name</code>、<code>version</code> 和 <code>schema</code>。在 <code>models</code> 中添加以下条目，将 <code>cancri_sk_...</code> 替换为您的密钥：</p>
 <pre data-lang="yaml" data-title="config.yaml">models:
-  - name: NexusVAI GPT-6 Astra
+  - name: NexusVAI GPT-6.3 Astra
     provider: openai
-    model: gpt-6-astra
+    model: gpt-6.3-astra
     apiBase: https://cn.nexusvai.xyz/v1
     apiKey: cancri_sk_...</pre>
-<table>
-<thead><tr><th>字段</th><th>说明</th></tr></thead>
-<tbody>
-<tr><td><code>name</code></td><td>在模型下拉列表中显示的名称。</td></tr>
-<tr><td><code>provider</code></td><td><code>openai</code>。</td></tr>
-<tr><td><code>model</code></td><td>NexusVAI 模型 ID，必须与 <code>GET /v1/models</code> 返回的一致。</td></tr>
-<tr><td><code>apiBase</code></td><td><code>https://cn.nexusvai.xyz/v1</code>。</td></tr>
-<tr><td><code>apiKey</code></td><td>你的 API 密钥。</td></tr>
-</tbody>
-</table>
-<p>要添加更多模型，在 <code>models</code> 下按同样的格式再加几项，只改 <code>name</code> 和 <code>model</code>。</p>
-<callout type="info"><p>Continue 的 Agent 模式要求模型声明支持工具调用。如果自定义模型没有出现 Agent 选项，请按 Continue 官方文档为它补充 <code>capabilities</code>。</p></callout>
+<p>Continue 在模型选择器中显示 <code>name</code>，在请求中发送 <code>model</code>。要添加另一个模型，复制这个列表条目，再修改这两个字段。保存文件。</p>
 
-<h2 id="verify">验证配置</h2>
-<p>保存后，在模型下拉列表中选择刚添加的模型，分别试一次对话和 Agent 的工具调用。然后查询这个 Key 最近的调用：</p>
-<pre data-lang="bash" data-title="确认请求已到达 NexusVAI">curl "https://cn.nexusvai.xyz/v1/balance?limit=5" \
+<h2 id="verify">验证连接</h2>
+<p>在模型选择器中选择 <strong>NexusVAI GPT-6.3 Astra</strong>。发送一条对话消息，然后让 Agent 列出项目中的文件。用同一把密钥查询最近的请求：</p>
+<pre data-lang="bash" data-title="查询最近的请求">curl "https://cn.nexusvai.xyz/v1/balance?limit=5" \
   -H "Authorization: Bearer cancri_sk_..."</pre>
-<p>字段说明见<a href="/api/docs/guides/coding-tools/#verify">验证请求是否到达 NexusVAI</a>。</p>
+<p>在 <a href="/api/docs/guides/coding-tools/#verify"><code>recent_usage.data</code></a> 中查找 <code>model</code> 字段为 <code>gpt-6.3-astra</code> 的新记录。</p>
 
 <h2 id="troubleshooting">排查问题</h2>
-<table>
-<thead><tr><th>现象</th><th>可能的原因</th><th>解决方法</th></tr></thead>
-<tbody>
-<tr><td>模型下拉列表里没有新模型</td><td><code>config.yaml</code> 缩进或格式有误。</td><td>检查 YAML 缩进，确认这一项位于 <code>models</code> 数组下。</td></tr>
-<tr><td>没有 Agent 选项</td><td>模型没有声明工具调用能力。</td><td>按 Continue 文档补充 <code>capabilities</code>。</td></tr>
-<tr><td><code>404 model_not_found</code></td><td><code>model</code> 不在 <code>GET /v1/models</code> 的列表中。</td><td>改成列表中的 id。</td></tr>
-<tr><td><code>421 relay_path_not_supported</code></td><td><code>apiBase</code> 少了末尾的 <code>/v1</code>。</td><td>填 <code>https://cn.nexusvai.xyz/v1</code>。</td></tr>
-</tbody>
-</table>
+<ul>
+<li><strong>选择器中没有新模型。</strong>检查 YAML 缩进。所有模型都应放在同一个 <code>models</code> 列表中。</li>
+<li><strong>Agent 模式不可用。</strong>Agent 需要工具调用能力。如果模型支持工具调用，请在它的 <a href="https://docs.continue.dev/reference"><code>capabilities</code></a> 列表中加入 <code>tool_use</code>。</li>
+<li><code>404 model_not_found</code>：将 <code>model</code> 设为 <code>GET /v1/models</code> 返回的 ID。</li>
+<li><code>421 relay_path_not_supported</code>：将 <code>apiBase</code> 设为 <code>https://cn.nexusvai.xyz/v1</code>。</li>
+</ul>
 
 <h2 id="next-steps">下一步</h2>
 <cards>
-<card href="/api/docs/guides/chat-completions/" title="Chat Completions 协议">了解工具调用等参数的支持情况。</card>
-<card href="/api/docs/models/" title="浏览模型" icon="cube">为对话和 Agent 挑选合适的模型。</card>
-<card href="/api/docs/guides/client-faq/" title="客户端常见问题">模型 ID、缓存与维护相关的排查。</card>
+<card href="/api/docs/guides/chat-completions/" title="Chat Completions">查看工具调用参数。</card>
+<card href="/api/docs/models/" title="模型目录" icon="cube">比较用于对话和智能体任务的模型。</card>
+<card href="/api/docs/guides/client-faq/" title="客户端常见问题">查找其他客户端错误。</card>
 </cards>

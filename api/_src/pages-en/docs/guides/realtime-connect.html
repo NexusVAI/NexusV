@@ -1,0 +1,228 @@
+---
+title: Connect and authenticate
+description: Open a GPT-Live WebSocket and stream audio from Node.js, Python, or a browser.
+tab: realtime
+---
+<p>Create an <a href="/api/console/keys/">API key</a> and check that your balance covers the <a href="/api/docs/guides/realtime-billing/#how-billing-works">first 30 seconds</a>. The WebSocket handshake checks the key, account status, and session limits. Once connected, send and receive JSON text frames on the same socket.</p>
+
+<h2 id="endpoint">Endpoint</h2>
+<pre data-lang="text" data-title="WebSocket endpoint">GET wss://chat.nexusvai.xyz/functions/v1/api-gateway/v1/live/sessions</pre>
+<p>Use <code>chat.nexusvai.xyz</code> for voice. This endpoint returns <code>426 websocket_required</code> on <code>cn.nexusvai.xyz</code>. You can keep using that host for other HTTP requests.</p>
+
+<h2 id="authentication">Pass your API key</h2>
+<table>
+<thead><tr><th>Client</th><th>How to authenticate</th></tr></thead>
+<tbody>
+<tr><td>Server (Node.js, Python, Go)</td><td>Send <code>Authorization: Bearer cancri_sk_...</code> or <code>x-api-key: cancri_sk_...</code>.</td></tr>
+<tr><td>Browser (local testing)</td><td>Offer the <code>openai-insecure-api-key.cancri_sk_...</code> or <code>cancri-key.cancri_sk_...</code> WebSocket subprotocol.</td></tr>
+</tbody>
+</table>
+<p>The browser WebSocket API can't set custom headers. Include a second subprotocol such as <code>cancri-live</code>. The server selects it so the response headers omit the key.</p>
+<pre data-lang="javascript" data-title="Browser handshake">const ws = new WebSocket(url, ["cancri-live", "openai-insecure-api-key." + key]);</pre>
+<callout type="warning"><p>Keep production keys on your server. Have the browser connect to your server, which opens the NexusVAI WebSocket. For local tests, create a separate key with a total usage cap and allow only the models you need.</p></callout>
+
+<h2 id="key-restrictions">Check key restrictions</h2>
+<ul>
+<li>If your key has an allowlist, include <code>gpt-live-1</code> to avoid <code>403 model_not_in_whitelist</code>. If you use a catalog model as the backend, include it too. It uses the same key.</li>
+<li>Use a key without a model group. A group restriction returns <code>403 model_not_in_group</code>.</li>
+<li>The voice handshake checks the key's cumulative quotas once. Reaching the token or request limit returns <code>429</code> with <code>key_token_quota_exhausted</code> or <code>key_request_quota_exhausted</code>.</li>
+</ul>
+
+<h2 id="session-flow">Start and end a session</h2>
+<ol>
+<li>Open the WebSocket. If the upgrade fails, inspect the <a href="/api/docs/guides/realtime-errors/#handshake-errors">HTTP error</a>.</li>
+<li>Send <code>session.start</code> first, within 20 seconds. A timeout returns <code>session_start_timeout</code> and closes the connection.</li>
+<li>NexusVAI reserves 30 seconds of voice time. If you receive <code>insufficient_balance</code> here, the connection closes at no charge.</li>
+<li>Wait for <code>session.started</code> and <code>cancri.session.created</code>. Stream <code>session.input_audio.append</code> continuously, including silence. Before startup completes, the server queues up to 200 events in order and drops any extra events.</li>
+<li>Send <code>session.close</code>. Read <code>usage.seconds</code> from <code>session.closed</code> and wait for <code>cancri.billing.updated</code> with <code>final: true</code>.</li>
+</ol>
+
+<h2 id="quickstart">Stream a recorded question</h2>
+<p>Save a short question as <code>question.wav</code> (24 kHz, mono, 16-bit PCM). Set <code>CANCRI_API_KEY</code> on your server. For Node.js, run <code>npm i ws</code> and save the example as <code>client.mjs</code>. For Python, run <code>pip install websockets</code> and save it as <code>client.py</code>.</p>
+<p>Run <code>node client.mjs</code> or <code>python client.py</code>. Each example sends 100 ms of audio at a time, then streams 15 seconds of silence so GPT-Live can detect the pause and reply. Those seconds count toward your bill.</p>
+<code-tabs title="Send a recording">
+<pre data-lang="javascript" data-label="Node.js">import WebSocket from "ws";
+import { readFileSync, writeFileSync } from "node:fs";
+import { setTimeout as wait } from "node:timers/promises";
+
+const wav = readFileSync("question.wav");
+// Skip WAV chunks until the raw PCM data starts.
+let pos = 12;
+while (wav.toString("ascii", pos, pos + 4) !== "data") {
+  const size = wav.readUInt32LE(pos + 4);
+  pos += 8 + size + (size % 2);
+}
+const pcm = wav.subarray(pos + 8, pos + 8 + wav.readUInt32LE(pos + 4));
+const audio = Buffer.concat([pcm, Buffer.alloc(15 * 48000)]);
+const reply = [];
+const url = "wss://chat.nexusvai.xyz/functions/v1/api-gateway/v1/live/sessions";
+const ws = new WebSocket(url, {
+  headers: { Authorization: `Bearer ${process.env.CANCRI_API_KEY}` },
+});
+const send = (event) => ws.send(JSON.stringify(event));
+
+ws.on("open", () => send({
+  type: "session.start",
+  session: {
+    model: "gpt-live-1",
+    audio: { format: { type: "audio/pcm", rate: 24000 }, output: { voice: "marin" } },
+  },
+}));
+
+async function stream() {
+  for (let i = 0; i < audio.length; i += 4800) {
+    if (ws.readyState !== WebSocket.OPEN) return;
+    send({
+      type: "session.input_audio.append",
+      audio: audio.subarray(i, i + 4800).toString("base64"),
+    });
+    await wait(100);
+  }
+  if (ws.readyState === WebSocket.OPEN) send({ type: "session.close" });
+}
+
+ws.on("message", (raw) => {
+  const e = JSON.parse(raw.toString());
+  if (e.type === "cancri.session.created") stream();
+  if (e.type.endsWith("transcript.delta")) console.log(e.type, e.delta);
+  if (e.type === "session.output_audio.delta") reply.push(Buffer.from(e.delta, "base64"));
+  if (e.type === "session.closed") console.log(e.usage);
+  if (e.type === "cancri.billing.updated" && e.final) console.log("CNY", e.total_cny);
+  if (e.type === "error") console.error(e.error);
+});
+ws.on("error", console.error);
+ws.on("close", (code, reason) => {
+  if (reply.length) writeFileSync("answer.pcm", Buffer.concat(reply));
+  console.log(code, reason.toString());
+});</pre>
+<pre data-lang="python" data-label="Python">import asyncio, base64, json, os, wave
+from pathlib import Path
+import websockets
+
+URL = "wss://chat.nexusvai.xyz/functions/v1/api-gateway/v1/live/sessions"
+
+async def stream(ws, pcm):
+    audio = pcm + bytes(15 * 48000)
+    for i in range(0, len(audio), 4800):
+        await ws.send(json.dumps({
+            "type": "session.input_audio.append",
+            "audio": base64.b64encode(audio[i:i+4800]).decode(),
+        }))
+        await asyncio.sleep(0.1)
+    await ws.send(json.dumps({"type": "session.close"}))
+
+async def main():
+    with wave.open("question.wav", "rb") as wav:
+        pcm = wav.readframes(wav.getnframes())
+    headers = {"Authorization": f"Bearer {os.environ['CANCRI_API_KEY']}"}
+    reply = bytearray()
+    sender = None
+    async with websockets.connect(URL, additional_headers=headers, max_size=None) as ws:
+        await ws.send(json.dumps({
+            "type": "session.start",
+            "session": {
+                "model": "gpt-live-1",
+                "audio": {"format": {"type": "audio/pcm", "rate": 24000}},
+                "delegation": {"type": "responses", "responses": {
+                    "model": "gpt-6-luna", "tools": [{"type": "web_search"}],
+                }},
+            },
+        }))
+        try:
+            async for raw in ws:
+                e = json.loads(raw)
+                if e["type"] == "cancri.session.created":
+                    sender = asyncio.create_task(stream(ws, pcm))
+                elif e["type"].endswith("transcript.delta"):
+                    print(e["type"], e["delta"])
+                elif e["type"] == "session.output_audio.delta":
+                    reply.extend(base64.b64decode(e["delta"]))
+                elif e["type"] == "session.closed":
+                    print(e["usage"])
+                elif e["type"] == "cancri.billing.updated" and e["final"]:
+                    print("CNY", e["total_cny"])
+                elif e["type"] == "error":
+                    print(e["error"])
+        finally:
+            if sender:
+                sender.cancel()
+                await asyncio.gather(sender, return_exceptions=True)
+            if reply:
+                Path("answer.pcm").write_bytes(reply)
+
+asyncio.run(main())</pre>
+</code-tabs>
+<p>Both examples print the transcripts and final cost and save any reply as raw PCM in <code>answer.pcm</code>. Python <code>websockets</code> 14 and later use <code>additional_headers</code>. For older versions, use <code>extra_headers</code>.</p>
+
+<h3 id="browser">Try a microphone locally</h3>
+<p>Run this script on a test page served from <code>localhost</code>. Click Start to enable playback, enter a test key, and allow microphone access. Click Stop to end the session.</p>
+<pre data-lang="javascript" data-title="Microphone and playback (local testing only)">const button = document.body.appendChild(document.createElement("button"));
+button.textContent = "Start";
+button.onclick = async () => {
+  const key = prompt("Test API key");
+  if (!key) return;
+  button.disabled = true;
+  const ctx = new AudioContext({ sampleRate: 24000 });
+  await ctx.resume();
+  const mic = await navigator.mediaDevices.getUserMedia({
+    audio: { channelCount: 1, echoCancellation: true },
+  });
+  const src = ctx.createMediaStreamSource(mic);
+  const proc = ctx.createScriptProcessor(2048, 1, 1);
+  const url = "wss://chat.nexusvai.xyz/functions/v1/api-gateway/v1/live/sessions";
+  const ws = new WebSocket(url, ["cancri-live", "openai-insecure-api-key." + key]);
+  const send = (event) => ws.send(JSON.stringify(event));
+  let playAt = 0;
+
+  ws.onopen = () => send({
+    type: "session.start",
+    session: { model: "gpt-live-1", audio: { format: { type: "audio/pcm", rate: 24000 } } },
+  });
+  proc.onaudioprocess = (event) => {
+    const samples = event.inputBuffer.getChannelData(0);
+    const pcm = Int16Array.from(samples, x => Math.max(-1, Math.min(1, x)) * 32767);
+    const audio = btoa(String.fromCharCode(...new Uint8Array(pcm.buffer)));
+    if (ws.readyState === WebSocket.OPEN) send({ type: "session.input_audio.append", audio });
+  };
+  ws.onmessage = ({ data }) => {
+    const e = JSON.parse(data);
+    if (e.type === "cancri.session.created") {
+      src.connect(proc);
+      proc.connect(ctx.destination);
+      button.textContent = "Stop";
+      button.onclick = () => {
+        button.disabled = true;
+        proc.disconnect();
+        send({ type: "session.close" });
+      };
+      button.disabled = false;
+    }
+    if (e.type === "session.output_audio.delta") {
+      const bytes = Uint8Array.from(atob(e.delta), c => c.charCodeAt(0));
+      const pcm = new Int16Array(bytes.buffer);
+      const buffer = ctx.createBuffer(1, pcm.length, 24000);
+      buffer.copyToChannel(Float32Array.from(pcm, x => x / 32768), 0);
+      const node = ctx.createBufferSource();
+      node.buffer = buffer;
+      node.connect(ctx.destination);
+      playAt = Math.max(playAt, ctx.currentTime);
+      node.start(playAt);
+      playAt += buffer.duration;
+    }
+    if (e.type === "error" || e.type === "cancri.billing.updated") console.log(e);
+  };
+  ws.onclose = ({ code, reason }) => {
+    mic.getTracks().forEach(track => track.stop());
+    ctx.close();
+    button.disabled = true;
+    console.log(code, reason);
+  };
+};</pre>
+<p>For production, process audio in an <code>AudioWorklet</code>. Clear queued playback when the caller interrupts.</p>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/realtime-sessions/" title="Sessions and backend modes">Choose the voice, audio format, and backend.</card>
+<card href="/api/docs/guides/realtime-events/" title="Events" icon="cube">Read transcripts, tool requests, and billing updates.</card>
+<card href="/api/docs/guides/realtime-errors/" title="Errors and troubleshooting">Inspect a failed handshake or a dropped session.</card>
+</cards>

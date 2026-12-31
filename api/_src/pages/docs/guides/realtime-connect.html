@@ -1,100 +1,122 @@
 ---
 title: 连接与认证
-description: 建立 WebSocket 连接、传递 API 密钥，并用 Node.js、Python 或浏览器跑通第一个语音会话。
+description: 建立 GPT-Live WebSocket 连接，从 Node.js、Python 或浏览器持续发送音频。
 tab: realtime
 ---
-<p>实时语音使用一条长连接的 WebSocket。认证、账户状态和速率限制都在握手时检查；握手成功后，你在同一条连接上收发 JSON 事件，直到会话结束。</p>
+<p>创建一个 <a href="/api/console/keys/">API 密钥</a>，确认余额足以支付<a href="/api/docs/guides/realtime-billing/#how-billing-works">前 30 秒</a>的费用。WebSocket 握手时会检查密钥、账户状态和会话限制。连接后，在同一条连接上收发 JSON 文本帧。</p>
 
 <h2 id="endpoint">端点</h2>
 <pre data-lang="text" data-title="WebSocket 端点">GET wss://chat.nexusvai.xyz/functions/v1/api-gateway/v1/live/sessions</pre>
-<callout type="warning"><p>实时语音只能连接 <code>chat.nexusvai.xyz</code>。<code>cn.nexusvai.xyz</code> 不转发 WebSocket 升级请求，连接会返回 <code>426 websocket_required</code>。其他 HTTP 接口可以继续使用 <code>cn.nexusvai.xyz</code>。</p></callout>
+<p>语音会话使用 <code>chat.nexusvai.xyz</code>。此端点在 <code>cn.nexusvai.xyz</code> 上返回 <code>426 websocket_required</code>。其他 HTTP 请求仍可使用该域名。</p>
 
 <h2 id="authentication">传递 API 密钥</h2>
-<p>服务端程序把 Key 放在请求头里。浏览器的 WebSocket 不能自定义请求头，改用子协议传递。Key 必须以 <code>cancri_sk_</code> 开头。</p>
 <table>
-<thead><tr><th>方式</th><th>写法</th><th>适用</th></tr></thead>
+<thead><tr><th>客户端</th><th>认证方式</th></tr></thead>
 <tbody>
-<tr><td>请求头（推荐）</td><td><code>Authorization: Bearer cancri_sk_...</code>，或 <code>x-api-key: cancri_sk_...</code></td><td>Node.js、Python、Go 等服务端程序</td></tr>
-<tr><td>WebSocket 子协议</td><td><code>openai-insecure-api-key.cancri_sk_...</code>，别名 <code>cancri-key.cancri_sk_...</code></td><td>浏览器</td></tr>
+<tr><td>服务器（Node.js、Python、Go）</td><td>发送 <code>Authorization: Bearer cancri_sk_...</code> 或 <code>x-api-key: cancri_sk_...</code>。</td></tr>
+<tr><td>浏览器（本地测试）</td><td>提供 WebSocket 子协议 <code>openai-insecure-api-key.cancri_sk_...</code> 或 <code>cancri-key.cancri_sk_...</code>。</td></tr>
 </tbody>
 </table>
-<p>用子协议传 Key 时，再附带一个普通子协议（例如 <code>cancri-live</code>）。服务端会选用这个普通子协议回应握手，Key 就不会出现在响应头里：</p>
-<pre data-lang="javascript" data-title="浏览器中传递 Key">const ws = new WebSocket(url, ["cancri-live", "openai-insecure-api-key." + key]);</pre>
-<callout type="warning"><p><strong>不要把正式 Key 写进公开网页。</strong>浏览器直连只适合本地调试。上线时，让浏览器连接你自己的服务端，由服务端持有 Key 并连接 NexusVAI；或者在<a href="/api/console/keys/">控制台</a>为前端单独创建一个 Key，把模型白名单设为只含 <code>gpt-live-1</code>，并设置累计额度上限。</p></callout>
+<p>浏览器的 WebSocket API 不能自定义请求头。再提供一个子协议，例如 <code>cancri-live</code>。服务端会选择它，避免密钥出现在响应头中。</p>
+<pre data-lang="javascript" data-title="浏览器握手">const ws = new WebSocket(url, ["cancri-live", "openai-insecure-api-key." + key]);</pre>
+<callout type="warning"><p>将生产密钥保存在您的服务器上。让浏览器连接您的服务器，再由服务器与 NexusVAI 建立 WebSocket 连接。本地测试时，单独创建一个密钥，设置累计用量上限，并只允许使用所需的模型。</p></callout>
 
-<h2 id="key-restrictions">Key 的模型限制</h2>
+<h2 id="key-restrictions">检查密钥限制</h2>
 <ul>
-<li>Key 设置了<strong>模型白名单</strong>时，白名单必须包含 <code>gpt-live-1</code>，否则握手返回 <code>403 model_not_in_whitelist</code>。用站内模型做后端时，该模型也要在白名单里，因为后端调用使用同一个 Key。</li>
-<li>绑定了<strong>模型分组</strong>的 Key 不能用于实时语音，握手返回 <code>403 model_not_in_group</code>。请另建一个不绑定分组的 Key。</li>
-<li>Key 的累计 token 或请求次数上限已用完时，握手返回 <code>429</code>（<code>key_token_quota_exhausted</code> 或 <code>key_request_quota_exhausted</code>）。累计额度只在建立连接时检查。</li>
+<li>如果密钥设置了白名单，请加入 <code>gpt-live-1</code>，以免收到 <code>403 model_not_in_whitelist</code>。如果您用站内模型做后端，也要将其加入白名单。它使用同一个密钥。</li>
+<li>使用未绑定模型分组的密钥。绑定分组时会返回 <code>403 model_not_in_group</code>。</li>
+<li>语音握手时会检查一次密钥的累计额度。达到 token 或请求次数上限时返回 <code>429</code>，错误码为 <code>key_token_quota_exhausted</code> 或 <code>key_request_quota_exhausted</code>。</li>
 </ul>
 
-<h2 id="session-flow">会话流程</h2>
+<h2 id="session-flow">开始和结束会话</h2>
 <ol>
-<li>建立 WebSocket 连接。未通过检查时，握手直接返回 HTTP 错误，见<a href="/api/docs/guides/realtime-errors/#handshake-errors">握手错误</a>。</li>
-<li>在 <strong>20 秒内</strong>发送第一条事件 <code>session.start</code>。超时会收到 <code>session_start_timeout</code> 错误，随后连接关闭。</li>
-<li>服务端预扣第一段（30 秒）语音费，再连接上游。余额不足时收到 <code>insufficient_balance</code> 错误并断开，<strong>不产生费用</strong>。</li>
-<li>收到 <code>session.started</code> 和 <code>cancri.session.created</code> 后，开始持续发送 <code>session.input_audio.append</code>。</li>
-<li>结束时发送 <code>session.close</code>，等待 <code>session.closed</code>（包含最终计费秒数）和 <code>cancri.billing.updated</code>（<code>final: true</code>）。</li>
+<li>建立 WebSocket 连接。如果升级失败，查看 <a href="/api/docs/guides/realtime-errors/#handshake-errors">HTTP 错误</a>。</li>
+<li>在 20 秒内发送第一条事件 <code>session.start</code>。超时会返回 <code>session_start_timeout</code> 并关闭连接。</li>
+<li>NexusVAI 预扣 30 秒语音费。如果您在此时收到 <code>insufficient_balance</code>，连接会关闭，不收费。</li>
+<li>等待 <code>session.started</code> 和 <code>cancri.session.created</code>。持续发送 <code>session.input_audio.append</code>，包括静音。启动完成前，服务端按顺序将最多 200 条事件放入队列，丢弃多余的事件。</li>
+<li>发送 <code>session.close</code>。从 <code>session.closed</code> 读取 <code>usage.seconds</code>，并等待带有 <code>final: true</code> 的 <code>cancri.billing.updated</code>。</li>
 </ol>
-<p>在 <code>session.started</code> 之前发出的事件会先排队，会话开始后按顺序转发。队列最多保留 200 条，超出的事件会被丢弃。</p>
 
-<h2 id="quickstart">快速开始</h2>
-<p>下面的服务端示例读取一个 24 kHz、单声道、16 位的 PCM WAV 文件，按实时速度每 100 ms 发送一块，打印双向转写，结束时输出本次费用。运行前先安装依赖（Node.js：<code>npm i ws</code>；Python：<code>pip install websockets</code>），并设置环境变量 <code>CANCRI_API_KEY</code>。</p>
-<code-tabs title="发送一段录音">
+<h2 id="quickstart">发送录好的问题</h2>
+<p>将一个简短的问题录成 <code>question.wav</code>（24 kHz、单声道、16 位 PCM）。在服务器上设置 <code>CANCRI_API_KEY</code>。使用 Node.js 时，运行 <code>npm i ws</code> 并将示例保存为 <code>client.mjs</code>。使用 Python 时，运行 <code>pip install websockets</code> 并将示例保存为 <code>client.py</code>。</p>
+<p>运行 <code>node client.mjs</code> 或 <code>python client.py</code>。两个示例都一次发送 100 ms 音频，随后持续发送 15 秒静音，让 GPT-Live 识别停顿并回答。这段时间会计费。</p>
+<code-tabs title="发送录音">
 <pre data-lang="javascript" data-label="Node.js">import WebSocket from "ws";
 import { readFileSync, writeFileSync } from "node:fs";
+import { setTimeout as wait } from "node:timers/promises";
 
-const URL = "wss://chat.nexusvai.xyz/functions/v1/api-gateway/v1/live/sessions";
-const ws = new WebSocket(URL, { headers: { Authorization: `Bearer ${process.env.CANCRI_API_KEY}` } });
-
-const pcm = readFileSync("question.wav").subarray(44); // 跳过 44 字节的 WAV 头
-const out = [];
-
-ws.on("open", () => {
-  ws.send(JSON.stringify({
-    type: "session.start",
-    session: {
-      model: "gpt-live-1",
-      instructions: "你是一个简洁的中文语音助手。",
-      audio: { format: { type: "audio/pcm", rate: 24000 }, output: { voice: "marin" } },
-      // 不写 delegation：使用默认的 GPT-6-Luna 官方后端
-    },
-  }));
+const wav = readFileSync("question.wav");
+// 跳过 WAV 数据块，找到原始 PCM 数据的起点。
+let pos = 12;
+while (wav.toString("ascii", pos, pos + 4) !== "data") {
+  const size = wav.readUInt32LE(pos + 4);
+  pos += 8 + size + (size % 2);
+}
+const pcm = wav.subarray(pos + 8, pos + 8 + wav.readUInt32LE(pos + 4));
+const audio = Buffer.concat([pcm, Buffer.alloc(15 * 48000)]);
+const reply = [];
+const url = "wss://chat.nexusvai.xyz/functions/v1/api-gateway/v1/live/sessions";
+const ws = new WebSocket(url, {
+  headers: { Authorization: `Bearer ${process.env.CANCRI_API_KEY}` },
 });
+const send = (event) => ws.send(JSON.stringify(event));
 
-ws.on("message", async (buf) => {
-  const e = JSON.parse(buf.toString());
-  switch (e.type) {
-    case "session.started": {
-      for (let i = 0; i < pcm.length; i += 4800) { // 4800 字节 = 100 ms
-        ws.send(JSON.stringify({
-          type: "session.input_audio.append",
-          audio: pcm.subarray(i, i + 4800).toString("base64"),
-        }));
-        await new Promise((r) => setTimeout(r, 100));
-      }
-      setTimeout(() => ws.send(JSON.stringify({ type: "session.close" })), 15000);
-      break;
-    }
-    case "session.output_audio.delta": out.push(Buffer.from(e.delta, "base64")); break;
-    case "session.input_transcript.delta": process.stdout.write(`[你] ${e.delta}\n`); break;
-    case "session.output_transcript.delta": process.stdout.write(`[AI] ${e.delta}\n`); break;
-    case "cancri.billing.updated": if (e.final) console.log("本次费用 ¥", e.total_cny, "计费秒数", e.seconds); break;
-    case "error": console.error("error", e.error); break;
+ws.on("open", () => send({
+  type: "session.start",
+  session: {
+    model: "gpt-live-1",
+    audio: { format: { type: "audio/pcm", rate: 24000 }, output: { voice: "marin" } },
+  },
+}));
+
+async function stream() {
+  for (let i = 0; i < audio.length; i += 4800) {
+    if (ws.readyState !== WebSocket.OPEN) return;
+    send({
+      type: "session.input_audio.append",
+      audio: audio.subarray(i, i + 4800).toString("base64"),
+    });
+    await wait(100);
   }
-});
+  if (ws.readyState === WebSocket.OPEN) send({ type: "session.close" });
+}
 
+ws.on("message", (raw) => {
+  const e = JSON.parse(raw.toString());
+  if (e.type === "cancri.session.created") stream();
+  if (e.type.endsWith("transcript.delta")) console.log(e.type, e.delta);
+  if (e.type === "session.output_audio.delta") reply.push(Buffer.from(e.delta, "base64"));
+  if (e.type === "session.closed") console.log(e.usage);
+  if (e.type === "cancri.billing.updated" && e.final) console.log("CNY", e.total_cny);
+  if (e.type === "error") console.error(e.error);
+});
+ws.on("error", console.error);
 ws.on("close", (code, reason) => {
-  writeFileSync("answer.pcm", Buffer.concat(out)); // 24 kHz、16 位、单声道的裸 PCM
-  console.log("closed", code, reason.toString());
+  if (reply.length) writeFileSync("answer.pcm", Buffer.concat(reply));
+  console.log(code, reason.toString());
 });</pre>
-<pre data-lang="python" data-label="Python">import asyncio, base64, json, os, websockets
+<pre data-lang="python" data-label="Python">import asyncio, base64, json, os, wave
+from pathlib import Path
+import websockets
 
 URL = "wss://chat.nexusvai.xyz/functions/v1/api-gateway/v1/live/sessions"
 
+async def stream(ws, pcm):
+    audio = pcm + bytes(15 * 48000)
+    for i in range(0, len(audio), 4800):
+        await ws.send(json.dumps({
+            "type": "session.input_audio.append",
+            "audio": base64.b64encode(audio[i:i+4800]).decode(),
+        }))
+        await asyncio.sleep(0.1)
+    await ws.send(json.dumps({"type": "session.close"}))
+
 async def main():
+    with wave.open("question.wav", "rb") as wav:
+        pcm = wav.readframes(wav.getnframes())
     headers = {"Authorization": f"Bearer {os.environ['CANCRI_API_KEY']}"}
+    reply = bytearray()
+    sender = None
     async with websockets.connect(URL, additional_headers=headers, max_size=None) as ws:
         await ws.send(json.dumps({
             "type": "session.start",
@@ -102,99 +124,105 @@ async def main():
                 "model": "gpt-live-1",
                 "audio": {"format": {"type": "audio/pcm", "rate": 24000}},
                 "delegation": {"type": "responses", "responses": {
-                    "model": "gpt-6-luna",
-                    "tools": [{"type": "web_search"}],
+                    "model": "gpt-6-luna", "tools": [{"type": "web_search"}],
                 }},
             },
         }))
-        pcm = open("question.wav", "rb").read()[44:]  # 跳过 44 字节的 WAV 头
-        async for raw in ws:
-            e = json.loads(raw)
-            if e["type"] == "session.started":
-                async def pump():
-                    for i in range(0, len(pcm), 4800):  # 4800 字节 = 100 ms
-                        await ws.send(json.dumps({"type": "session.input_audio.append",
-                                                  "audio": base64.b64encode(pcm[i:i+4800]).decode()}))
-                        await asyncio.sleep(0.1)
-                    await asyncio.sleep(15)
-                    await ws.send(json.dumps({"type": "session.close"}))
-                asyncio.create_task(pump())
-            elif e["type"].endswith("transcript.delta"):
-                print(e["type"], e["delta"])
-            elif e["type"] == "cancri.billing.updated" and e["final"]:
-                print("本次费用 ¥", e["total_cny"])
-            elif e["type"] == "error":
-                print("error", e["error"])
+        try:
+            async for raw in ws:
+                e = json.loads(raw)
+                if e["type"] == "cancri.session.created":
+                    sender = asyncio.create_task(stream(ws, pcm))
+                elif e["type"].endswith("transcript.delta"):
+                    print(e["type"], e["delta"])
+                elif e["type"] == "session.output_audio.delta":
+                    reply.extend(base64.b64decode(e["delta"]))
+                elif e["type"] == "session.closed":
+                    print(e["usage"])
+                elif e["type"] == "cancri.billing.updated" and e["final"]:
+                    print("CNY", e["total_cny"])
+                elif e["type"] == "error":
+                    print(e["error"])
+        finally:
+            if sender:
+                sender.cancel()
+                await asyncio.gather(sender, return_exceptions=True)
+            if reply:
+                Path("answer.pcm").write_bytes(reply)
 
 asyncio.run(main())</pre>
 </code-tabs>
-<p><strong>静音也是音频。</strong>真实对话里，麦克风会持续发送音频帧，模型据此判断你什么时候说完。如果只发一段录音就停止，模型可能一直在等你继续说。所以示例发完录音后停止发帧，15 秒后用 <code>session.close</code> 结束会话。</p>
-<p>Python 的 <code>websockets</code> 从 14 版开始使用 <code>additional_headers</code> 参数，旧版本叫 <code>extra_headers</code>。</p>
+<p>两个示例都打印转写文本和最终费用，并将收到的回复保存为原始 PCM 文件 <code>answer.pcm</code>。Python 的 <code>websockets</code> 14 及更高版本使用 <code>additional_headers</code>。旧版本使用 <code>extra_headers</code>。</p>
 
-<h3 id="browser">在浏览器中调试</h3>
-<p>下面的示例采集麦克风并播放回复。Key 直接写在页面里，只能用于本地调试。</p>
-<pre data-lang="javascript" data-title="浏览器：麦克风 + 播放（仅限本地调试）">const KEY = "cancri_sk_..."; // 仅用于本地调试，见上方的安全提示
-const URL = "wss://chat.nexusvai.xyz/functions/v1/api-gateway/v1/live/sessions";
-const ctx = new AudioContext({ sampleRate: 24000 });
-let playAt = 0;
-
-const ws = new WebSocket(URL, ["cancri-live", "openai-insecure-api-key." + KEY]);
-ws.onopen = () => ws.send(JSON.stringify({
-  type: "session.start",
-  session: { model: "gpt-live-1", audio: { format: { type: "audio/pcm", rate: 24000 } } },
-}));
-
-ws.onmessage = async (ev) => {
-  const e = JSON.parse(ev.data);
-  if (e.type === "session.started") startMic();
-  if (e.type === "session.output_audio.delta") play(e.delta);
-  if (e.type === "error") console.error(e.error);
-};
-
-async function startMic() {
-  const stream = await navigator.mediaDevices.getUserMedia({
+<h3 id="browser">在本地试用麦克风</h3>
+<p>在 <code>localhost</code> 提供的测试页运行这段脚本。点击 Start 启用音频播放，输入测试密钥并允许访问麦克风。点击 Stop 结束会话。</p>
+<pre data-lang="javascript" data-title="麦克风和播放（仅限本地测试）">const button = document.body.appendChild(document.createElement("button"));
+button.textContent = "Start";
+button.onclick = async () => {
+  const key = prompt("测试 API 密钥");
+  if (!key) return;
+  button.disabled = true;
+  const ctx = new AudioContext({ sampleRate: 24000 });
+  await ctx.resume();
+  const mic = await navigator.mediaDevices.getUserMedia({
     audio: { channelCount: 1, echoCancellation: true },
   });
-  const src = ctx.createMediaStreamSource(stream);
-  const proc = ctx.createScriptProcessor(2048, 1, 1); // 上下文已是 24 kHz，无需重采样
-  proc.onaudioprocess = (ev) => {
-    const f32 = ev.inputBuffer.getChannelData(0);
-    const i16 = new Int16Array(f32.length);
-    for (let i = 0; i < f32.length; i++) i16[i] = Math.max(-1, Math.min(1, f32[i])) * 0x7fff;
-    if (ws.readyState === 1) {
-      ws.send(JSON.stringify({ type: "session.input_audio.append", audio: b64(i16.buffer) }));
-    }
+  const src = ctx.createMediaStreamSource(mic);
+  const proc = ctx.createScriptProcessor(2048, 1, 1);
+  const url = "wss://chat.nexusvai.xyz/functions/v1/api-gateway/v1/live/sessions";
+  const ws = new WebSocket(url, ["cancri-live", "openai-insecure-api-key." + key]);
+  const send = (event) => ws.send(JSON.stringify(event));
+  let playAt = 0;
+
+  ws.onopen = () => send({
+    type: "session.start",
+    session: { model: "gpt-live-1", audio: { format: { type: "audio/pcm", rate: 24000 } } },
+  });
+  proc.onaudioprocess = (event) => {
+    const samples = event.inputBuffer.getChannelData(0);
+    const pcm = Int16Array.from(samples, x => Math.max(-1, Math.min(1, x)) * 32767);
+    const audio = btoa(String.fromCharCode(...new Uint8Array(pcm.buffer)));
+    if (ws.readyState === WebSocket.OPEN) send({ type: "session.input_audio.append", audio });
   };
-  src.connect(proc); proc.connect(ctx.destination);
-}
-
-function play(b64data) {
-  const bytes = Uint8Array.from(atob(b64data), (c) => c.charCodeAt(0));
-  const i16 = new Int16Array(bytes.buffer);
-  const buf = ctx.createBuffer(1, i16.length, 24000);
-  const ch = buf.getChannelData(0);
-  for (let i = 0; i < i16.length; i++) ch[i] = i16[i] / 0x8000;
-  const node = ctx.createBufferSource();
-  node.buffer = buf; node.connect(ctx.destination);
-  playAt = Math.max(playAt, ctx.currentTime); node.start(playAt); playAt += buf.duration;
-}
-
-function b64(ab) {
-  let s = "";
-  const u8 = new Uint8Array(ab);
-  for (let i = 0; i < u8.length; i += 0x8000) {
-    s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
-  }
-  return btoa(s);
-}</pre>
-<ul>
-<li>浏览器要求用户先与页面交互，才允许播放声音。可以在点击事件里调用 <code>ctx.resume()</code>。</li>
-<li>生产环境建议改用 AudioWorklet 处理音频，并在用户打断时清空播放队列。</li>
-</ul>
+  ws.onmessage = ({ data }) => {
+    const e = JSON.parse(data);
+    if (e.type === "cancri.session.created") {
+      src.connect(proc);
+      proc.connect(ctx.destination);
+      button.textContent = "Stop";
+      button.onclick = () => {
+        button.disabled = true;
+        proc.disconnect();
+        send({ type: "session.close" });
+      };
+      button.disabled = false;
+    }
+    if (e.type === "session.output_audio.delta") {
+      const bytes = Uint8Array.from(atob(e.delta), c => c.charCodeAt(0));
+      const pcm = new Int16Array(bytes.buffer);
+      const buffer = ctx.createBuffer(1, pcm.length, 24000);
+      buffer.copyToChannel(Float32Array.from(pcm, x => x / 32768), 0);
+      const node = ctx.createBufferSource();
+      node.buffer = buffer;
+      node.connect(ctx.destination);
+      playAt = Math.max(playAt, ctx.currentTime);
+      node.start(playAt);
+      playAt += buffer.duration;
+    }
+    if (e.type === "error" || e.type === "cancri.billing.updated") console.log(e);
+  };
+  ws.onclose = ({ code, reason }) => {
+    mic.getTracks().forEach(track => track.stop());
+    ctx.close();
+    button.disabled = true;
+    console.log(code, reason);
+  };
+};</pre>
+<p>生产环境中，使用 <code>AudioWorklet</code> 处理音频。用户打断时，清空播放队列。</p>
 
 <h2 id="next-steps">下一步</h2>
 <cards>
-<card href="/api/docs/guides/realtime-sessions/" title="会话与后端模式">配置指令、音频格式和后端模式。</card>
-<card href="/api/docs/guides/realtime-events/" title="事件参考" icon="cube">查看全部客户端事件、服务端事件与 cancri.* 扩展事件。</card>
-<card href="/api/docs/guides/realtime-errors/" title="错误与排查">握手被拒或会话中断时，按错误码定位原因。</card>
+<card href="/api/docs/guides/realtime-sessions/" title="会话与后端模式">选择音色、音频格式和后端。</card>
+<card href="/api/docs/guides/realtime-events/" title="事件参考" icon="cube">读取转写文本、工具请求和计费更新。</card>
+<card href="/api/docs/guides/realtime-errors/" title="错误与排查">排查握手失败或会话断线。</card>
 </cards>

@@ -1,46 +1,56 @@
 ---
 title: 推理最佳实践
-description: 在 NexusVAI API 中比较推理模型和低延迟模型，改进提示并验证复杂任务的结果。
+description: 用您自己的任务比较模型，并编写能得到可验证答案的提示词。
 tab: models
 lead: false
 ---
-<p>不是每个任务都需要更高的推理强度。先用一组代表性样例测试较快的模型，再决定哪些任务需要更强的推理能力。具体配置请看 <a href="/api/docs/guides/reasoning/">NexusVAI API 推理指南</a>。</p>
+<p>从您的应用中选取示例。包括一个常规请求、一个含义不明确的请求，以及一个答错代价较高的案例。</p>
 
-<h2 id="reasoning-models-vs-gpt-models">推理模型与低延迟模型</h2>
-<p>对固定格式提取、分类等目标明确的任务，优先比较低延迟模型。需要解释模糊需求、变更多个文件或检查相互矛盾的条件时，再测试推理模型。</p>
-<h3 id="how-to-choose">如何选择</h3>
-<p>固定任务输入、工具、评分标准和输出要求；同时测任务成功率、首个有用结果的耗时、总用量和失败处理，避免只按名称或单次回答选择模型。</p>
+<h2 id="reasoning-models-vs-gpt-models">比较速度和准确性</h2>
+<p>常规分类或信息提取可以试用低延迟模型。如果回答需要处理相互矛盾的证据或规划一系列操作，测试一下<a href="/api/docs/guides/reasoning/">推理模型</a>。</p>
 
-<h2 id="when-to-use-our-reasoning-models">何时使用推理模型</h2>
-<h3 id="1-navigating-ambiguous-tasks">处理模糊任务</h3>
-<p>要求说明缺失的条件，在关键假设无法确认时先追问。</p>
-<h3 id="2-finding-a-needle-in-a-haystack">从大量材料中提取要点</h3>
-<p>先筛选相关片段，再让模型返回原文位置；核对结论是否有材料支撑。</p>
-<h3 id="3-finding-relationships-and-nuance-across-a-large-dataset">跨材料找关系</h3>
-<p>让模型区分已知事实、推断和冲突证据，用原始记录交叉验证。</p>
-<h3 id="4-multistep-agentic-planning">规划多步骤工作</h3>
-<p>写明目标、约束和每个阶段的检查点。必要时用推理模型规划，把明确定义的子任务交给更快的模型。</p>
-<h3 id="5-visual-reasoning">视觉推理</h3>
-<p>确认模型支持<a href="/api/docs/guides/images-vision/">图像输入</a>。在图表和表格上核对关键数值，不把模糊图片上的识别结果当成定论。</p>
-<h3 id="6-reviewing-debugging-and-improving-code-quality">审查和调试代码</h3>
-<p>给出预期行为、失败样例和允许的修改范围，要求返回可重现的问题和回归测试。</p>
-<h3 id="7-evaluation-and-benchmarking-for-other-model-responses">评估模型回复</h3>
-<p>使用明确的评分标准、人工复核样例和反例；不要把另一个模型的评分当成唯一真值。</p>
+<h3 id="how-to-choose">公平比较</h3>
+<p>使用相同的输入、工具、输出格式和评分规则。记录成功率、得到第一个有用结果的耗时、token 总用量，以及各模型如何处理信息缺失。</p>
 
-<h2 id="how-to-prompt-reasoning-models-effectively">如何编写提示</h2>
-<ul>
-<li>用短而明确的指令，先描述任务和成功标准。</li>
-<li>用标题或标签分开规则、用户输入和参考材料。</li>
-<li>如果输出形式不明确，提供少量输入和预期结果示例。</li>
-<li>要求提供可核实的结论、引用或测试，不要求输出内部思考过程。</li>
-</ul>
+<h2 id="when-to-use-our-reasoning-models">可尝试的任务</h2>
+<p>用以下提示词测试一个调查配送问题的客服助手。</p>
 
-<h2 id="how-to-keep-costs-low-and-accuracy-high">控制成本并保持准确性</h2>
-<p>减少无关上下文，限制不必要的重试，只提高困难任务的推理强度。多轮使用 Responses 时由应用传回历史；<code>store</code> 和 <code>previous_response_id</code> 不会替你保留状态。</p>
+<h3 id="1-navigating-ambiguous-tasks">澄清请求</h3>
+<p>“客户说‘一直没收到’，名下有两个未完成的订单。问一个问题，确认客户没收到的是哪一单。”</p>
 
-<h2 id="other-resources">其他资源</h2>
+<h3 id="2-finding-a-needle-in-a-haystack">从长记录中找出细节</h3>
+<p>“找到最后一次收货地址变更。引用原文所在行并附上时间戳。”对照原始记录核实这两项。</p>
+
+<h3 id="3-finding-relationships-and-nuance-across-a-large-dataset">核对有冲突的记录</h3>
+<p>“比较承运商的扫描记录和签收单。列出二者一致的事实、冲突之处和仍然未知的信息。”</p>
+
+<h3 id="4-multistep-agentic-planning">规划一系列操作</h3>
+<p>“制定补发计划。列出创建第二个订单前要做的检查，以及何时要暂停操作并等待批准。”</p>
+
+<h3 id="5-visual-reasoning">解读图片</h3>
+<p>选择支持<a href="/api/docs/guides/images-vision/">图片输入</a>的模型。要求模型将面单与订单进行比对，并标出看不清的数字。请您亲自核对运单号。</p>
+
+<h3 id="6-reviewing-debugging-and-improving-code-quality">调试故障</h3>
+<p>“配送事件重复时，处理函数会发送两封邮件。复现故障，只修改处理函数，并添加一个回归测试。”</p>
+
+<h3 id="7-evaluation-and-benchmarking-for-other-model-responses">评估另一个模型的答案</h3>
+<p>“将回复草稿中的每个说法标为与订单历史相符、与之矛盾或无记录。引用对应的记录。”将评分与人工审核结果比较，纳入已知的错误案例。</p>
+
+<h2 id="how-to-prompt-reasoning-models-effectively">编写可测试的提示词</h2>
+<p>将规则、客户消息和记录分开写。输出格式难以描述时，给出示例。</p>
+<pre data-lang="text" data-title="核实配送情况">任务：判断订单是否已送达。引用支持答案的事件。
+规则：单凭面单无法确认送达。如果证据不足，说明下一步要查什么。
+客户：我的订单一直没收到。
+事件：已创建面单。承运商已揽件。</pre>
+<p>有用的答案会说明尚未确认送达，并要求查看送达扫描记录。它还应指出最后记录的事件是揽件。</p>
+
+<h2 id="how-to-keep-costs-low-and-accuracy-high">控制成本</h2>
+<p>只发送做出判断所需的记录。常规步骤用速度更快的模型，未通过检查的案例再提高推理强度。缺失的信息需要客户回复时，限制重试次数。</p>
+<p>使用 <a href="/api/docs/guides/responses/#multi-turn">Responses 进行多轮对话</a>时，在应用中保留相关历史。无论模型是否支持 <code>store</code> 和 <code>previous_response_id</code>，这种做法都适用。</p>
+
+<h2 id="other-resources">相关指南</h2>
 <cards>
-<card href="/api/docs/guides/model-selection/" title="选择模型">对照任务、模型能力和费用。</card>
-<card href="/api/docs/guides/responses/#reasoning" title="推理强度" icon="cube">查看可用参数及限制。</card>
-<card href="/api/docs/guides/prompt-engineering/" title="提示词工程">编写更容易测试的提示词。</card>
+<card href="/api/docs/guides/model-selection/" title="模型选择">比较模型能力和费用。</card>
+<card href="/api/docs/guides/responses/#reasoning" title="推理强度" icon="cube">设置 Responses 请求的推理强度。</card>
+<card href="/api/docs/guides/prompt-engineering/" title="提示词工程">编写指令和示例。</card>
 </cards>

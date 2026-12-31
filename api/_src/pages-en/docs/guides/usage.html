@@ -1,0 +1,105 @@
+---
+title: Balance and usage
+description: Check your balance, key limits, and recent charges with GET /v1/balance.
+---
+<p>Send <code>GET /v1/balance</code> with the API key you want to check. Balance queries are free and have their own rate limit.</p>
+
+<h2 id="query-parameters">Query parameters</h2>
+<table>
+<thead><tr><th>Parameter</th><th>Default</th><th>Accepted values</th></tr></thead>
+<tbody>
+<tr><td><code>limit</code></td><td>20</td><td>Integer from 0 to 100. Use <code>0</code> to return an empty <code>recent_usage.data</code> array. Invalid values return <code>400 invalid_limit</code>.</td></tr>
+</tbody>
+</table>
+
+<h2 id="query-balance">Check your balance</h2>
+<code-tabs title="Get your balance and recent charges">
+<pre data-lang="bash" data-label="cURL">curl "https://cn.nexusvai.xyz/v1/balance?limit=20" \
+  -H "Authorization: Bearer $CANCRI_API_KEY"</pre>
+<pre data-lang="python" data-label="Python">import os
+import requests
+
+resp = requests.get(
+    "https://cn.nexusvai.xyz/v1/balance",
+    headers={"Authorization": f"Bearer {os.environ['CANCRI_API_KEY']}"},
+    params={"limit": 20},
+    timeout=10,
+)
+resp.raise_for_status()
+data = resp.json()
+print(data["balance"], data["currency"])
+for row in data["recent_usage"]["data"]:
+    print(row["created_at"], row["model"], row["cost"])</pre>
+<pre data-lang="javascript" data-label="Node.js">const resp = await fetch("https://cn.nexusvai.xyz/v1/balance?limit=20", {
+  headers: { Authorization: `Bearer ${process.env.CANCRI_API_KEY}` },
+});
+if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+const data = await resp.json();
+console.log(data.balance, data.currency);
+for (const row of data.recent_usage.data) {
+  console.log(row.created_at, row.model, row.cost);
+}</pre>
+</code-tabs>
+<pre data-lang="json" data-title="Response">{
+  "object": "balance",
+  "currency": "CNY",
+  "balance": 332.0632,
+  "debt": 0,
+  "key_limits": {
+    "max_total_tokens": null,
+    "used_total_tokens": 1176,
+    "remaining_total_tokens": null,
+    "max_request_count": null,
+    "used_request_count": 3,
+    "remaining_request_count": null
+  },
+  "recent_usage": {
+    "object": "list",
+    "data": [
+      {
+        "model": "doubao-seed-2-0-mini-260215",
+        "prompt_tokens": 50,
+        "completion_tokens": 390,
+        "status_code": 200,
+        "cost": 0.000044,
+        "created_at": "2026-09-29T08:24:08.424Z"
+      }
+    ]
+  }
+}</pre>
+
+<h2 id="response-fields">Response fields</h2>
+<table>
+<thead><tr><th>Field</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>balance</code></td><td>Available CNY balance. Personal keys share your balance. Team keys return the team balance.</td></tr>
+<tr><td><code>debt</code></td><td>Unpaid charges in CNY after <a href="/api/docs/guides/billing/#prededuction">settlement</a>.</td></tr>
+<tr><td><code>key_limits</code></td><td>Token and request limits, totals, and remaining amounts for this key. Without a cap, the limit and remainder are <code>null</code>, and totals can lag by about 60 seconds.</td></tr>
+<tr><td><code>recent_usage.data</code></td><td>Requests for this key only, newest first. Each row includes <code>model</code>, <code>status_code</code>, and <code>created_at</code> (ISO 8601, UTC).</td></tr>
+<tr><td><code>prompt_tokens</code>, <code>completion_tokens</code></td><td>Billable input and output tokens. Cache writes count at their price multiplier. For <code>gpt-live-1</code>, <code>prompt_tokens</code> is the number of seconds.</td></tr>
+<tr><td><code>cost</code></td><td>Charge in CNY after cache discounts. Free requests and full-response cache hits cost <code>0</code>. Skip <code>null</code> values when adding up charges. They indicate missing or pending amounts.</td></tr>
+</tbody>
+</table>
+
+<h2 id="limits-and-security">Limits and security</h2>
+<p>Each account can make 30 balance queries per minute. On <code>429 rate_limit_exceeded</code>, wait 60 seconds as specified by <code>Retry-After</code>. Retry <code>503 service_unavailable</code> later.</p>
+<p>Anyone with the key can see the balance. Don’t cache responses marked <code>Cache-Control: no-store, private</code>. Identical queries can return the same result for 10 seconds.</p>
+
+<h2 id="response-usage">Token usage per request</h2>
+<p>Read these fields under <code>usage</code>. For streams, collect usage events through the end of the response.</p>
+<table>
+<thead><tr><th>API</th><th>Token counts</th><th>Prompt cache</th></tr></thead>
+<tbody>
+<tr><td>Chat Completions</td><td><code>prompt_tokens</code>, <code>completion_tokens</code>, <code>total_tokens</code>, and <code>completion_tokens_details.reasoning_tokens</code> for reasoning models</td><td><code>prompt_tokens_details.cached_tokens</code> and, for writes, <code>prompt_tokens_details.cached_creation_tokens</code></td></tr>
+<tr><td>Responses</td><td><code>input_tokens</code>, <code>output_tokens</code>, <code>total_tokens</code></td><td><code>input_tokens_details.cached_tokens</code></td></tr>
+<tr><td>Messages</td><td><code>input_tokens</code>, <code>output_tokens</code></td><td><code>cache_read_input_tokens</code>, <code>cache_creation_input_tokens</code></td></tr>
+</tbody>
+</table>
+<p>Chat Completions and Responses include cache hits in the input count. For Messages, add input, cache reads, and cache writes to get total input.</p>
+
+<h2 id="console">View usage in the console</h2>
+<p><a href="/api/console/usage/">Usage</a> shows today’s requests, tokens, and spend in Beijing time. Select the date next to the default project to change the range. Open <a href="/api/console/logs/">Logs</a> for individual calls or <a href="/api/console/keys/">API keys</a> for spending and last use by key.</p>
+<p>Check <a href="/api/console/billing/">Billing</a> for top-ups and <a href="/api/console/team/">Teams</a> for team usage.</p>
+
+<h2 id="next-steps">Related guides</h2>
+<p><a href="/api/docs/guides/billing/">Billing</a> · <a href="/api/docs/guides/production-best-practices/#monitoring">Monitor usage</a> · <a href="/api/reference/balance/">Balance API</a></p>

@@ -1,0 +1,66 @@
+---
+title: Model selection
+description: Compare models on quality, latency, and cost for your workload.
+tab: models
+---
+<p>To switch models, change <code>model</code> in your request. Keep the same Base URL and API key.</p>
+
+<h2 id="start">Choose a baseline</h2>
+<p>Run a few typical requests on a <a href="/api/docs/models/#flagship">flagship model</a>. Decide what counts as a correct answer before you compare results.</p>
+<p>Try the same inputs on a lower-cost or <a href="/api/docs/models/#free-models">free model</a>. Among models that meet your quality target, compare response time and cost per request.</p>
+
+<h2 id="pricing">Compare prices</h2>
+<table>
+<thead><tr><th>Pricing</th><th>What you pay</th></tr></thead>
+<tbody>
+<tr><td>Per token</td><td>Input and output have separate rates per million tokens. Cached input costs 10% of the input rate by default. Check the <a href="/api/docs/pricing/">rate for your model</a>.</td></tr>
+<tr><td>Per call</td><td>Each successful request costs the same, regardless of token count.</td></tr>
+<tr><td>Free</td><td>Requests count toward your <a href="/api/docs/guides/free-tier/">free allowance</a> and rate limits without reducing your balance.</td></tr>
+</tbody>
+</table>
+<p>Prices are in CNY. Use the token counts in <code>usage</code> to estimate the cost of a typical request. See <a href="/api/docs/guides/billing/#what-gets-charged">which requests incur charges</a>.</p>
+
+<h2 id="context">Check input and output limits</h2>
+<p>The catalog lists the maximum input per request as the <strong>context window</strong>. Count your instructions, conversation history, documents, and tool definitions. Check <strong>maximum output</strong> separately to see how many tokens the model can generate in one response.</p>
+
+<h2 id="capabilities">Check model capabilities</h2>
+<table>
+<thead><tr><th>Catalog label</th><th>When to use it</th></tr></thead>
+<tbody>
+<tr><td>Image input</td><td>Include a photo, screenshot, or chart in a message. Choose a model with this label for <a href="/api/docs/guides/images-vision/">image analysis</a>.</td></tr>
+<tr><td>Reasoning</td><td>Try a reasoning model for tasks that require several steps, such as debugging code.</td></tr>
+</tbody>
+</table>
+<p>Use <a href="/chat/">NexusV Chat</a> to generate images or videos; the public API returns <code>403 endpoint_disabled</code> for <code>/v1/images/generations</code> and <code>/v1/videos/generations</code>.</p>
+
+<h2 id="groups">Choose a model group</h2>
+<p>A model card can list several groups, such as Standard and Per call. Each has its own model ID and may have different prices or quotas. Select a group to see its ID and price, or compare all groups on the pricing page.</p>
+
+<h2 id="list-models">List models with the API</h2>
+<p>Call <code>GET /v1/models</code> to find available IDs. Copy the <code>id</code> exactly, including capitalization and hyphens. If your client rewrites the name, enter the ID in its model settings.</p>
+<code-tabs title="List models">
+<pre data-lang="python" data-label="Python">import os
+from openai import OpenAI
+
+client = OpenAI(base_url="https://cn.nexusvai.xyz/v1", api_key=os.environ["CANCRI_API_KEY"])
+
+for model in client.models.list():
+    print(model.id)</pre>
+<pre data-lang="javascript" data-label="Node.js">import OpenAI from "openai";
+
+const client = new OpenAI({ baseURL: "https://cn.nexusvai.xyz/v1", apiKey: process.env.CANCRI_API_KEY });
+
+for await (const model of client.models.list()) {
+  console.log(model.id);
+}</pre>
+<pre data-lang="bash" data-label="cURL">curl https://cn.nexusvai.xyz/v1/models \
+  -H "Authorization: Bearer $CANCRI_API_KEY"</pre>
+</code-tabs>
+<p>In the OpenAI format, each item in <code>data</code> includes <code>id</code>, <code>object</code>, <code>created</code>, and <code>owned_by</code>. Some items also include <code>display_name</code> or <code>max_output_tokens</code>. Anthropic clients such as Claude Code receive the Anthropic list format.</p>
+
+<h2 id="next">Next steps</h2>
+<cards>
+<card href="/api/docs/models/" title="Model catalog" icon="cube">Check capabilities and token limits.</card>
+<card href="/api/docs/pricing/" title="Pricing">Compare rates by model ID.</card>
+<card href="/api/docs/guides/rate-limits/" title="Rate limits">Check request and token limits for your account.</card>
+</cards>

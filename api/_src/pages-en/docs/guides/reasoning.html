@@ -1,0 +1,61 @@
+---
+title: Reasoning models
+description: Set reasoning effort, budget for reasoning tokens, and carry context across requests.
+tab: models
+lead: false
+---
+<p>Reasoning models use part of their output budget to work through a problem before answering. Try one when you need to weigh tradeoffs, such as how often to back up data to limit potential losses.</p>
+
+<h2 id="get-started-with-reasoning">Send a reasoning request</h2>
+<p>Set <a href="/api/docs/quickstart/#create-key"><code>CANCRI_API_KEY</code></a> and choose a model from <a href="/api/reference/models/"><code>GET /v1/models</code></a>. This <a href="/api/reference/responses/">Responses</a> request asks the model to compare two plans.</p>
+<pre data-lang="bash" data-label="cURL" data-title="Compare recovery plans">curl https://cn.nexusvai.xyz/v1/responses \
+  -H "Authorization: Bearer $CANCRI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "gpt-6.3-astra",
+    "reasoning": {"effort": "high"},
+    "input": "Compare nightly backups with hourly snapshots. We can lose at most one hour of data. Which plan meets that goal, and how would you test it?"
+  }'</pre>
+<p>Read the answer in the <code>output_text</code> blocks of the returned message. Check whether the proposed test measures the age of the recovered data.</p>
+
+<h2 id="reasoning-effort">Set reasoning effort</h2>
+<p>Reasoning effort guides how deeply the model considers a task. Use the field for your API.</p>
+<table>
+<thead><tr><th>API</th><th>Field</th></tr></thead>
+<tbody>
+<tr><td><a href="/api/docs/guides/responses/#reasoning">Responses</a></td><td><code>reasoning.effort</code></td></tr>
+<tr><td><a href="/api/docs/guides/chat-completions/#reasoning">Chat Completions</a></td><td><code>reasoning_effort</code></td></tr>
+<tr><td><a href="/api/docs/guides/messages/#thinking">Messages</a></td><td><code>thinking</code> and <code>output_config.effort</code></td></tr>
+</tbody>
+</table>
+
+<h2 id="reasoning-mode">Choose a level</h2>
+<p>Start with the model’s default. Try <code>low</code> if response time matters. Try <code>high</code> if the model misses a constraint. Compare both against the same test cases.</p>
+
+<h2 id="how-reasoning-works">How reasoning tokens work</h2>
+<p>Reasoning tokens and the visible answer share the output budget. If the model uses the whole budget for reasoning, you can incur output costs before you see any text.</p>
+
+<h2 id="controlling-costs">Control costs</h2>
+<p>Set <code>max_output_tokens</code> in Responses. If <code>status</code> is <code>incomplete</code> and <code>incomplete_details.reason</code> is <code>max_output_tokens</code>, lower the effort or raise the limit.</p>
+<p>Compare <code>usage.output_tokens</code> across runs. Check the <a href="/api/docs/guides/usage/">usage records</a> and <a href="/api/docs/pricing/">model prices</a> for costs.</p>
+
+<h2 id="preserve-reasoning-across-calls">Carry context across requests</h2>
+<p>Send the relevant messages in the next <code>input</code>. Include each <a href="/api/docs/guides/responses/#tools">function call and its result</a>. For <a href="/api/docs/guides/responses/#multi-turn">multi-turn HTTP requests</a>, keep a local history so you can continue without <code>previous_response_id</code>.</p>
+
+<h2 id="change-reasoning-mid-conversation">Change effort between turns</h2>
+<p>Set <code>reasoning.effort</code> on each request. For example, use <code>high</code> to compare recovery plans, then <code>low</code> to turn the chosen plan into a checklist.</p>
+
+<h2 id="reasoning-summaries">Read a reasoning summary</h2>
+<p>Some models return a <code>reasoning</code> item in <code>output</code>. Read its <code>summary</code> array for <code>summary_text</code> blocks. Your application can use the answer even when the summary is absent.</p>
+
+<span id="phase-parameter"></span>
+<h2 id="advice-on-prompting">Ask for evidence</h2>
+<p>State the decision, the constraints, and the evidence you need. For the backup example, ask what happens if a snapshot fails and how the operator would detect it.</p>
+
+<h2 id="use-case-examples">Example prompts</h2>
+<ul>
+<li><strong>Planning:</strong> Which migration steps can run in parallel? List the dependency that blocks each remaining step.</li>
+<li><strong>Data analysis:</strong> Which missing records could change this conclusion? Cite the affected rows.</li>
+<li><strong>Code review:</strong> Give the smallest input that reproduces this failure and a regression test.</li>
+</ul>
+<p>See <a href="/api/docs/guides/reasoning-best-practices/">Reasoning best practices</a> and <a href="/api/docs/guides/code-generation/">Code generation</a>.</p>

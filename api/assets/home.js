@@ -3,6 +3,7 @@
 (function () {
   "use strict";
 
+  var en = document.documentElement.getAttribute("data-lang-page") === "en";
   var CATALOG_URLS = ["https://cn.nexusvai.xyz/functions/v1/chat-gateway", "https://chat.nexusvai.xyz/functions/v1/chat-gateway"];
   var CATALOG_KEY = "neon-auth-via-cf-shim";
 
@@ -15,16 +16,18 @@
   function contextText(tokens) {
     var n = Number(tokens);
     if (!isFinite(n) || n <= 0) return "";
-    if (n >= 1e6) return num((n / 1e6).toFixed(2)) + "M 上下文";
-    return Math.round(n / 1000) + "K 上下文";
+    var size = n >= 1e6 ? num((n / 1e6).toFixed(2)) + "M" : Math.round(n / 1000) + "K";
+    return size + (en ? " context" : " 上下文");
   }
 
   function priceText(m) {
-    if (m.gateCostTier === "free") return "免费";
+    if (m.gateCostTier === "free" || m.costTier === "free") return en ? "Free" : "免费";
     var input = num(m.inputPricePerM);
     var output = num(m.outputPricePerM);
-    if (input && output) return "输入 ¥" + input + "，输出 ¥" + output + "（每百万 token）";
-    return m.priceDisplay || "";
+    if (input && output) return en ? "¥" + input + " input, ¥" + output + " output / MTok" : "输入 ¥" + input + "，输出 ¥" + output + " / 百万 token";
+    var perCall = num(m.perCallPrice);
+    if (perCall) return "¥" + perCall + (en ? " / call" : " / 次");
+    return (en ? m.priceDisplayEn : m.priceDisplay) || "";
   }
 
   function fetchCatalog(i) {

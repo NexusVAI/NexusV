@@ -600,6 +600,12 @@ function setLanguage(lang) {
 }
 
 async function initLanguage() {
+    // js/site-lang.js decides (manual choice > IP country > browser) and is shared with /api and the chat app.
+    if (window.NexusLang) {
+        window.NexusLang.onChange(setLanguage);
+        setLanguage(window.NexusLang.get());
+        return;
+    }
     // 2026-09-26：setLanguage 会把自动识别出的语言也写进 localStorage，旧逻辑下
     // 首次识别的结果被永久固化、之后再也不跟随浏览器。只有用户亲手切换过
     // （lang_user=1，见 main.js 的语言按钮）才沿用已存语言。

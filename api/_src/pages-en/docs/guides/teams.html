@@ -1,0 +1,49 @@
+---
+title: Teams
+description: Share an API balance while each member manages their own keys.
+---
+<p>A team has its own balance and rate limits. Members sign in with their own accounts and create team keys. Each account can belong to one team at a time.</p>
+
+<h2 id="roles">Roles and permissions</h2>
+<table>
+<thead><tr><th>Action in the team console</th><th>Admin</th><th>Member</th></tr></thead>
+<tbody>
+<tr><td>Create team keys</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>View or revoke keys</td><td>All team keys</td><td>Own keys only</td></tr>
+<tr><td>Invite or remove members, reset the invitation link</td><td>Yes</td><td>No</td></tr>
+<tr><td>View or fund the team balance</td><td>Yes</td><td>No</td></tr>
+<tr><td>Post announcements (up to 10, 1–200 characters each)</td><td>Yes</td><td>No</td></tr>
+<tr><td>View usage for the past 30 days</td><td>All members</td><td>Own usage unless the admin shares team usage</td></tr>
+<tr><td>View member details</td><td>Nickname and email</td><td>Nickname or masked email prefix</td></tr>
+</tbody>
+</table>
+
+<h2 id="create-or-join">Create or join a team</h2>
+<ol>
+<li>Open <a href="/api/console/team/">Teams</a> and enter a name of 1–40 characters. The creator becomes the admin.</li>
+<li>In <strong>Manage</strong>, copy the invitation link. Share it only with people you trust. Invitees sign in and open the link to join. Each team can have up to 50 members.</li>
+<li>Reset the link to invalidate the old one immediately. If you see unexpected activity, also remove the affected member.</li>
+</ol>
+
+<h2 id="balance-and-billing">Fund the team</h2>
+<p>The admin can transfer ¥1–¥10,000 at a time from their personal API balance, in increments of ¥0.01. Transfers are final until the team dissolves.</p>
+<p>Team keys charge only the team balance at the same prices as personal keys. Insufficient funds return <code>402 insufficient_balance</code>. Personal keys continue to use the member’s own balance.</p>
+<p>Anyone with a team key can see the team balance through <a href="/api/docs/guides/usage/"><code>GET /v1/balance</code></a>. The <code>recent_usage</code> field covers only the key used for the query.</p>
+
+<h2 id="team-keys">Use a team key</h2>
+<p>Each member can have 5 active team keys in addition to personal keys. Copy the full <code>cancri_sk_</code> key when you create it. You’ll only see it once. Replace your personal key and keep the same Base URL, model ID, and request format.</p>
+<p>Keep your keys private. Personal account restrictions also apply to your team keys. <a href="/api/docs/guides/content-safety/#account-actions">Team suspensions</a> affect all team keys.</p>
+
+<h2 id="limits">Rate limits and free quota</h2>
+<p>The team’s <a href="/api/docs/guides/rate-limits/#tiers">rate limit tier</a> depends on total transfers into the team balance. Personal plans and top-ups don’t count. Team requests leave members’ personal rate limits untouched.</p>
+<p>Free model requests count toward the key holder’s <a href="/api/docs/guides/free-tier/">free quota</a> until total transfers reach ¥10. At that point, team keys become exempt from the free quota.</p>
+
+<h2 id="leave-remove-dissolve">Leave or dissolve a team</h2>
+<ul>
+<li>Members can leave at any time. The admin can also remove them. Their team keys stop working immediately. Past usage stays on the team’s bill.</li>
+<li>To leave, the admin must dissolve the team. If requests are in progress, revoke the keys and wait a few minutes. If debt exceeds the balance, transfer at least the amount owed first.</li>
+<li>Dissolving a team permanently revokes every team key. After settling debt, NexusVAI returns the remaining balance to the admin’s personal API balance. Wait 24 hours before creating another team.</li>
+</ul>
+
+<h2 id="next-steps">Related pages</h2>
+<p><a href="/api/console/team/">Teams console</a> · <a href="/api/docs/guides/authentication/">Authentication</a> · <a href="/api/docs/guides/billing/">Billing</a></p>

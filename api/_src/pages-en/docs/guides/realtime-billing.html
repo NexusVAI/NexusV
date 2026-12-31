@@ -1,0 +1,83 @@
+---
+title: Billing and limits
+description: Estimate voice and backend charges and check how many sessions your account can run.
+tab: realtime
+---
+<p>Voice charges start at <code>session.started</code> and include silence. NexusVAI deducts voice, backend, and search charges from your account balance. With client delegation, you pay only for voice.</p>
+
+<h2 id="pricing">Prices</h2>
+<table>
+<thead><tr><th>Item</th><th>Price</th><th>Applies to</th></tr></thead>
+<tbody>
+<tr><td>Voice (<code>gpt-live-1</code>)</td><td><strong>¥0.009 per second</strong> (¥0.54 per minute)</td><td>All modes</td></tr>
+<tr><td>GPT-6-Luna input</td><td>¥1.2 / MTok</td><td>Default backend</td></tr>
+<tr><td>GPT-6-Luna cached input</td><td>¥0.12 / MTok</td><td>Default backend</td></tr>
+<tr><td>GPT-6-Luna output</td><td>¥6 / MTok</td><td>Default backend</td></tr>
+<tr><td>Web search</td><td>¥0.12 per search</td><td>Default backend, each time it runs <code>web_search</code> (on by default)</td></tr>
+<tr><td>Other NexusVAI models</td><td><a href="/api/docs/pricing/">Model rates</a></td><td>Catalog model</td></tr>
+</tbody>
+</table>
+<p>MTok means one million tokens. Check <code>pricing</code> in <a href="/api/docs/guides/realtime-events/#cancri-session-created"><code>cancri.session.created</code></a> for your session's rates.</p>
+
+<h2 id="how-billing-works">How charges work</h2>
+<ol>
+<li><strong>Start.</strong> NexusVAI reserves 30 seconds of voice time (¥0.27). If your balance can't cover the first segment, the session won't start. If the session fails before <code>session.started</code>, you get the full reservation back.</li>
+<li><strong>Renew.</strong> With about 10 seconds left, NexusVAI reserves another 30 seconds. If your balance is too low, <code>cancri.session.closing</code> reports <code>insufficient_balance</code> and the remaining prepaid time in <code>closes_in_seconds</code>.</li>
+<li><strong>Use the backend.</strong> Each GPT-6-Luna response incurs a single token charge when <code>response.completed</code>, <code>response.incomplete</code>, or <code>response.failed</code> reports usage. Earlier turns count toward input, so longer conversations can cost more. The voice reservation doesn't cover model or search charges. Any amount your balance can't cover is added to <code>debt</code>. Calls to catalog models appear separately in <a href="/api/console/usage/">Usage</a>.</li>
+<li><strong>Close.</strong> NexusVAI rounds <code>usage.seconds</code> from <code>session.closed</code> up to the next whole second and refunds unused prepaid time. If final usage is missing, it uses the greater of the last reported duration and elapsed server time.</li>
+</ol>
+
+<h3 id="estimates">Cost of a 10-minute call</h3>
+<table>
+<thead><tr><th>Scenario</th><th>Estimated cost</th></tr></thead>
+<tbody>
+<tr><td>Client delegation</td><td>600 × ¥0.009 = ¥5.4</td></tr>
+<tr><td>Short exchanges with GPT-6-Luna, few tokens</td><td>About ¥5.5</td></tr>
+<tr><td>GPT-6-Luna with one search per minute</td><td>¥5.4 + 10 × ¥0.12 + token charges ≈ ¥6.7</td></tr>
+</tbody>
+</table>
+
+<h2 id="rate-limits">Session limits</h2>
+<table>
+<thead><tr><th>Tier</th><th>Total top-ups</th><th>Concurrent sessions</th><th>Starts per minute</th><th>Maximum duration</th></tr></thead>
+<tbody>
+<tr><td>T0</td><td>&lt; ¥10</td><td>1</td><td>4</td><td>10 minutes</td></tr>
+<tr><td>T1</td><td>≥ ¥10</td><td>2</td><td>8</td><td>20 minutes</td></tr>
+<tr><td>T2</td><td>≥ ¥30</td><td>3</td><td>12</td><td>30 minutes</td></tr>
+<tr><td>T3</td><td>≥ ¥80</td><td>5</td><td>20</td><td>30 minutes</td></tr>
+<tr><td>T4</td><td>≥ ¥300</td><td>10</td><td>40</td><td>60 minutes</td></tr>
+<tr><td>T5</td><td>≥ ¥1,000</td><td>20</td><td>60</td><td>60 minutes</td></tr>
+</tbody>
+</table>
+<p>Your <a href="/api/docs/guides/rate-limits/">tier</a> is the higher of your top-up tier and your active plan's minimum: Go T1, Plus T2, or Pro T3. Changes can take a few minutes. Keep using your existing keys.</p>
+<p>All keys on an account share these limits. Team keys count toward the team's limits.</p>
+<p>Session limit errors include <code>X-Cancri-Live-Tier</code>, <code>X-Cancri-Live-Max-Concurrent</code>, <code>X-Cancri-Live-Max-Duration</code> (seconds), and <code>Retry-After</code>. If the service is full, the handshake returns <code>503 live_capacity_exhausted</code>. Wait for the interval in <code>Retry-After</code> before reconnecting.</p>
+
+<h2 id="session-end">Why a session ends</h2>
+<table>
+<thead><tr><th><code>cancri.session.closing</code> reason</th><th>What happened</th></tr></thead>
+<tbody>
+<tr><td><code>max_duration</code></td><td>You reached your tier's time limit. Start another session with the relevant history in <code>session.input</code>.</td></tr>
+<tr><td><code>idle_timeout</code></td><td>The idle timer expired. Transcripts, delegations, backend responses, and accepted client events other than <code>session.input_audio.*</code> reset the timer. Check <code>limits.idle_timeout_seconds</code> for your session (default: 90 seconds).</td></tr>
+<tr><td><code>insufficient_balance</code></td><td>Your balance couldn't cover a segment. If renewal fails, the server starts closing about 2 seconds before prepaid time runs out.</td></tr>
+<tr><td><code>billing_unavailable</code></td><td>The billing service couldn't renew the segment before prepaid time ran out.</td></tr>
+<tr><td><code>key_revoked</code></td><td>The API key was disabled or deleted. NexusVAI checks the key before each renewal.</td></tr>
+<tr><td><code>banned</code></td><td>The account or key holder was suspended.</td></tr>
+<tr><td><code>upstream_closed</code> / <code>upstream_error</code></td><td>The voice connection dropped. You pay for the time used.</td></tr>
+<tr><td><code>start_timeout</code></td><td>The server didn't receive <code>session.start</code> within 20 seconds of the handshake.</td></tr>
+</tbody>
+</table>
+<p>The server uses WebSocket close code <code>4402</code> for <code>insufficient_balance</code> and <code>1000</code> for other reasons. Check the close reason even with code <code>1000</code>. If a service update interrupts the connection, reconnect to continue. You pay for the time used.</p>
+
+<h2 id="reduce-cost">Reduce costs</h2>
+<ul>
+<li>Send <code>session.close</code> as soon as the conversation ends.</li>
+<li>With GPT-6-Luna, set <code>tools: []</code> to disable web search and <code>reasoning.effort</code> to <code>none</code> or <code>low</code> for simple tasks.</li>
+<li>Use <a href="/api/docs/guides/realtime-sessions/#voice-only">client delegation</a> if your application already generates the answers.</li>
+</ul>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/realtime-errors/" title="Errors and troubleshooting">Look up a failed handshake or a session error.</card>
+<card href="/api/console/billing/" title="Billing" icon="cube">Check your balance and top up your account.</card>
+</cards>

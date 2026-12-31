@@ -1,18 +1,19 @@
 ---
 title: Claude Code
-description: 设置两个环境变量，让 Claude Code 通过 Anthropic Messages 协议使用 NexusVAI 的模型。
+description: 用两个环境变量将 Claude Code 接入 NexusVAI。
 tab: coding
 ---
-<p>Claude Code 是 Anthropic 的终端编程智能体，使用 Anthropic Messages 协议。把 Base URL 和 API 密钥换成 NexusVAI 的，就能在 Claude Code 中调用 NexusVAI 的模型，包括非 Claude 系列的模型。</p>
+<p>Claude Code 将提示词发送到 Messages API。启动会话前，在终端中设置 Base URL 和 API 密钥。</p>
 
-<h2 id="prerequisites">前提条件</h2>
+<h2 id="prerequisites">准备工作</h2>
 <ul>
 <li>已安装 Claude Code。</li>
-<li>一个 NexusVAI API 密钥，可以在<a href="/api/console/keys/">控制台</a>创建。</li>
+<li>一把 <a href="/api/console/keys/">NexusVAI API 密钥</a>。</li>
 </ul>
 
-<h2 id="configure">设置环境变量</h2>
-<code-tabs title="配置并启动 Claude Code">
+<h2 id="configure">配置 Claude Code</h2>
+<p>在项目目录中打开终端。将 <code>cancri_sk_...</code> 替换为您的密钥，然后运行：</p>
+<code-tabs title="启动 Claude Code">
 <pre data-lang="bash" data-label="macOS / Linux">export ANTHROPIC_BASE_URL="https://cn.nexusvai.xyz"
 export ANTHROPIC_API_KEY="cancri_sk_..."
 claude</pre>
@@ -20,51 +21,50 @@ claude</pre>
 $env:ANTHROPIC_API_KEY = "cancri_sk_..."
 claude</pre>
 </code-tabs>
-<callout type="warning"><p><strong>Base URL 不要带 <code>/v1</code>。</strong>Claude Code 会在 <code>ANTHROPIC_BASE_URL</code> 后面自动拼接 <code>/v1/messages</code> 和 <code>/v1/messages/count_tokens</code>。填成 <code>https://cn.nexusvai.xyz/v1</code> 会请求 <code>/v1/v1/messages</code>，返回 404。</p></callout>
+<p><code>ANTHROPIC_BASE_URL</code> 末尾不加 <code>/v1</code>。Claude Code 会在每个请求路径中加上它。</p>
 
 <h3 id="auth-header">选择认证方式</h3>
-<p>两个变量对应两种请求头，NexusVAI 都接受：</p>
+<p>设置以下变量中的一个。两者都接受您的 NexusVAI API 密钥。</p>
 <table>
-<thead><tr><th>环境变量</th><th>发送的请求头</th><th>何时使用</th></tr></thead>
+<thead><tr><th>变量</th><th>请求头</th></tr></thead>
 <tbody>
-<tr><td><code>ANTHROPIC_API_KEY</code></td><td><code>x-api-key: cancri_sk_...</code></td><td>默认方式。</td></tr>
-<tr><td><code>ANTHROPIC_AUTH_TOKEN</code></td><td><code>Authorization: Bearer cancri_sk_...</code></td><td>你的环境要求使用 Bearer 认证时。</td></tr>
+<tr><td><code>ANTHROPIC_API_KEY</code>（上例使用）</td><td><code>x-api-key: cancri_sk_...</code></td></tr>
+<tr><td><code>ANTHROPIC_AUTH_TOKEN</code></td><td><code>Authorization: Bearer cancri_sk_...</code></td></tr>
 </tbody>
 </table>
-<p>只设置其中一个。如果两个都设置了，请确保它们是同一个 Key。</p>
 
-<h2 id="how-it-works">启动后会发生什么</h2>
+<h3 id="how-it-works">Claude Code 发出的请求</h3>
 <ul>
-<li>Claude Code 请求 <code>GET /v1/models</code>。请求带 <code>anthropic-version</code> 头，NexusVAI 会返回 Anthropic 格式的模型列表。</li>
-<li>它调用 <code>/v1/messages/count_tokens</code> 估算上下文长度。这个端点不计费，不需要额外配置。</li>
-<li>对话通过 <code>/v1/messages</code> 以流式输出返回。</li>
+<li>当 Claude Code 发送 <code>anthropic-version</code> 请求头时，<code>GET /v1/models</code> 以 Anthropic 格式返回模型列表。</li>
+<li><code>/v1/messages/count_tokens</code> 免费估算上下文长度。</li>
+<li><code>/v1/messages</code> 流式返回回复。</li>
 </ul>
 
-<h2 id="choose-model">选择模型</h2>
-<p>请使用 <code>GET /v1/models</code> 返回的模型 ID。Claude 5.5 的标准 ID 为 <code>claude-opus-5-5</code>、<code>claude-sonnet-5-5</code> 和 <code>claude-haiku-5-5</code>。点号写法及其 Thinking 版本已停用，不会自动转换。模型厂商带日期的原始版本号（例如 <code>claude-3-5-sonnet-20241022</code>）不可用。</p>
-<p>模型选择器里显示哪些模型，由 Claude Code 自己的过滤规则决定。<code>/v1/messages</code> 不限于 Claude 系列：<code>gpt-6-astra</code>、<code>deepseek-v4-flash</code> 等模型也能调用，前提是 Claude Code 允许你手动填写模型 ID。</p>
+<h3 id="choose-model">选择模型</h3>
+<p>在会话中运行 <code>/model</code>，选择 <code>claude-sonnet-5-6</code> 或 <code>claude-opus-5-6</code>。NexusVAI 的 Messages API 还接受 <code>gpt-6.3-astra</code> 和 <code>deepseek-v4.1-flash</code> 等 ID。Claude Code 可能会限制您能选择的 ID。</p>
+<p>使用 Claude 5.5 时，请填写 <code>claude-opus-5-5</code>、<code>claude-sonnet-5-5</code> 或 <code>claude-haiku-5-5</code>。Opus 和 Sonnet 还有 quick 版：<code>claude-opus-5-5-quick</code> 和 <code>claude-sonnet-5-5-quick</code>。NexusVAI 已停用旧的点号 ID 及其 Thinking 版本。</p>
 
-<h2 id="verify">验证配置</h2>
-<p>在 Claude Code 中发送一条简短的消息，然后用同一个 Key 查询最近的调用：</p>
-<pre data-lang="bash" data-title="确认请求已到达 NexusVAI">curl "https://cn.nexusvai.xyz/v1/balance?limit=5" \
+<h2 id="verify">验证连接</h2>
+<p>运行 <code>/status</code>，检查 <strong>Anthropic base URL</strong> 是否为 <code>https://cn.nexusvai.xyz</code>。发送一条简短的提示词。如果您使用了 <code>ANTHROPIC_API_KEY</code>，请在设置了相同变量的终端中运行以下命令：</p>
+<pre data-lang="bash" data-title="查询最近的请求">curl "https://cn.nexusvai.xyz/v1/balance?limit=5" \
   -H "x-api-key: $ANTHROPIC_API_KEY"</pre>
-<p><code>recent_usage.data</code> 里应该出现刚才的请求，<code>model</code> 为你选择的模型。字段说明见<a href="/api/docs/guides/coding-tools/#verify">验证请求是否到达 NexusVAI</a>。</p>
+<p>在 <a href="/api/docs/guides/coding-tools/#verify"><code>recent_usage.data</code></a> 中找到这次请求。它的 <code>model</code> 字段应与您选择的 ID 一致。如果您使用了 <code>ANTHROPIC_AUTH_TOKEN</code>，请改发 <code>Authorization: Bearer $ANTHROPIC_AUTH_TOKEN</code>。</p>
 
 <h2 id="troubleshooting">排查问题</h2>
 <table>
-<thead><tr><th>现象</th><th>可能的原因</th><th>解决方法</th></tr></thead>
+<thead><tr><th>问题</th><th>检查项</th></tr></thead>
 <tbody>
-<tr><td><code>404</code>，消息为 <code>Not found: /v1/v1/messages</code></td><td><code>ANTHROPIC_BASE_URL</code> 末尾多了 <code>/v1</code>。</td><td>改成 <code>https://cn.nexusvai.xyz</code>。</td></tr>
-<tr><td><code>401 invalid_api_key</code></td><td>Key 无效、已撤销，或没有在启动 Claude Code 的终端里设置。</td><td>检查环境变量，必要时在控制台重新创建 Key。</td></tr>
-<tr><td><code>404</code> <code>not_found_error</code>：<code>The model '…' does not exist.</code></td><td>模型 ID 不在 <code>GET /v1/models</code> 的列表里。</td><td>换成列表中的 id。</td></tr>
-<tr><td>模型选择器里找不到想要的模型</td><td>Claude Code 按自身规则过滤了列表。</td><td>手动填写模型 ID。</td></tr>
-<tr><td>请求里的 <code>cache_control</code> 没有效果</td><td>只有 Claude 5.5、5.6 和 Fable 5.2 接受 <code>cache_control</code>。前缀有变化时，即使设置了也不会命中。</td><td>见<a href="/api/docs/guides/client-faq/#prompt-caching">提示缓存</a>。</td></tr>
+<tr><td><code>404 Not found: /v1/v1/messages</code></td><td>将 <code>ANTHROPIC_BASE_URL</code> 从 <code>https://cn.nexusvai.xyz/v1</code> 改为 <code>https://cn.nexusvai.xyz</code>。</td></tr>
+<tr><td><code>401 invalid_api_key</code></td><td>在控制台确认密钥已启用。在启动 <code>claude</code> 的终端中设置密钥。</td></tr>
+<tr><td><code>404 not_found_error</code>：<code>The model '…' does not exist.</code></td><td>从 <code>GET /v1/models</code> 原样复制 ID。检查客户端是否追加了日期。</td></tr>
+<tr><td>模型选择器中没有所需模型</td><td>Claude Code 会过滤列表。如果您使用的版本支持，请直接输入模型 ID。</td></tr>
+<tr><td>设置 <code>cache_control</code> 后没有缓存读取</td><td>检查<a href="/api/docs/guides/client-faq/#prompt-caching">模型支持情况和提示词前缀</a>。</td></tr>
 </tbody>
 </table>
 
 <h2 id="next-steps">下一步</h2>
 <cards>
-<card href="/api/docs/guides/messages/" title="Messages 协议">了解 /v1/messages 支持的字段和不支持的功能。</card>
-<card href="/api/docs/guides/cc-switch/" title="CC Switch" icon="cube">在 Claude Code、Codex 等工具之间切换 provider。</card>
-<card href="/api/docs/guides/client-faq/" title="客户端常见问题">缓存、维护和模型 ID 相关的排查。</card>
+<card href="/api/docs/guides/messages/" title="Messages（Anthropic）">查看可以向 /v1/messages 发送哪些字段。</card>
+<card href="/api/docs/guides/cc-switch/" title="CC Switch" icon="cube">统一管理 Claude Code 和 Codex CLI 的设置。</card>
+<card href="/api/docs/guides/client-faq/" title="客户端常见问题">检查请求路径、模型 ID 或 API 密钥。</card>
 </cards>

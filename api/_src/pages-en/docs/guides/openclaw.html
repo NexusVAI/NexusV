@@ -1,0 +1,85 @@
+---
+title: OpenClaw
+description: Configure OpenClaw to use Messages and Responses with one NexusVAI API key.
+tab: coding
+---
+<p>In <a href="https://github.com/openclaw/openclaw">OpenClaw</a>, give each API its own entry under <code>models.providers</code>. Messages uses a Base URL without <code>/v1</code>. Responses requires <code>/v1</code>.</p>
+
+<h2 id="prerequisites">What you need</h2>
+<ul>
+<li>OpenClaw installed.</li>
+<li>A <a href="/api/console/keys/">NexusVAI API key</a>.</li>
+<li>Model IDs from <code>GET /v1/models</code>.</li>
+</ul>
+
+<h2 id="configure">Configure OpenClaw</h2>
+<p>Open <code>~/.openclaw/openclaw.json</code>. If you configured OpenClaw to use <code>openclaw.json</code> in the project root, edit that file instead. Keep files containing your key out of version control.</p>
+
+<h3 id="anthropic-provider">Add a Messages provider</h3>
+<p>Replace <code>cancri_sk_...</code> with your key. This example sets <code>env.CANCRI_API_KEY</code> once and references it as <code>${CANCRI_API_KEY}</code>. Setting <code>models.mode</code> to <code>"merge"</code> keeps your existing providers.</p>
+<pre data-lang="json" data-title="openclaw.json">{
+  "env": { "CANCRI_API_KEY": "cancri_sk_..." },
+  "agents": {
+    "defaults": {
+      "model": { "primary": "cancri/claude-opus-5-6" }
+    }
+  },
+  "models": {
+    "mode": "merge",
+    "providers": {
+      "cancri": {
+        "baseUrl": "https://cn.nexusvai.xyz",
+        "apiKey": "${CANCRI_API_KEY}",
+        "api": "anthropic-messages",
+        "models": [
+          { "id": "claude-opus-5-6", "name": "Claude Opus 5.6" },
+          { "id": "claude-sonnet-5-6", "name": "Claude Sonnet 5.6" }
+        ]
+      }
+    }
+  }
+}</pre>
+<p>Use the bare ID in <code>models[].id</code>. To select the default model in <code>agents.defaults.model.primary</code>, prefix the ID with the provider ID: <code>cancri/claude-opus-5-6</code>.</p>
+
+<h3 id="responses-provider">Add a Responses provider</h3>
+<p>In the same file, add the <code>cancri-oai</code> entry alongside <code>cancri</code> under <code>models.providers</code>. Both providers read the same key.</p>
+<pre data-lang="json" data-title="openclaw.json (Responses)">{
+  "models": {
+    "mode": "merge",
+    "providers": {
+      "cancri-oai": {
+        "baseUrl": "https://cn.nexusvai.xyz/v1",
+        "apiKey": "${CANCRI_API_KEY}",
+        "api": "openai-responses",
+        "models": [
+          { "id": "gpt-6.3-astra", "name": "GPT-6.3 Astra" }
+        ]
+      }
+    }
+  }
+}</pre>
+<p>To use Responses by default, set <code>agents.defaults.model.primary</code> to <code>cancri-oai/gpt-6.3-astra</code>.</p>
+
+<h2 id="verify">Verify the connection</h2>
+<p>Start OpenClaw and send a short message with the default model. Check recent requests with the same key:</p>
+<pre data-lang="bash" data-title="Check recent requests">curl "https://cn.nexusvai.xyz/v1/balance?limit=5" \
+  -H "Authorization: Bearer cancri_sk_..."</pre>
+<p>Find the request in <a href="/api/docs/guides/coding-tools/#verify"><code>recent_usage.data</code></a>. The <code>model</code> field contains the ID without the <code>cancri/</code> or <code>cancri-oai/</code> prefix.</p>
+
+<h2 id="troubleshooting">Troubleshoot</h2>
+<table>
+<thead><tr><th>Problem</th><th>What to check</th></tr></thead>
+<tbody>
+<tr><td><code>404 Not found: /v1/v1/messages</code></td><td>Set <code>baseUrl</code> for <code>anthropic-messages</code> to <code>https://cn.nexusvai.xyz</code>.</td></tr>
+<tr><td><code>421 relay_path_not_supported</code></td><td>Set <code>baseUrl</code> for <code>openai-responses</code> to <code>https://cn.nexusvai.xyz/v1</code>.</td></tr>
+<tr><td>Model not found</td><td>Check that <code>models[].id</code> matches an ID from <code>GET /v1/models</code>. Keep the prefix only in model references.</td></tr>
+<tr><td><code>401</code></td><td>Check that <code>${CANCRI_API_KEY}</code> matches the variable name in <code>env</code> and that the key is active.</td></tr>
+</tbody>
+</table>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/messages/" title="Messages (Anthropic)">Explore the API for anthropic-messages.</card>
+<card href="/api/docs/guides/responses/" title="Responses" icon="cube">Explore the API for openai-responses.</card>
+<card href="/api/docs/guides/client-faq/" title="Client FAQ">Check your Base URL, model ID, or API key.</card>
+</cards>

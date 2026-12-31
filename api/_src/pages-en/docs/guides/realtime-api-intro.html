@@ -1,0 +1,49 @@
+---
+title: Get started with realtime
+description: Send microphone audio to GPT-Live and play the reply over the same WebSocket.
+tab: models
+lead: false
+---
+<p>Use <a href="/api/docs/guides/realtime/">GPT-Live</a> for conversations where either speaker can interrupt. You can stream audio in both directions while a backend looks up information or calls a tool.</p>
+
+<h2 id="build-a-speech-to-speech-voice-agent">Start a voice conversation</h2>
+<p>You'll need an <a href="/api/console/keys/">API key</a>, a server that can open a WebSocket, and a microphone or recording. Keep the key on your server.</p>
+<ol>
+<li><a href="/api/docs/guides/realtime-connect/#authentication">Authenticate the WebSocket</a> and send <code>session.start</code> within 20 seconds. This example uses the default backend and 24 kHz mono PCM audio.</li>
+</ol>
+<pre data-lang="json" data-title="First client event">{
+  "type": "session.start",
+  "session": {
+    "model": "gpt-live-1",
+    "audio": { "format": { "type": "audio/pcm", "rate": 24000 } }
+  }
+}</pre>
+<ol start="2">
+<li>After <code>session.started</code>, send Base64-encoded audio in <code>session.input_audio.append</code>. Keep sending frames through pauses.</li>
+<li>Decode and play the <code>delta</code> in each <code>session.output_audio.delta</code>. Use the <a href="/api/docs/guides/realtime-events/#server-events">transcript events</a> for captions.</li>
+<li>Send <code>session.close</code> when the caller hangs up. Read <code>session.closed</code> for the duration and the final <code>cancri.billing.updated</code> for the cost.</li>
+</ol>
+<p>Run the <a href="/api/docs/guides/realtime-connect/#quickstart">Node.js, Python, or browser example</a> to try the full exchange.</p>
+
+<h2 id="safety-identifiers">Identify the caller</h2>
+<p>Associate the session ID with the signed-in user in your app. Check the user's permissions on your server before you run a tool. Keep API keys and unnecessary personal data out of logs.</p>
+
+<h2 id="beta-to-ga-migration">Adapt an existing client</h2>
+<p>Use the Live handshake at <code>/v1/live/sessions</code>. Map your client's audio and control messages to the <a href="/api/reference/realtime/">Live events</a>. NexusVAI doesn't offer WebRTC, <code>/v1/realtime/calls</code>, or a REST endpoint for temporary client keys.</p>
+
+<span id="related-guides"></span>
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/realtime-connect/" title="Connect and authenticate">Stream a recording or use a microphone.</card>
+<card href="/api/docs/guides/realtime-sessions/" title="Sessions and backend modes" icon="cube">Choose a backend and configure tools.</card>
+<card href="/api/docs/guides/realtime-billing/" title="Billing and limits">Estimate the cost of a conversation.</card>
+</cards>
+<span id="common-use-cases"></span>
+<span id="understand-different-architectures"></span>
+<span id="choose-a-realtime-session"></span>
+<span id="voice-agent-sessions"></span>
+<span id="translation-sessions"></span>
+<span id="transcription-sessions"></span>
+<span id="choose-a-connection-method"></span>
+<h2 id="other-audio-workflows">Other audio workflows</h2>
+<p>For a text answer about a recording, see <a href="/api/docs/guides/audio/#audio-input">Audio and speech</a>. For live captions, read <a href="/api/docs/guides/realtime-events/#server-events">both speakers' transcripts</a>. Standalone file transcription, speech translation, and text-to-speech are unavailable.</p>

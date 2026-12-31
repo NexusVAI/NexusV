@@ -1,0 +1,245 @@
+---
+title: Messages (Anthropic)
+description: Send messages with the Anthropic SDK, stream content blocks, and return tool results.
+---
+<p>Use <code>POST /v1/messages</code> with Claude Code, OpenClaw, or the <a href="/api/docs/libraries/#anthropic-sdk">Anthropic SDK</a>. Set the SDK Base URL to <code>https://cn.nexusvai.xyz</code>. The SDK appends <code>/v1/messages</code>.</p>
+
+<h2 id="basic-request">Send a message</h2>
+<p>Set <a href="/api/docs/quickstart/#create-key"><code>CANCRI_API_KEY</code></a>. Send a model ID, an output limit, and a <code>user</code> message. You can also use this endpoint with <code>gpt-6.3-astra</code> or <code>deepseek-v4.1-flash</code>.</p>
+<code-tabs title="Ask a question">
+<pre data-lang="python" data-label="Python">import os
+from anthropic import Anthropic
+
+client = Anthropic(
+    base_url="https://cn.nexusvai.xyz",
+    api_key=os.environ["CANCRI_API_KEY"],
+)
+messages = [{"role": "user", "content": "Why does the Moon have phases?"}]
+message = client.messages.create(
+    model="claude-sonnet-5-6",
+    max_tokens=1024,
+    system="Answer in one sentence.",
+    messages=messages,
+)
+for block in message.content:
+    if block.type == "text":
+        print(block.text)</pre>
+<pre data-lang="javascript" data-label="Node.js">import Anthropic from "@anthropic-ai/sdk";
+
+const client = new Anthropic({
+  baseURL: "https://cn.nexusvai.xyz",
+  apiKey: process.env.CANCRI_API_KEY,
+});
+const messages = [{ role: "user", content: "Why does the Moon have phases?" }];
+const message = await client.messages.create({
+  model: "claude-sonnet-5-6",
+  max_tokens: 1024,
+  system: "Answer in one sentence.",
+  messages,
+});
+for (const block of message.content) {
+  if (block.type === "text") console.log(block.text);
+}</pre>
+<pre data-lang="bash" data-label="cURL">curl https://cn.nexusvai.xyz/v1/messages \
+  -H "x-api-key: $CANCRI_API_KEY" \
+  -H "anthropic-version: 2023-06-01" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "claude-sonnet-5-6",
+    "max_tokens": 1024,
+    "system": "Answer in one sentence.",
+    "messages": [{"role": "user", "content": "Why does the Moon have phases?"}]
+  }'</pre>
+</code-tabs>
+<p>The response contains an array of content blocks. Read each block by <code>type</code>.</p>
+<pre data-lang="json" data-title="Example response">{
+  "id": "msg_...",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-sonnet-5-6",
+  "content": [
+    {"type": "text", "text": "As the Moon orbits Earth, we see different amounts of its sunlit half."}
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 28, "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0, "output_tokens": 19
+  }
+}</pre>
+<p>Check <code>stop_reason</code>. Common values include <code>end_turn</code> for a complete turn, <code>max_tokens</code> for an output limit, and <code>tool_use</code> for a <a href="#tool-use">tool request</a>.</p>
+
+<h2 id="multi-turn">Continue a conversation</h2>
+<p>Put instructions for the whole conversation in <code>system</code>, as a string or an array of <code>text</code> blocks. Send the previous messages in order, including the assistant’s full <code>content</code> array.</p>
+<pre data-lang="python" data-title="Ask a follow-up question">messages.append({"role": "assistant", "content": message.content})
+messages.append({"role": "user", "content": "How long does one cycle take?"})
+reply = client.messages.create(
+    model="claude-sonnet-5-6", max_tokens=1024,
+    system="Answer in one sentence.", messages=messages,
+)
+print(reply.content)</pre>
+
+<h3 id="mid-system">Change instructions mid-conversation</h3>
+<p>To change the language for the next reply, insert a <code>system</code> message after the user’s question. Plain text and <code>text</code> blocks work without a beta header.</p>
+<pre data-lang="json" data-title="Change the reply language">{
+  "model": "claude-sonnet-5-6",
+  "max_tokens": 256,
+  "system": "Keep replies short.",
+  "messages": [
+    {"role": "user", "content": "Why does the Moon have phases?"},
+    {"role": "system", "content": [{"type": "text", "text": "Reply in Spanish from now on."}]}
+  ]
+}</pre>
+<p>Place consecutive system messages together, after a <code>user</code> message and before the next <code>assistant</code> message or the end of the array. Keep tool calls next to their results. Model-specific placement rules can cause a <code>400</code> error.</p>
+<p>Support for server tool results, changes to the tool list, <code>clear_at</code>, and per-message <code>output_config</code> varies by model. For portable requests, use text instructions.</p>
+
+<h2 id="streaming">Stream a message</h2>
+<p>Set <code>stream: true</code> to receive server-sent events (SSE). Claude Code streams by default.</p>
+<code-tabs title="Print text as it arrives">
+<pre data-lang="python" data-label="Python">with client.messages.stream(
+    model="claude-sonnet-5-6",
+    max_tokens=1024,
+    messages=[{"role": "user", "content": "Describe the phases of the Moon."}],
+) as stream:
+    for text in stream.text_stream:
+        print(text, end="", flush=True)
+    final_message = stream.get_final_message()</pre>
+<pre data-lang="javascript" data-label="Node.js">const stream = await client.messages.create({
+  model: "claude-sonnet-5-6",
+  max_tokens: 1024,
+  messages: [{ role: "user", content: "Describe the phases of the Moon." }],
+  stream: true,
+});
+for await (const event of stream) {
+  if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+    process.stdout.write(event.delta.text);
+  }
+}</pre>
+</code-tabs>
+<ol>
+<li><code>message_start</code> opens the message.</li>
+<li>Each block starts with <code>content_block_start</code>. Group <code>content_block_delta</code> events by <code>index</code> until <code>content_block_stop</code>.</li>
+<li>Read <code>text_delta</code> for text and <code>thinking_delta</code> for thinking. For tools, join the <code>partial_json</code> strings from <code>input_json_delta</code> events before parsing.</li>
+<li><code>message_delta</code> supplies the stop reason and updated usage. Wait for <code>message_stop</code> and handle any <a href="/api/docs/guides/error-codes/#stream-errors"><code>error</code> event</a>.</li>
+</ol>
+
+<h2 id="thinking">Configure thinking</h2>
+<p>With adaptive thinking, Claude decides how much to think about the task. Set <code>output_config.effort</code> to guide that decision. Levels include <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>, and <code>max</code>, depending on the model.</p>
+<pre data-lang="json" data-title="Use adaptive thinking">{
+  "model": "claude-sonnet-5-6",
+  "max_tokens": 16000,
+  "thinking": {"type": "adaptive"},
+  "output_config": {"effort": "high"},
+  "messages": [{"role": "user", "content": "Explain why a lunar eclipse cannot happen at every full moon."}]
+}</pre>
+<p>On the <a href="#supported-content">native Messages models</a>, <code>thinking.type: "enabled"</code> selects adaptive thinking. An explicit effort takes precedence. Otherwise, positive <code>thinking.budget_tokens</code> values map to these levels:</p>
+<table>
+<thead><tr><th>Budget in tokens</th><th>Effort</th></tr></thead>
+<tbody>
+<tr><td>Below 4,096</td><td><code>low</code></td></tr>
+<tr><td>4,096–16,383</td><td><code>medium</code></td></tr>
+<tr><td>16,384–32,767</td><td><code>high</code></td></tr>
+<tr><td>32,768 and above</td><td><code>max</code></td></tr>
+</tbody>
+</table>
+<p>For example, a budget of 8,000 tokens selects <code>medium</code>. On these models, <code>thinking.type: "disabled"</code> selects <code>low</code> unless you set an effort.</p>
+<p>Return signed <code>thinking</code> and <code>redacted_thinking</code> blocks unchanged. NexusVAI skips unsigned <code>thinking</code> blocks in the assistant history.</p>
+
+<h2 id="tool-use">Return a tool result</h2>
+<p>Define each tool with <code>name</code>, <code>description</code>, and <code>input_schema</code>. When <code>stop_reason</code> is <code>tool_use</code>, validate each call and run it. Send all <code>tool_result</code> blocks in the next <code>user</code> message.</p>
+<pre data-lang="python" data-title="Look up stock in a local inventory">import json
+
+stock = {"A17": 18}
+tools = [{
+    "name": "get_stock",
+    "description": "Look up the number of units in stock.",
+    "input_schema": {
+        "type": "object", "properties": {"sku": {"type": "string"}},
+        "required": ["sku"], "additionalProperties": False,
+    },
+}]
+history = [{"role": "user", "content": "How many units of A17 are left?"}]
+request = dict(model="claude-sonnet-5-6", max_tokens=1024, tools=tools, messages=history)
+reply = client.messages.create(**request)
+if reply.stop_reason == "tool_use":
+    history.append({"role": "assistant", "content": reply.content})
+    results = []
+    for block in reply.content:
+        if block.type != "tool_use":
+            continue
+        if block.name != "get_stock" or block.input != {"sku": "A17"}:
+            raise ValueError("Unexpected tool call")
+        results.append({"type": "tool_result", "tool_use_id": block.id,
+                        "content": json.dumps({"units": stock[block.input["sku"]]})})
+    history.append({"role": "user", "content": results})
+    reply = client.messages.create(**request)
+print(reply.content)</pre>
+<p>Set <code>tool_choice.type</code> to <code>auto</code>, <code>none</code>, <code>any</code>, or <code>tool</code> with a <code>name</code>. Native Messages models treat <code>any</code> and <code>tool</code> as <code>auto</code> and preserve <code>disable_parallel_tool_use</code>. Server tools such as <code>web_search</code> require model support.</p>
+
+<h2 id="images">Send an image</h2>
+<p>For a vision model, include an <code>image</code> block in the <code>user</code> message. Set <code>source.type</code> to <code>"url"</code> for a public URL or <code>"base64"</code> with <code>media_type</code> and <code>data</code>.</p>
+<pre data-lang="json" data-title="Image and question">{
+  "role": "user",
+  "content": [
+    {"type": "image", "source": {"type": "url", "url": "https://example.com/moon.jpg"}},
+    {"type": "text", "text": "Which phase of the Moon is this?"}
+  ]
+}</pre>
+
+<h2 id="supported-content">Content blocks by model</h2>
+<p>The following models support native Messages: <code>claude-opus-5-6</code>, <code>claude-sonnet-5-6</code>, <code>claude-opus-5-5</code>, <code>claude-sonnet-5-5</code>, <code>claude-haiku-5-5</code>, and <code>claude-fable-5-2</code>. The model determines which additional blocks it accepts.</p>
+<table>
+<thead><tr><th>Location</th><th>Content</th></tr></thead>
+<tbody>
+<tr><td><code>system</code></td><td>String or <code>text</code> blocks.</td></tr>
+<tr><td><code>user</code></td><td><code>text</code>, <code>tool_result</code>, and, on supported models, <code>image</code> and <code>document</code>. Tool results can include text or images.</td></tr>
+<tr><td><code>assistant</code></td><td><code>text</code>, <code>tool_use</code>, and model-specific blocks such as <code>thinking</code> and <code>redacted_thinking</code>.</td></tr>
+</tbody>
+</table>
+<p>Other models can read text documents and skip previous thinking blocks. GPT Team models can return reasoning summaries in <code>thinking</code> blocks with an empty signature. Other models may return a separate <code>text</code> block before the answer.</p>
+<p>For <code>400 unsupported_anthropic_content</code>, check the block location in <code>error.message</code>. Fix the image source or send extracted text if the model cannot read a PDF or file reference. NexusVAI rejects these requests before billing.</p>
+
+<h2 id="count-tokens">Estimate input tokens</h2>
+<p>Send the same input to <code>POST /v1/messages/count_tokens</code>. Claude Code calls this endpoint automatically.</p>
+<pre data-lang="bash" data-title="Count tokens">curl https://cn.nexusvai.xyz/v1/messages/count_tokens \
+  -H "x-api-key: $CANCRI_API_KEY" \
+  -H "anthropic-version: 2023-06-01" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "claude-sonnet-5-6",
+    "messages": [{"role": "user", "content": "Hello"}]
+  }'</pre>
+<p>The response contains an <code>input_tokens</code> estimate. Actual billed usage can differ.</p>
+<p>Counting is free and has a separate limit of 600 requests per minute per API key. It doesn’t count toward your generation limits for requests per minute (RPM) or tokens per minute (TPM).</p>
+
+<h2 id="supported-fields">Request fields</h2>
+<table>
+<thead><tr><th>Field</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td><code>model</code>, <code>messages</code></td><td>Required. A <a href="/api/docs/models/">model ID</a> and conversation history.</td></tr>
+<tr><td><code>max_tokens</code></td><td>Output limit. The SDK requires it. If omitted over HTTP, NexusVAI uses the published model maximum when available. The limit affects the <a href="/api/docs/guides/rate-limits/#metering">TPM reservation</a>.</td></tr>
+<tr><td><code>system</code>, <code>stop_sequences</code></td><td>Initial instructions and strings that stop generation.</td></tr>
+<tr><td><code>stream</code></td><td>Set to <code>true</code> for SSE.</td></tr>
+<tr><td><code>temperature</code>, <code>top_p</code>, <code>top_k</code></td><td>Use nonnegative numbers for <code>temperature</code> and <code>top_p</code>. Native Messages models ignore all three after validation.</td></tr>
+<tr><td><code>tools</code>, <code>tool_choice</code></td><td>Define tools and set the <a href="#tool-use">selection policy</a>.</td></tr>
+<tr><td><code>thinking</code>, <code>output_config.effort</code></td><td>Configure <a href="#thinking">thinking</a>. Models without effort controls use their default behavior.</td></tr>
+</tbody>
+</table>
+
+<p>Claude Opus 5.5 quick and Sonnet 5.5 quick support Chat Completions, Responses, and Messages compatibility mode. Effort control is unverified on both.</p>
+
+<h2 id="differences">Headers, errors, and billing</h2>
+<ul>
+<li>Use <code>x-api-key</code> or <code>Authorization: Bearer</code>. Both endpoints require a nonempty <code>anthropic-version</code> header. The SDK sends it automatically.</li>
+<li>A missing version returns <code>400</code>. Messages also returns <code>400</code> for <code>max_tokens</code> above 128000 or OpenAI fields such as <code>logprobs</code>, <code>n</code>, or <code>response_format</code>.</li>
+<li>Handle both <a href="/api/docs/guides/error-codes/#error-format">error formats</a>: <code>{"type":"error","error":{...}}</code> and <code>{"error":{...}}</code>. Include the <code>request-id</code> response header when contacting support.</li>
+<li>Native Messages models use <code>cache_control</code>. If you omit it, NexusVAI sets one-hour cache breakpoints automatically. Other models ignore this field. Check <code>usage.cache_read_input_tokens</code> and <code>usage.cache_creation_input_tokens</code> for <a href="/api/docs/guides/billing/#prompt-caching">cache reads and writes</a>. Discounts apply to actual cache hits.</li>
+</ul>
+<callout type="warning"><p>On native Messages models, generation continues if you disconnect from a non-streaming request after the <a href="/api/docs/guides/billing/#what-gets-charged">2-second grace period</a>. You pay for the full usage. Use streaming for long replies.</p></callout>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/reference/messages/" title="Messages API reference" icon="cube">Look up content blocks and events.</card>
+<card href="/api/docs/guides/coding-tools/" title="Coding tools" icon="bolt">Connect Claude Code or OpenClaw.</card>
+<card href="/api/docs/guides/error-codes/" title="Error codes" icon="bolt">Handle failed requests and interrupted streams.</card>
+</cards>

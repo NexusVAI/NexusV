@@ -54,6 +54,7 @@
 
   function formatTimeShort(d) {
     if (!d || Number.isNaN(d.getTime())) return "";
+    if (window.NexusLang?.get() === "en") return d.toLocaleTimeString(window.NexusLang.locale(), { hour: "numeric", minute: "2-digit" });
     return (
       (d.getHours() >= 12 ? "下午 " : "上午 ") +
       ((d.getHours() % 12) || 12) +
@@ -65,6 +66,10 @@
   function formatDateZh(iso) {
     if (!iso) return "";
     var m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (window.NexusLang?.get() === "en") {
+      var date = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(iso);
+      if (!Number.isNaN(date.getTime())) return date.toLocaleDateString(window.NexusLang.locale(), { month: "short", day: "numeric", year: "numeric" });
+    }
     if (m) {
       return Number(m[1]) + "年" + Number(m[2]) + "月" + Number(m[3]) + "日";
     }
@@ -86,7 +91,7 @@
 
   function formatPoolResetLabel(iso) {
     var date = formatDateZh(iso);
-    return date ? date + " 00:00（UTC+8）" : "";
+    return date ? date + (window.NexusLang?.pick(" 00:00（UTC+8）", " 00:00 (UTC+8)") || " 00:00（UTC+8）") : "";
   }
 
   function formatBeijingMidnightLabel() {
@@ -258,10 +263,13 @@
   function paidQuotaMessage(exhaustion) {
     var days = exhaustion.daysRemaining;
     var exp = formatDateZh(exhaustion.expiresAt);
-    return "Oh！额度用光了" +
-      (days != null && days > 0 ? "，订阅还剩余" + days + "天" : "") +
+    if (window.NexusLang?.get() === "en") {
+      return "Plan credits used up." + (exp ? " Your plan ends " + exp + "." : "") + " Top up API credits to continue.";
+    }
+    return "本期额度已用完" +
+      (days != null && days > 0 ? "，订阅还剩" + days + "天" : "") +
       (exp ? "（至 " + exp + "）" : "") +
-      "，可购买API额度继续使用！";
+      "，可充值 API 额度继续使用。";
   }
 
   function buildModalCopy(exhaustion) {
@@ -372,7 +380,7 @@
       var days = exhaustion.daysRemaining;
       return {
         message: paidQuotaMessage(exhaustion),
-        shortMessage: "Oh！额度用光了" + (days > 0 ? "，订阅还剩" + days + "天" : ""),
+        shortMessage: "本期额度已用完" + (days > 0 ? "，订阅还剩" + days + "天" : ""),
         upgradeLabel: "购买API额度",
         href: "/api/console/billing/",
       };
@@ -424,7 +432,7 @@
       var src = cardImgSrc(card.imgKey);
       return (
         '<a href="' +
-        escapeHtml(card.href) +
+        escapeHtml(card.href === '/api/docs/' && window.NexusLang?.get() === 'en' ? '/api/en/docs/' : card.href) +
         '" target="_blank" rel="noopener noreferrer" class="claude-upgrade-card group">' +
         (src
           ? '<img alt="" class="claude-upgrade-card-img" src="' + escapeHtml(src) + '">'
@@ -500,6 +508,7 @@
     var exhaustion = analyzeExhaustion(snap) || { kind: reason || "generic" };
     var copy = buildModalCopy(exhaustion);
     var modal = ensureModal();
+    modal.dataset.upgradeReason = reason || '';
     modal.querySelector("#claudeUpgradeModalTitle").textContent = copy.title;
     modal.querySelector("#claudeUpgradeModalLead").textContent = copy.lead;
     modal.querySelector("#claudeUpgradeModalSub").textContent = copy.sub;
@@ -538,7 +547,9 @@
       ribbon.hidden = true;
       return;
     }
-    var key = state.kind + "|" + copy.message;
+    // Dismissal must survive a language change; never use a translated label as a key.
+    var resetMinute = state.resetAt ? Math.floor(Number(state.resetAt) / 60000) : '';
+    var key = [state.kind, state.pct, state.daysRemaining, state.expiresAt, state.poolPeriodEnd, resetMinute].join('|');
     // 已手动关闭的同文案横幅不再重出（用量再涨 → 新 key → 会重新出现）
     if (dismissedRibbonKeys[key]) {
       ribbon.hidden = true;
@@ -591,6 +602,11 @@
   }
 
   function init() {
+    window.NexusLang?.onChange(function () {
+      lastRibbonKey = '';
+      renderRibbon();
+      if (modalEl && !modalEl.hidden) openModal(modalEl.dataset.upgradeReason);
+    });
     renderRibbon();
   }
 

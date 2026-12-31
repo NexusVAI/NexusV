@@ -1,31 +1,40 @@
 ---
 title: 向量嵌入
-description: 了解如何将文本转换为向量，以及在搜索、聚类和推荐中使用向量的基本思路。
+description: 用向量索引查找能帮助模型回答问题的段落。
 tab: models
 lead: false
 ---
-<callout type="info"><p><strong>NexusVAI 公共 API 未开放 <code>/v1/embeddings</code>。</strong>本页介绍概念和集成方式，不提供该端点的调用示例。可用端点见 <a href="/api/reference/#endpoints">API 参考</a>。</p></callout>
+<p>NexusVAI 公共 API 不提供 <code>/v1/embeddings</code>；请用您自己的索引检索段落，将原文发给 <a href="/api/docs/guides/responses/">Responses API</a>。</p>
 
 <h2 id="what-are-embeddings">什么是嵌入？</h2>
-<p>嵌入是用浮点数向量表示文本、图像等数据的方法。同一个模型生成的向量可以比较距离，用来近似衡量输入之间的相关性。向量本身不是文本答案。</p>
+<p>嵌入用一组数字组成的向量表示输入。即使用词不同，也可以通过比较向量来查找相关文本。例如，搜索「把钱退给我」可能找到标题为「退款政策」的段落。</p>
 
-<h2 id="how-to-get-embeddings">如何获取嵌入</h2>
-<p>选择适合数据语言与领域的嵌入模型。在应用侧切分长文档，用同一种模型和配置为文档及查询生成向量。把文档片段与向量一起存入你的向量索引；模型或维度发生变化时，重新生成索引，不要混用不同向量空间的结果。</p>
+<h2 id="how-to-get-embeddings">建立搜索索引</h2>
+<ol>
+<li>把文档拆成段落。为每段保留来源 ID。</li>
+<li>用嵌入模型将每段转换为向量。将向量、原文和 ID 一起保存。</li>
+<li>用相同的模型和维度为每次查询生成向量。按段落与查询的相似度排序。</li>
+<li>将最匹配的段落和问题发给模型。让模型引用来源 ID。</li>
+</ol>
 
 <h2 id="embedding-models">选择嵌入模型</h2>
-<p>比较模型时，记录检索召回率、维度、延迟、存储成本和数据授权。维度越大，索引通常越占空间；维度小不一定效果差，应在你的代表性查询上验证。</p>
-<details class="guide-disclosure"><summary>降低嵌入维度</summary><p>只有模型或工具明确支持时，才调整输出维度。变更前分别检查相关性召回、查询延迟、存储占用；查询向量与索引向量必须使用相同维度。</p></details>
+<p>选择符合读者语言和主题的查询进行测试。统计预期段落出现在前几条结果中的频率。比较延迟和存储成本。确认您有权处理这些数据。</p>
+<details class="guide-disclosure"><summary>降低向量维度</summary><p>如果模型支持更低的维度，切换前先比较检索质量和索引大小。每次更换模型或维度后，都要重建索引。</p></details>
 
-<h2 id="use-cases">使用场景</h2>
+<h2 id="use-cases">其他用途</h2>
 <ul>
-<li><strong>语义搜索：</strong>比较查询向量与文档片段向量，再按相似度排序。</li>
-<li><strong>检索增强生成：</strong>在应用侧找出最相关的片段，将原文传给 <a href="/api/docs/guides/responses/">Responses API</a>，再用<a href="/api/docs/guides/citation-formatting/">引用格式</a>标明来源。</li>
-<li><strong>聚类、异常检测和推荐：</strong>比较距离前先验证同一向量空间是否能反映任务所关心的相似性。</li>
+<li><strong>聚类：</strong>将涉及同一问题的客服工单归为一组。</li>
+<li><strong>推荐：</strong>查找与读者打开的文章相似的文章。</li>
+<li><strong>异常检测：</strong>标记与最近邻距离较远的条目，供复核。</li>
 </ul>
 
 <h2 id="faq">常见问题</h2>
 <h3 id="which-distance-function-should-i-use">应该使用哪种距离函数？</h3>
-<p>余弦相似度是常见起点。归一化后，余弦相似度等于两个向量的点积；仍应遵循你所用嵌入模型与索引的约定，并用真实任务数据验证。</p>
+<p>使用嵌入模型推荐的度量方法。余弦相似度是常见选择。对于归一化为单位长度的向量，余弦相似度等于向量的点积。</p>
+<cards>
+<card href="/api/docs/guides/responses/#tools" title="函数工具">让模型查询您的索引。</card>
+<card href="/api/docs/guides/citation-formatting/" title="引用格式" icon="cube">将回答链接到检索到的段落。</card>
+</cards>
 
 <!-- local-reference -->
 <!-- 原中文参考稿保留供编辑核对，不参与构建。 -->

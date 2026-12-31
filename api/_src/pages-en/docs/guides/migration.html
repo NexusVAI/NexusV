@@ -1,0 +1,89 @@
+---
+title: Migrate to NexusVAI
+description: Switch an OpenAI or Anthropic client to NexusVAI and test your integration.
+---
+<p>Keep your SDK and request format. Change the Base URL, API key, and model ID. If your app uses hosted tools or saves conversation state, review the <a href="#differences">feature differences</a> first.</p>
+
+<h2 id="what-to-change">Update your settings</h2>
+<ol>
+<li>Set your client's Base URL to the <a href="#config-mapping">address for your SDK</a>. Some clients call it <strong>API Host</strong> or <strong>OpenAI API Base</strong>.</li>
+<li><a href="/api/console/keys/">Create an API key</a> and save the full <code>cancri_sk_</code> value as <code>CANCRI_API_KEY</code>.</li>
+<li>Replace the old model name or alias with an ID from the <a href="/api/docs/models/">model catalog</a> or <code>GET /v1/models</code>.</li>
+</ol>
+
+<h2 id="config-mapping">Base URLs and model IDs</h2>
+<table>
+<thead><tr><th>Current configuration</th><th>NexusVAI Base URL</th><th>Example model ID</th></tr></thead>
+<tbody>
+<tr><td>OpenAI (<code>https://api.openai.com/v1</code>)</td><td><code>https://cn.nexusvai.xyz/v1</code></td><td><code>gpt-6.3-astra</code></td></tr>
+<tr><td>One API, New API, or another OpenAI-compatible client</td><td><code>https://cn.nexusvai.xyz/v1</code></td><td><code>deepseek-v4.1-flash</code></td></tr>
+<tr><td>Anthropic (<code>https://api.anthropic.com</code>)</td><td><code>https://cn.nexusvai.xyz</code></td><td><code>claude-sonnet-5-6</code></td></tr>
+</tbody>
+</table>
+<p>If your app uses environment variables, update <code>OPENAI_BASE_URL</code> or <code>ANTHROPIC_BASE_URL</code> and the corresponding <a href="/api/docs/libraries/">SDK key variable</a>.</p>
+
+<h2 id="code-changes">Update a Python client</h2>
+<p>Pass the new settings when you create the client. The examples keep <code>messages</code> and change <code>model</code>.</p>
+<code-tabs title="Test the new client">
+<pre data-lang="python" data-label="OpenAI SDK">import os
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://cn.nexusvai.xyz/v1",
+    api_key=os.environ["CANCRI_API_KEY"],
+)
+response = client.chat.completions.create(
+    model="gpt-6.3-astra",
+    messages=[{"role": "user", "content": "Reply with OK."}],
+)
+print(response.choices[0].message.content, response.usage)</pre>
+<pre data-lang="python" data-label="Anthropic SDK">import os
+from anthropic import Anthropic
+
+client = Anthropic(
+    base_url="https://cn.nexusvai.xyz",
+    api_key=os.environ["CANCRI_API_KEY"],
+)
+message = client.messages.create(
+    model="claude-sonnet-5-6",
+    max_tokens=1024,
+    messages=[{"role": "user", "content": "Reply with OK."}],
+)
+print(message.content, message.usage)</pre>
+</code-tabs>
+
+<h2 id="tools-and-ides">Configure coding tools and editors</h2>
+<table>
+<thead><tr><th>Client</th><th>Where to make the change</th></tr></thead>
+<tbody>
+<tr><td><a href="/api/docs/guides/cursor/">Cursor</a></td><td>Settings → Models → Override OpenAI Base URL</td></tr>
+<tr><td>Cline, Continue</td><td>OpenAI Compatible in the extension settings, or the Continue configuration file</td></tr>
+<tr><td>Cherry Studio, Chatbox, LobeChat, SillyTavern</td><td>OpenAI-compatible provider settings</td></tr>
+<tr><td>Claude Code, Codex CLI, Aider, OpenCode, OpenClaw</td><td>Environment variables or the tool's <a href="/api/docs/guides/coding-tools/">configuration file</a></td></tr>
+</tbody>
+</table>
+<p>Some editors apply the Base URL only to chat. Check agent mode and inline completions separately.</p>
+
+<h2 id="differences">Feature differences</h2>
+<ul>
+<li><strong>Tools and files.</strong> Use custom functions on models that support them. Some Responses models support <code>web_search</code>. Check <a href="/api/docs/guides/conventions/#supported-features">supported features</a> for hosted tools, files, and vector stores.</li>
+<li><strong>Responses.</strong> Send <a href="/api/docs/guides/responses/#multi-turn">conversation history</a> in <code>input</code> with each HTTP request. Support for <code>store</code> and <code>previous_response_id</code> varies by model.</li>
+<li><strong>Messages.</strong> Standard Claude 5.5 models, Claude 5.6, and Fable 5.2 accept <code>cache_control</code> and can return signed <code>thinking</code> blocks. Other models ignore <code>cache_control</code>. GPT Team models return reasoning summaries in unsigned <code>thinking</code> blocks. The rest return visible reasoning as <code>text</code>.</li>
+<li><strong>Usage.</strong> Each protocol reports <a href="/api/docs/guides/usage/#response-usage">cache reads</a> in its own <code>usage</code> fields.</li>
+<li><strong>Media generation.</strong> <code>/v1/images/generations</code> and <code>/v1/videos/generations</code> return <code>403 endpoint_disabled</code>.</li>
+<li><strong>Rate limits.</strong> Your web, desktop, bot, and API requests share <a href="/api/docs/guides/rate-limits/">account limits</a>.</li>
+</ul>
+
+<h2 id="checklist">Test the migration</h2>
+<ol>
+<li>Call <a href="/api/docs/quickstart/#check-key"><code>GET /v1/balance</code></a> to verify the address and key for free. For <code>401 invalid_api_key</code>, check the key your app loads.</li>
+<li>Run the example. Look for HTTP <code>200</code>, a reply, and <code>usage</code>. For <code>404 model_not_found</code>, check the exact model ID.</li>
+<li>Test streaming and tool calls if your app uses them. Find the requests in <a href="/api/console/logs/">Logs</a>.</li>
+</ol>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/conventions/" title="API conventions" icon="bolt">Check request limits and response fields.</card>
+<card href="/api/docs/libraries/" title="SDKs and compatibility" icon="cube">Configure your client with environment variables.</card>
+<card href="/api/docs/guides/error-codes/" title="Errors" icon="bolt">Troubleshoot a failed request.</card>
+</cards>

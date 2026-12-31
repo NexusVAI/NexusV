@@ -1,24 +1,23 @@
 ---
 title: 文本生成
-description: 用 NexusVAI API 生成文本、传递系统指令，并按需获取结构化输出。
+description: 编写提示词，读取生成的文本，并为后续请求提供指令。
 tab: models
 lead: false
 ---
-<p>使用 <strong>NexusVAI API</strong>，你可以调用<a href="/api/docs/models/">大语言模型</a>生成自然语言文本、代码或 JSON 数据。下面用 <a href="/api/reference/responses/">Responses API</a> 演示如何发送提示词并读取回复。</p>
-<p>先<a href="/api/docs/quickstart/#create-key">创建 API 密钥</a>并将其设为 <code>CANCRI_API_KEY</code>。Python 和 Node.js 示例使用兼容的 <code>openai</code> SDK，请按<a href="/api/docs/libraries/#openai-sdk">SDK 指南</a>安装。</p>
-<code-tabs title="用简单提示生成文本">
+<p>要生成文本，在 <a href="/api/docs/guides/responses/">Responses</a> 请求的 <code>input</code> 字段中发送提示词。同一个 API 可以撰写通知、生成代码或返回<a href="/api/docs/guides/structured-outputs/">结构化 JSON</a>。</p>
+
+<h2 id="prompt-engineering">编写提示词</h2>
+<p>设置 <a href="/api/docs/quickstart/#create-key"><code>CANCRI_API_KEY</code></a>。使用 Python 或 Node.js 时，安装 <a href="/api/docs/libraries/#openai-sdk">OpenAI SDK</a>。下面的提示词告诉模型任务是什么、读者是谁，以及要保留哪两个细节。</p>
+<code-tabs title="将时间变更写成通知">
 <pre data-lang="javascript" data-label="Node.js">import OpenAI from "openai";
 
-const apiKey = process.env.CANCRI_API_KEY;
-if (!apiKey) throw new Error("请先设置 CANCRI_API_KEY");
 const client = new OpenAI({
   baseURL: "https://cn.nexusvai.xyz/v1",
-  apiKey,
+  apiKey: process.env.CANCRI_API_KEY,
 });
-
 const response = await client.responses.create({
-  model: "gpt-6-astra",
-  input: "用一句话写一个关于独角兽的睡前故事。",
+  model: "deepseek-v4.1-flash",
+  input: "用一句话给图书馆读者写一则通知。保留两个时间：周五闭馆时间从下午 6 点改为下午 4 点。",
 });
 console.log(response.output_text);</pre>
 <pre data-lang="python" data-label="Python">import os
@@ -29,50 +28,49 @@ client = OpenAI(
     api_key=os.environ["CANCRI_API_KEY"],
 )
 response = client.responses.create(
-    model="gpt-6-astra",
-    input="用一句话写一个关于独角兽的睡前故事。",
+    model="deepseek-v4.1-flash",
+    input="用一句话给图书馆读者写一则通知。保留两个时间：周五闭馆时间从下午 6 点改为下午 4 点。",
 )
 print(response.output_text)</pre>
 <pre data-lang="bash" data-label="cURL">curl https://cn.nexusvai.xyz/v1/responses \
-  -H "Content-Type: application/json" \
   -H "Authorization: Bearer $CANCRI_API_KEY" \
+  -H "Content-Type: application/json" \
   -d '{
-    "model": "gpt-6-astra",
-    "input": "用一句话写一个关于独角兽的睡前故事。"
+    "model": "deepseek-v4.1-flash",
+    "input": "用一句话给图书馆读者写一则通知。保留两个时间：周五闭馆时间从下午 6 点改为下午 4 点。"
   }'</pre>
 </code-tabs>
-<p>Responses 的 <code>output</code> 是一个数组，可能同时包含消息、工具调用和推理摘要。不要假设文本总在 <code>output[0]</code>。Python 和 Node.js SDK 提供 <code>output_text</code>，可直接取得拼接后的文本；通过 HTTP 读取时，遍历 <code>output</code> 中的消息及其 <code>output_text</code> 内容块。</p>
-<p>如果应用需要机器可读的数据，请参阅<a href="/api/docs/guides/structured-outputs/">结构化输出</a>，并在应用中校验模型返回的内容。</p>
+<pre data-lang="text" data-title="输出示例">本周五图书馆闭馆时间将从下午 6 点提前至下午 4 点。</pre>
+<p>SDK 将文本合并到 <code>response.output_text</code> 中。如果您直接使用 HTTP，遍历 <code>output</code> 数组中的 <code>message</code> 项，读取其中的 <code>output_text</code> 块。数组还可能包含推理摘要和工具调用。</p>
 
-<h2 id="prompt-engineering">提示词工程</h2>
-<p>把任务、约束和期望输出写清楚。比如与其说「改写这段话」，不如说「面向新用户改写这段话，不超过 100 字，保留所有专有名词」。复杂任务可以补上一两个示例。升级模型或改动提示词前，先用一组有代表性的输入比较输出。更多方法见<a href="/api/docs/guides/prompt-engineering/">提示词工程</a>。</p>
-
-<h2 id="choosing-models-and-apis">选择模型与 API</h2>
-<p>先从<a href="/api/docs/models/">模型目录</a>选出符合能力、延迟和预算要求的模型，用 <a href="/api/reference/models/">GET /v1/models</a> 确认可用 ID。</p>
+<h2 id="choosing-models-and-apis">选择模型和 API</h2>
+<p>在<a href="/api/docs/models/">模型目录</a>中比较模型能力和价格。用 <a href="/api/reference/models/"><code>GET /v1/models</code></a> 查看可用 ID。</p>
 <ul>
-<li>如果需要 <code>input</code>、<code>instructions</code> 和按类型区分的输出项，使用 <a href="/api/docs/guides/responses/">Responses</a>。</li>
-<li>如果现有客户端使用 <code>messages</code> 和 <code>choices</code>，继续用 <a href="/api/docs/guides/chat-completions/">Chat Completions</a>。</li>
+<li>要使用 <code>input</code>、<code>instructions</code> 和带类型的输出项，选 <a href="/api/docs/guides/responses/">Responses</a>。</li>
+<li>如果您的客户端发送 <code>messages</code> 并读取 <code>choices</code>，选 <a href="/api/docs/guides/chat-completions/">Chat Completions</a>。</li>
+<li>如果您的客户端使用 Anthropic SDK，选 <a href="/api/docs/guides/messages/">Messages</a>。</li>
 </ul>
 
-<h2 id="message-roles-and-instruction-following">消息角色与指令遵循</h2>
-<p>在 Responses 请求中，把应用的任务规则或回复风格放进 <code>instructions</code>，把用户内容放进 <code>input</code>。单轮输入可以直接用字符串；多轮输入用数组保存 <code>user</code> 和 <code>assistant</code> 消息。</p>
-<pre data-lang="json" data-title="在请求中区分应用指令和用户输入">{
-  "model": "gpt-6-astra",
-  "instructions": "用简体中文回答，不超过两句话。",
+<h2 id="message-roles-and-instruction-following">区分指令和用户输入</h2>
+<p>将应用规则写入 <code>instructions</code>。要修改草稿，依次发送原始 <code>user</code> 消息、<code>assistant</code> 草稿和新的要求。</p>
+<pre data-lang="json" data-title="缩短通知">{
+  "model": "deepseek-v4.1-flash",
+  "instructions": "每一版都保留星期几和两个时间。",
   "input": [
-    {"role": "user", "content": "什么是 API？"},
-    {"role": "assistant", "content": "API 是软件之间约定的调用方式。"},
-    {"role": "user", "content": "请举一个生活中的类比。"}
+    {"role": "user", "content": "写一则图书馆通知。周五闭馆时间从下午 6 点改为下午 4 点。"},
+    {"role": "assistant", "content": "本周五图书馆闭馆时间将从下午 6 点提前至下午 4 点。"},
+    {"role": "user", "content": "缩短到能写在门口的告示牌上。"}
   ]
 }</pre>
-<callout type="info"><p>NexusVAI API 不在服务端保存 Responses 对话状态。不要只传 <code>previous_response_id</code>；每轮都要带上所需历史和适用的 <code>instructions</code>。见<a href="/api/docs/guides/responses/#multi-turn">多轮对话</a>。</p></callout>
+<p>使用这个模型时，<a href="/api/docs/guides/responses/#multi-turn">每一轮</a>都要发送相关历史和指令。只传 <code>previous_response_id</code> 会丢失草稿。</p>
 
 <h2 id="version-prompts-in-code">在代码中管理提示词版本</h2>
-<p>把生产提示词与应用代码一起版本化。将固定指令和动态参数分开，记录代表性测试用例，并在修改提示词或模型时重跑。NexusVAI API 不支持托管提示词 ID；已有的提示词对象可按<a href="/api/docs/guides/prompting/migrate-from-prompt-object/">迁移指南</a>改成内联消息。</p>
+<p>把固定指令保存在代码中，将变化的细节作为输入传入。保存几个示例，每次更改提示词或模型后重新运行。对上面的通知，检查每次修改后是否还保留了周五和两个时间。</p>
+<p>如果您使用托管提示词 ID，请在向 NexusVAI 发送请求前<a href="/api/docs/guides/prompting/migrate-from-prompt-object/">改用内联消息</a>。</p>
 
-<h2 id="next-steps">后续步骤</h2>
+<h2 id="next-steps">下一步</h2>
 <cards>
-<card href="/api/docs/guides/prompt-engineering/" title="提示词工程">学习如何编写清晰的指令与示例。</card>
-<card href="/api/docs/guides/structured-outputs/" title="生成结构化 JSON" icon="cube">了解如何定义和校验输出结构。</card>
-<card href="/api/reference/responses/" title="Responses API 参考" icon="bolt">查看完整的请求参数与响应结构。</card>
+<card href="/api/docs/guides/prompt-engineering/" title="提示词工程">用指令和示例引导模型。</card>
+<card href="/api/docs/guides/structured-outputs/" title="结构化输出" icon="cube">将提取的字段写入 JSON。</card>
+<card href="/api/reference/responses/" title="Responses API 参考" icon="bolt">查阅输入和输出字段。</card>
 </cards>

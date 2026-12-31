@@ -1,0 +1,141 @@
+---
+title: Errors
+description: Use the HTTP status and error code to decide whether to retry or change a request.
+---
+<p>Read <code>error.code</code> first. If it’s missing or <code>null</code>, use <code>error.type</code> and the HTTP status. Use <code>error.message</code> for diagnostics. Its wording can change.</p>
+
+<h2 id="error-codes">HTTP errors</h2>
+
+<h3 id="request-errors">Request errors</h3>
+<table>
+<thead><tr><th>HTTP</th><th><code>error.code</code></th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td>400</td><td><code>null</code></td><td>Send valid JSON and include <code>model</code>. The type is <code>invalid_request_error</code>.</td></tr>
+<tr><td>400</td><td><code>invalid_request_parameter</code></td><td>Check the <a href="/api/docs/guides/conventions/#request-validation">validation rules</a> for the field named in <code>error.param</code> or <code>error.message</code>. Omit <code>service_tier</code> or use <code>auto</code> or <code>default</code>. Use a supported GPT reasoning effort and nonnegative values for <code>max_tokens</code>, <code>max_output_tokens</code>, <code>temperature</code>, and <code>top_p</code>.</td></tr>
+<tr><td>400</td><td><code>unsupported_anthropic_content</code></td><td>Check the source format for an image or <code>document</code> block. See <a href="/api/docs/guides/messages/#supported-content">Messages content blocks</a>.</td></tr>
+<tr><td>400</td><td><code>image_input_unsupported</code></td><td>Remove the image or use a vision model.</td></tr>
+<tr><td>400</td><td><code>context_too_long</code></td><td>Shorten the context to fit the per-request limit in the message.</td></tr>
+<tr><td>400</td><td><code>invalid_content_length</code></td><td>Correct the <code>Content-Length</code> header.</td></tr>
+<tr><td>400</td><td><code>invalid_limit</code></td><td>For <code>GET /v1/balance</code>, set <code>limit</code> to an integer from 0 to 100.</td></tr>
+<tr><td>400, 422</td><td><code>model_request_invalid</code></td><td>Check context length, content, and tool parameters before resending.</td></tr>
+<tr><td>404</td><td><code>model_not_found</code></td><td>Copy the exact model ID from <code>GET /v1/models</code>, including case and hyphens.</td></tr>
+<tr><td>404</td><td><code>null</code></td><td>Check the path. Unavailable endpoints include <code>/v1/embeddings</code>.</td></tr>
+<tr><td>413</td><td><code>payload_too_large</code></td><td>Keep the full UTF-8 JSON body within 64 MiB (67,108,864 bytes). Trim history, tool results, or inline media.</td></tr>
+<tr><td>422</td><td><code>content_review_blocked</code></td><td>Claude’s first-message review blocked the request. Don’t resend it unchanged. Check <a href="/api/docs/guides/content-safety/#account-actions">which blocks count</a>.</td></tr>
+<tr><td>422</td><td><code>content_review_text_required</code></td><td>Add a text description to the first message.</td></tr>
+<tr><td>422</td><td><code>content_review_image_blocked</code></td><td>Text in the image failed review. Replace the image.</td></tr>
+<tr><td>451</td><td><code>content_filter</code></td><td>Stop retries. Check the <a href="/api/docs/guides/content-safety/#when-blocked">full conversation</a> for content that triggered the block.</td></tr>
+</tbody>
+</table>
+
+<h3 id="auth-errors">Authentication and permissions</h3>
+<table>
+<thead><tr><th>HTTP</th><th><code>error.code</code></th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td>401</td><td><code>invalid_api_key</code></td><td>Supply an active <a href="/api/docs/guides/authentication/">API key</a>. Check the header and key format.</td></tr>
+<tr><td>403</td><td><code>account_suspended</code></td><td>Sign in to the affected account and <a href="/chat/appeal.html">appeal the ban</a>.</td></tr>
+<tr><td>403</td><td><code>claude_access_suspended</code></td><td>Three qualifying blocks suspend all Claude models for 24 hours. Other models remain available. See <a href="/api/docs/guides/content-safety/#appeal">appeals</a>.</td></tr>
+<tr><td>403</td><td><code>endpoint_disabled</code></td><td>Use the web app for disabled API endpoints such as <code>/v1/images/generations</code> and <code>/v1/videos/generations</code>.</td></tr>
+<tr><td>403</td><td><code>model_ide_only</code></td><td>Use this model in Cancri Code.</td></tr>
+<tr><td>403</td><td><code>model_not_in_whitelist</code></td><td>Choose a model on the key’s allowlist.</td></tr>
+<tr><td>403</td><td><code>model_not_in_group</code></td><td>Choose a model in the key’s group.</td></tr>
+<tr><td>401, 403</td><td><code>upstream_auth_error</code></td><td>The model is unavailable. Keep the same key and switch models.</td></tr>
+</tbody>
+</table>
+
+<h3 id="billing-errors">Billing (402)</h3>
+<table>
+<thead><tr><th><code>error.code</code></th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td><code>insufficient_balance</code></td><td>Top up the personal or team balance to cover the <a href="/api/docs/guides/billing/#prededuction">estimated charge</a>.</td></tr>
+<tr><td><code>model_not_priced</code></td><td>The model has no price yet. Choose another model.</td></tr>
+</tbody>
+</table>
+
+<h3 id="rate-limit-errors">Rate limits and quotas (429)</h3>
+<table>
+<thead><tr><th><code>error.code</code></th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td><code>rate_limit_exceeded</code></td><td>Follow <code>Retry-After</code>. Check <a href="/api/docs/guides/rate-limits/#headers">request and token limits</a>. Balance queries have a separate limit of 30 per minute per account.</td></tr>
+<tr><td><code>request_too_large</code></td><td>The reservation exceeds 4× your tokens per minute (TPM). Shorten the context or lower <code>max_tokens</code>.</td></tr>
+<tr><td><code>free_plan_exhausted</code></td><td>Wait for the <a href="/api/docs/guides/free-tier/">free quota</a> to reset at <code>error.resets_at</code>.</td></tr>
+<tr><td><code>key_token_quota_exhausted</code><br><code>key_request_quota_exhausted</code></td><td>The key reached its cumulative token or request limit. Use another key.</td></tr>
+<tr><td><code>upstream_rate_limit</code></td><td>The model is busy. Retry later or switch models.</td></tr>
+<tr><td><code>model_daily_capacity_exhausted</code></td><td>The model has used its daily capacity. Switch models.</td></tr>
+<tr><td><code>auth_rate_limited</code></td><td>Too many unknown keys from this IP. Correct the key and follow <code>Retry-After</code>.</td></tr>
+</tbody>
+</table>
+
+<h3 id="server-errors">Service and model errors</h3>
+<table>
+<thead><tr><th>HTTP</th><th><code>error.code</code></th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td>4xx, 5xx</td><td><code>upstream_error</code></td><td>Check the model’s request limits for 4xx. Retry temporary failures later.</td></tr>
+<tr><td>502</td><td><code>upstream_error</code></td><td>The model returned an invalid response. Retry later. No charge.</td></tr>
+<tr><td>503</td><td><code>api_paused</code></td><td>Generation is paused. <code>/v1/models</code> remains available. Follow <code>Retry-After: 86400</code>.</td></tr>
+<tr><td>503</td><td><code>maintenance_mode</code></td><td>Wait for maintenance to end. It affects all endpoints, including <code>/v1/models</code>.</td></tr>
+<tr><td>503</td><td><code>service_unavailable</code></td><td>Authentication or balance lookup failed. Retry later.</td></tr>
+<tr><td>503</td><td><code>quota_check_failed</code></td><td>The billing check failed. Retry later. No charge.</td></tr>
+<tr><td>503</td><td><code>model_group_unavailable</code></td><td>The API couldn’t load the key’s model group. Retry later.</td></tr>
+<tr><td>503</td><td><code>rate_limiter_unavailable</code></td><td>The key limit check failed. Follow <code>Retry-After: 1</code>.</td></tr>
+<tr><td>503</td><td><code>content_review_unavailable</code></td><td>First-message review failed. Your app can retry later with backoff.</td></tr>
+<tr><td>503</td><td><code>hyperdrive_quota_exhausted</code></td><td>Service capacity is temporarily limited. Follow <code>Retry-After</code>.</td></tr>
+<tr><td>504</td><td><code>upstream_error</code></td><td>The model didn’t start responding within 180 seconds. <a href="/api/docs/guides/production-best-practices/#timeouts">Stream long responses</a> or lower <code>max_tokens</code>.</td></tr>
+</tbody>
+</table>
+
+<h2 id="error-format">Error formats</h2>
+<p>Chat Completions, Responses, <code>/v1/models</code>, and <code>/v1/balance</code> use the OpenAI format. <code>/v1/messages</code> usually adds a top-level <code>"type": "error"</code>. Authentication, body size, parameter, and key checks can return the OpenAI format on Messages too.</p>
+<code-tabs title="Error responses">
+<pre data-lang="json" data-label="OpenAI">{
+  "error": {
+    "message": "Invalid API key. Provide a valid key as Bearer token (Authorization) or x-api-key header.",
+    "type": "authentication_error",
+    "code": "invalid_api_key"
+  }
+}</pre>
+<pre data-lang="json" data-label="Messages">{
+  "type": "error",
+  "error": {
+    "type": "permission_error",
+    "message": "Account balance insufficient. Please top up and retry.",
+    "code": "insufficient_balance"
+  }
+}</pre>
+</code-tabs>
+<p>Messages can omit <code>error.code</code>. An unknown model returns <code>404 not_found_error</code>. Missing <code>anthropic-version</code>, <code>max_tokens</code> above 128,000, or OpenAI-only parameters return <code>400 invalid_request_error</code>.</p>
+
+<h2 id="stream-errors">Streaming errors</h2>
+<p>Once a stream starts, errors arrive as events even when the HTTP status is 200.</p>
+<table>
+<thead><tr><th>API</th><th>Where to look</th></tr></thead>
+<tbody>
+<tr><td>Chat Completions</td><td>Before <code>data: [DONE]</code>, check for a chunk with an <code>error</code> field.</td></tr>
+<tr><td>Responses</td><td><code>response.failed</code>: read <code>response.error.code</code>. For <code>response.incomplete</code>, read <code>response.incomplete_details.reason</code>, such as <code>upstream_interrupted</code> or <code>upstream_truncated</code>.</td></tr>
+<tr><td>Messages</td><td>On the <code>error</code> event, read <code>error.code</code>.</td></tr>
+</tbody>
+</table>
+<table>
+<thead><tr><th>Chat Completions error</th><th>Charge and action</th></tr></thead>
+<tbody>
+<tr><td><code>model_temporary_failure</code></td><td>No charge. Wait <code>error.retry_after_seconds</code> seconds or switch models.</td></tr>
+<tr><td><code>upstream_stream_interrupted</code></td><td>The answer is incomplete. If usage was already settled, you pay for it. Check <code>cost</code> in <a href="/api/docs/guides/usage/#query-balance"><code>recent_usage</code></a> before retrying.</td></tr>
+<tr><td><code>stream_incomplete_billed</code></td><td><code>error.billed</code> is <code>true</code>. You pay for tokens used. A retry creates another billable request.</td></tr>
+</tbody>
+</table>
+<pre data-lang="text" data-title="Chat Completions stream">data: {"id":"chatcmpl-...","object":"chat.completion.chunk","error":{"message":"The model is busy. Try again later.","type":"api_error","code":"model_temporary_failure","retry_after_seconds":30}}
+
+data: [DONE]</pre>
+
+<h2 id="model-unavailable">Model unavailable</h2>
+<p>A temporarily unavailable model can still appear in <code>GET /v1/models</code>. For persistent model errors, use a <a href="/api/docs/guides/production-best-practices/#fallback-models">fallback model</a>.</p>
+
+<h2 id="retries">Retries</h2>
+<ul>
+<li>Stop automatic retries on <code>x-should-retry: false</code>. This includes insufficient balance, oversized reservations, exhausted quotas, and all <a href="/api/docs/guides/content-safety/#review-responses">first-message review errors</a>.</li>
+<li>For retryable 429 and 5xx errors, wait the number of seconds in <code>Retry-After</code>. If absent, use exponential backoff with jitter and cap your attempts.</li>
+<li>Correct other 4xx errors before resending. After a safety block, don’t resend the same input.</li>
+</ul>
+
+<h2 id="next-steps">Related guides</h2>
+<p><a href="/api/docs/guides/production-best-practices/">Production best practices</a> · <a href="/api/docs/guides/rate-limits/">Rate limits</a> · <a href="/api/docs/faq/">FAQ</a></p>

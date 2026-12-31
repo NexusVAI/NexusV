@@ -1,46 +1,51 @@
 ---
 title: 从提示词对象迁移
-description: 将托管提示词对象迁移为应用侧的版本化模板，并用 NexusVAI API 发送内联请求。
+description: 用应用中的模板替换托管的提示词 ID。
 tab: models
 lead: false
 ---
-<p>NexusVAI API 不支持托管的 <code>prompt</code> 对象或 <code>prompt_id</code>。从其他服务迁移时，把模板和版本移到你自己的代码中，将渲染结果通过 <code>instructions</code> 和 <code>input</code> 发送给 <a href="/api/reference/responses/">Responses API</a>。</p>
+<p>NexusVAI 不解析托管的 <code>prompt</code> 对象或 <code>prompt_id</code> 值。将填好变量的指令和输入直接发给 <a href="/api/reference/responses/">Responses API</a>。</p>
 
-<h2 id="before-using-a-prompt-object">迁移前：记录提示词对象</h2>
-<p>保存当前版本使用的规则、消息角色、模板变量和代表性测试。只拿到旧 ID 时，先从原服务取回模板；不要把旧 ID 当成 NexusVAI 模型 ID。</p>
+<h2 id="before-using-a-prompt-object">保存当前模板</h2>
+<p>从原服务取回应用当前使用的那一版模板。保存消息角色、变量名，以及几组输入和预期回答。</p>
 
-<h2 id="after-inline-the-prompt-in-code">迁移后：在代码中生成请求</h2>
+<h2 id="after-inline-the-prompt-in-code">在代码中构建请求</h2>
 <ol>
-<li>把固定指令放在有版本的模块，将任务动态值作为函数参数。</li>
-<li>校验参数类型，把用户提供的数据和应用规则分开。</li>
-<li>使用本地维护的模板生成请求，不在请求体中传旧提示词 ID。</li>
+<li>将固定规则保存在有版本控制的模块中。</li>
+<li>用函数参数接收变量并校验类型。</li>
+<li>将提示词对象替换为两个字段：<code>instructions</code> 传规则，<code>input</code> 传用户数据。</li>
 </ol>
 
-<h2 id="use-codex-to-migrate">使用 Codex 协助迁移</h2>
-<p>可按 <a href="/api/docs/guides/codex-cli/">Codex CLI 接入指南</a>配置工具，再请它找出传递提示词 ID 的调用点。审核生成的补丁，确认变量和消息角色没有变化，并用固定测试集比较输出。</p>
+<h2 id="use-codex-to-migrate">用 Codex CLI 查找调用</h2>
+<p>代码库较大时，让 <a href="/api/docs/guides/codex-cli/">Codex CLI</a> 查找传入旧 ID 的调用。逐项检查改动，确认变量没有遗漏，消息角色没有改变。</p>
 
-<h2 id="what-changes">变化内容</h2>
-<p>提示词版本随应用发布，而不由 API 管理。更新模板时同时更新测试；功能开关或配置可以用于选择应用侧的模板版本。</p>
+<h2 id="what-changes">选择版本</h2>
+<p>现在由您的应用选择模板版本。您可以随代码发布模板，也可以通过配置选择版本。</p>
 
-<h2 id="example">示例</h2>
-<pre data-lang="python" data-title="内联模板与请求">import os
+<h2 id="example">发送内联提示词</h2>
+<pre data-lang="python" data-title="起草客服回复">import os
 from openai import OpenAI
 
 client = OpenAI(base_url="https://cn.nexusvai.xyz/v1", api_key=os.environ["CANCRI_API_KEY"])
-instructions = "你是支持助手。先总结问题，再给出一个建议；不要假定账单已修改。"
+instructions = "总结问题并建议一个操作。不要假定账单已修改。"
 
 def draft_reply(issue: str) -> str:
     response = client.responses.create(
-        model="gpt-6-astra",
+        model="deepseek-v4.1-flash",
         instructions=instructions,
         input=issue,
     )
     return response.output_text
 
-print(draft_reply("客户询问如何核对本月账单。"))</pre>
+print(draft_reply("如何核对本月账单？"))</pre>
+<p>函数以文本形式返回回复。检查回复是否建议了核对账单的方法，且没有声称费用已变更。</p>
 
-<h2 id="what-you-gain">收益</h2>
-<p>模板、评审和测试放在同一处，更容易定位模型行为的变化。下一步了解<a href="/api/docs/guides/text/#version-prompts-in-code">如何管理提示词版本</a>。</p>
+<h2 id="what-you-gain">比较版本</h2>
+<p>切换前，用两个模板分别运行保存的用例。将失败的用例和新模板一起保存。</p>
+<cards>
+<card href="/api/docs/guides/text/#version-prompts-in-code" title="在代码中管理提示词版本">跟踪指令的改动。</card>
+<card href="/api/docs/guides/prompt-engineering/" title="提示词工程" icon="cube">测试新示例和约束。</card>
+</cards>
 
 <!-- local-reference -->
 <!-- 原中文参考稿保留供编辑核对，不参与构建。 -->

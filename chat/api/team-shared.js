@@ -29,6 +29,14 @@
   var T = (window.CancriTeam = {});
   T.ALL_ID = "__all__";
   T.BRAND = "#E36E30";
+  var lang = window.NexusLang;
+  T.pick = function (zh, en) { return lang ? lang.pick(zh, en) : zh; };
+  T.tr = function (text) { return lang ? lang.t(text) : text; };
+  T.locale = lang ? lang.locale() : "zh-CN";
+  T.raw = function (node) {
+    node.setAttribute("data-no-i18n", "");
+    return node;
+  };
   T.state = { data: null, memberId: T.ALL_ID };
   var QS = new URLSearchParams(location.search);
   T.DEMO = QS.get("demo") === "1";
@@ -85,7 +93,8 @@
       }, { idempotent: isRead }).then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (d) {
           if (!r.ok) {
-            var e = new Error(d.message || d.error || "请求失败（" + r.status + "）");
+            var e = new Error(d.code === "invalid_session" ? "登录已失效，请重新登录。" :
+              d.message || d.error || T.pick("请求失败（" + r.status + "）", "Request failed (" + r.status + ")"));
             e.code = d.code || d.error || "http_" + r.status;
             e.status = r.status;
             throw e;
@@ -221,7 +230,7 @@
     }
     return {
       load: function () { return Promise.resolve(T.adapt(ensure())); },
-      preview: function () { return Promise.resolve({ team: { name: "示例团队", member_count: 10, max_members: 50 } }); },
+      preview: function () { return Promise.resolve({ team: { name: T.pick("示例团队", "Demo team"), member_count: 10, max_members: 50 } }); },
       create: function () { return ok(); },
       join: function () { return ok(); },
       leave: function () { return ok(); },
@@ -235,7 +244,7 @@
       createKey: function (name) {
         var k = { id: "k" + Date.now(), name: name || "default", key_prefix: "cancri_sk_demo", member_id: ensure().me.id, created_at: new Date().toISOString(), last_used_at: null, request_count: 0 };
         ensure().keys.unshift(k);
-        return ok({ key: "cancri_sk_demo_示例Key不能用于调用", key_data: k });
+        return ok({ key: "cancri_sk_demo_not_a_real_key", key_data: k });
       },
       revokeKeys: function (ids) { var r = ensure(); r.keys = r.keys.filter(function (k) { return ids.indexOf(k.id) < 0; }); return ok({ revoked: ids }); },
     };
@@ -243,8 +252,10 @@
 
   function demoRaw(days) {
     var rnd = mulberry32(20261007);
-    var people = ["戴维", "林晓", "周子墨", "陈一凡", "王思远", "赵可", "孙蔓", "刘洋", "何青", "吴越"];
-    var KEY_NAMES = ["default", "本地开发", "CI 流水线", "Cursor", "测试环境", "数据清洗脚本", "客服机器人"];
+    var people = T.pick(["戴维", "林晓", "周子墨", "陈一凡", "王思远", "赵可", "孙蔓", "刘洋", "何青", "吴越"],
+      ["David", "Xiao Lin", "Zimo Zhou", "Yifan Chen", "Siyuan Wang", "Ke Zhao", "Man Sun", "Yang Liu", "Qing He", "Yue Wu"]);
+    var KEY_NAMES = T.pick(["default", "本地开发", "CI 流水线", "Cursor", "测试环境", "数据清洗脚本", "客服机器人"],
+      ["default", "Local development", "CI pipeline", "Cursor", "Staging", "Data cleanup", "Support bot"]);
     var today = shanghaiToday();
     var now = Date.now();
     var rows = [];
@@ -277,9 +288,9 @@
     var asMember = QS.get("as") === "member";
     return {
       me: asMember ? { id: "m3", role: "member" } : { id: "m0", role: "admin" },
-      team: { id: "demo", name: "示例团队", usage_public: false, invite_code: asMember ? undefined : "demoInviteCode00" },
+      team: { id: "demo", name: T.pick("示例团队", "Demo team"), usage_public: false, invite_code: asMember ? undefined : "demoInviteCode00" },
       members: members,
-      announcements: [{ id: 1, body: "这是示例公告", created_at: new Date().toISOString() }],
+      announcements: [{ id: 1, body: T.pick("这是示例公告", "Sample announcement"), created_at: new Date().toISOString() }],
       keys: asMember ? keys.filter(function (k) { return k.member_id === "m3"; }) : keys,
       usage: { days: days, rows: asMember ? rows.filter(function (r) { return r.member_id === "m3"; }) : rows, scope: asMember ? "self" : "all" },
       wallet: asMember ? undefined : { balance_micro: 128500000, debt_micro: 0, my_balance_micro: 36200000 },
@@ -302,9 +313,9 @@
     return null;
   };
   T.memberName = function (id) {
-    if (id === T.ALL_ID) return "全部成员";
+    if (id === T.ALL_ID) return T.pick("全部成员", "All members");
     var m = T.memberById(id);
-    return m ? m.name : "已离开的成员";
+    return m ? m.name : T.pick("已离开的成员", "Former member");
   };
   /** 最后 days 天的合计；daily 缺省按 0 算。 */
   T.totals = function (daily, days) {
@@ -333,17 +344,17 @@
   /** ¥ 金额：≥0.01 两位小数；更小的非零值给 4 位，免得一次调用显示成 ¥0.00。 */
   T.fmtCny = function (v) {
     v = Number(v) || 0;
-    if (v !== 0 && Math.abs(v) < 0.01) return "¥" + v.toFixed(4);
-    return "¥" + v.toFixed(2);
+    var digits = v !== 0 && Math.abs(v) < 0.01 ? 4 : 2;
+    return "¥" + v.toLocaleString(T.locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
   };
   T.fmtInt = function (v) {
-    return Math.round(v).toLocaleString("en-US");
+    return Math.round(v).toLocaleString(T.locale);
   };
   T.fmtReq = function (v) {
-    return T.fmtInt(v) + " 次";
+    return T.fmtInt(v) + T.pick(" 次", Number(v) === 1 ? " request" : " requests");
   };
   function trim(n) {
-    return n.toFixed(2).replace(/\.?0+$/, "");
+    return n.toLocaleString(T.locale, { maximumFractionDigits: 2, useGrouping: false });
   }
   T.fmtTokens = function (v) {
     if (v >= 1e9) return trim(v / 1e9) + "B";
@@ -353,17 +364,27 @@
   };
   T.fmtDate = function (iso) {
     var d = new Date(iso);
-    return isNaN(d.getTime()) ? "—" : d.getFullYear() + "/" + pad2(d.getMonth() + 1) + "/" + pad2(d.getDate());
+    return isNaN(d.getTime()) ? "—" : d.toLocaleDateString(T.locale, { year: "numeric", month: "2-digit", day: "2-digit" });
   };
+  var relative = new Intl.RelativeTimeFormat(T.locale, { style: "short" });
   T.fmtAgo = function (iso) {
-    if (!iso) return "从未使用";
+    if (!iso) return T.pick("从未使用", "Never used");
     var s = (Date.now() - new Date(iso).getTime()) / 1000;
     if (!(s >= 0)) return "—";
-    if (s < 60) return "刚刚";
-    if (s < 3600) return Math.floor(s / 60) + " 分钟前";
-    if (s < 86400) return Math.floor(s / 3600) + " 小时前";
-    if (s < 86400 * 30) return Math.floor(s / 86400) + " 天前";
+    if (s < 60) return T.pick("刚刚", "just now");
+    if (s < 3600) return relative.format(-Math.floor(s / 60), "minute");
+    if (s < 86400) return relative.format(-Math.floor(s / 3600), "hour");
+    if (s < 86400 * 30) return relative.format(-Math.floor(s / 86400), "day");
     return T.fmtDate(iso);
+  };
+  T.memberCount = function (n) { return T.fmtInt(n) + T.pick(" 人", n === 1 ? " member" : " members"); };
+  T.keyCount = function (n) { return T.fmtInt(n) + T.pick(" 个 Key", n === 1 ? " key" : " keys"); };
+  T.lastUsed = function (at) {
+    return (at ? T.pick("最近使用 ", "Last used ") : "") + T.fmtAgo(at);
+  };
+  T.keyMeta = function (k) {
+    return T.pick("创建于 ", "Created ") + T.fmtDate(k.createdAt) + " · " + T.lastUsed(k.lastUsedAt) +
+      T.pick(" · 累计 ", " · ") + T.fmtReq(k.calls || 0);
   };
 
   // ---------- DOM ----------
@@ -402,10 +423,10 @@
   var AVATAR_COLORS = ["#3a83f7", "#E36E30", "#10a37f", "#8b5cf6", "#e5484d", "#d97706", "#0ea5e9", "#db2777"];
   /** 成员头像：首字 + 按成员在名单里的位置取色（同一个人在各处颜色一致）。 */
   T.avatar = function (memberId, cls) {
-    var av = T.el("span", "ctu-avatar" + (cls ? " " + cls : ""));
+    var av = T.raw(T.el("span", "ctu-avatar" + (cls ? " " + cls : "")));
     av.setAttribute("aria-hidden", "true");
     if (memberId === T.ALL_ID) {
-      av.textContent = "全";
+      av.textContent = T.pick("全", "All");
       av.setAttribute("data-all", "true");
       return av;
     }
@@ -431,20 +452,20 @@
         ok = document.execCommand("copy");
       } catch (e) {}
       ta.remove();
-      ok ? resolve() : reject(new Error("copy_failed"));
+      ok ? resolve() : reject(new Error("复制失败，请手动选中复制"));
     });
   };
 
   var toastTimer = 0;
-  T.toast = function (msg) {
+  T.toast = function (msg, raw) {
     var t = document.getElementById("ctm-toast");
     if (!t) {
-      t = T.el("div", "ctm-toast");
+      t = T.raw(T.el("div", "ctm-toast"));
       t.id = "ctm-toast";
       t.setAttribute("role", "status");
       document.body.appendChild(t);
     }
-    t.textContent = msg;
+    t.textContent = raw ? msg : T.tr(msg);
     t.setAttribute("data-show", "true");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
@@ -468,6 +489,7 @@
     card.setAttribute("role", opts.danger ? "alertdialog" : "dialog");
     card.setAttribute("aria-modal", "true");
     var title = T.el("div", "ctm-dialog-title", opts.title);
+    if (opts.rawTitle) T.raw(title);
     title.id = "ctm-dialog-title";
     card.setAttribute("aria-labelledby", title.id);
     var body = T.el("div", "ctm-dialog-body");
@@ -479,6 +501,7 @@
       if (opts.input.label) field.appendChild(T.el("span", null, opts.input.label));
       input = T.el("input", "ctm-input");
       input.type = opts.input.type || "text";
+      if (opts.input.rawPlaceholder) T.raw(input);
       if (opts.input.placeholder) input.placeholder = opts.input.placeholder;
       if (opts.input.value != null) input.value = opts.input.value;
       if (opts.input.maxLength) input.maxLength = opts.input.maxLength;
@@ -540,7 +563,7 @@
         if (input) input.focus();
         return;
       }
-      var label = ok.textContent;
+      var label = opts.confirmText || "确定";
       ok.disabled = cancel.disabled = true;
       if (input) input.disabled = true;
       ok.textContent = "处理中…";
@@ -560,7 +583,7 @@
   /** 新建 Key 后展示一次完整 Key（库里只存哈希，关掉就再也看不到）。 */
   T.showNewKey = function (key) {
     var box = T.el("div");
-    box.appendChild(T.el("p", "ctm-dialog-p", "请立即复制保存。出于安全考虑，关闭后将无法再次查看完整 Key。调用费用从团队余额扣除。"));
+    box.appendChild(T.el("p", "ctm-dialog-p", "请立即复制保存，关闭后无法再次查看完整 Key。调用费用从团队余额扣除。"));
     var code = T.el("code", "ctm-keybox", key);
     box.appendChild(code);
     T.confirm({
@@ -579,7 +602,7 @@
 
   /** 接口错误 → 给人看的一句话（后端已带中文 message，这里只兜底）。 */
   T.errText = function (e) {
-    return (e && e.message) || "操作失败，请稍后重试。";
+    return T.tr((e && e.message) || "操作失败，请稍后重试。");
   };
 
   /**
@@ -597,7 +620,7 @@
     var btns = labels.map(function (label, i) {
       var b = proto.cloneNode(true);
       b.removeAttribute("id");
-      b.querySelectorAll("span").forEach(function (s) { s.textContent = label; });
+      b.querySelectorAll("span").forEach(function (s) { s.textContent = T.tr(label); });
       b.addEventListener("click", function (e) {
         e.preventDefault();
         select(i);
@@ -646,7 +669,7 @@
       b.setAttribute("aria-pressed", T.state.memberId === id ? "true" : "false");
       var txt = T.el("span", "ctu-mtext");
       var nm = T.el("span", "ctu-mname");
-      nm.appendChild(T.el("span", null, name));
+      nm.appendChild(T.raw(T.el("span", null, name)));
       if (role === "admin") nm.appendChild(T.el("span", "ctu-role", "管理员"));
       txt.appendChild(nm);
       txt.appendChild(T.el("span", "ctu-mmeta", meta));
@@ -671,7 +694,7 @@
       var keep = list.scrollTop;
       list.textContent = "";
       count.textContent = opts.countText;
-      list.appendChild(item(T.ALL_ID, "全部成员", "", opts.allMeta, null, opts.onPick));
+      list.appendChild(item(T.ALL_ID, T.memberName(T.ALL_ID), "", opts.allMeta, null, opts.onPick));
       opts.rows.forEach(function (r) {
         list.appendChild(item(r.member.id, r.member.name, r.member.role, r.meta, r.share, opts.onPick));
       });

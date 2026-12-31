@@ -1,0 +1,179 @@
+---
+title: Sessions and backend modes
+description: Choose a voice, add conversation history, and decide who handles delegated tasks.
+tab: realtime
+---
+<p>Set the voice, audio format, and backend in your first <code>session.start</code> event. You can add context during the call. Start a new session to change the voice, format, or backend mode.</p>
+
+<h2 id="session-start">Configure the session</h2>
+<p>After the <a href="/api/docs/guides/realtime-connect/#authentication">WebSocket handshake</a>, send <code>session.start</code> once. Include a <code>session</code> object. An unknown field in this object returns <code>unknown_parameter</code> and closes the connection.</p>
+<pre data-lang="json" data-title="session.start">{
+  "type": "session.start",
+  "session": {
+    "model": "gpt-live-1",
+    "instructions": "Keep replies short. Delegate order questions to the backend.",
+    "audio": {
+      "format": { "type": "audio/pcm", "rate": 24000 },
+      "output": { "voice": "marin" }
+    }
+  }
+}</pre>
+<table>
+<thead><tr><th>Field</th><th>Type</th><th>How to use it</th></tr></thead>
+<tbody>
+<tr><td><code>session.model</code></td><td>string</td><td>Omit or set to <code>gpt-live-1</code>.</td></tr>
+<tr><td><code>session.instructions</code></td><td>string</td><td>Set tone, role, language, and when to delegate. Up to 64,000 characters. Your instructions replace the defaults.</td></tr>
+<tr><td><code>session.audio.format</code></td><td>object</td><td>Input and output share one format. Use mono, little-endian 16-bit <code>audio/pcm</code> at <code>24000</code> Hz (default) or <code>16000</code> Hz. For phone audio, use <code>audio/pcmu</code> or <code>audio/pcma</code> at <code>8000</code> Hz.</td></tr>
+<tr><td><code>session.audio.output.voice</code></td><td>string</td><td>A voice name such as <code>marin</code>, up to 64 characters.</td></tr>
+<tr><td><code>session.input</code></td><td>array</td><td>Up to 128 prior messages. Each accepts only <code>type</code> (omit or use <code>message</code>), <code>role</code> (<code>developer</code>, <code>user</code>, or <code>assistant</code>), <code>content</code>, and <code>id</code>.</td></tr>
+<tr><td><code>session.store</code></td><td>boolean</td><td>Omit or set to <code>false</code>.</td></tr>
+<tr><td><code>session.triggers</code></td><td>array</td><td>Omit or send <code>[]</code>. Decisions are unavailable.</td></tr>
+<tr><td><code>session.delegation</code></td><td>object</td><td><a href="#choose-backend">Choose a backend</a>. Omit to use GPT-6-Luna with web search.</td></tr>
+<tr><td><code>session.delegation.acknowledgement_delay_ms</code></td><td>integer</td><td>Wait 0–10000 ms after delegation before saying something like “I'll check.”</td></tr>
+<tr><td><code>event_id</code></td><td>string</td><td>Optional client ID for this event, up to 128 characters. Put it alongside <code>type</code>.</td></tr>
+</tbody>
+</table>
+<p>By default, GPT-Live replies briefly in the caller's language. It delegates questions about facts or current information, calculations, and reasoning tasks.</p>
+
+<h2 id="choose-backend">Choose a backend</h2>
+<p>When GPT-Live asks a backend to handle a task, it creates a delegation. If you supply a <code>delegation</code> object, set <code>type</code> to <code>responses</code> or <code>client</code>. Check <code>mode</code> in <code>cancri.session.created</code> to see which backend you selected.</p>
+<table>
+<thead><tr><th>Mode</th><th>Settings in <code>delegation</code></th><th>Backend charges</th></tr></thead>
+<tbody>
+<tr><td><a href="#official-backend"><code>official</code></a></td><td>Omit the object, or set <code>type: "responses"</code> and omit <code>responses.model</code> or set it to <code>gpt-6-luna</code>.</td><td>GPT-6-Luna tokens and searches</td></tr>
+<tr><td><a href="#site-backend"><code>site</code></a></td><td>Set <code>type: "responses"</code>. For <code>responses.model</code>, choose a chat model ID from <code>GET /v1/models</code>.</td><td>Model rates</td></tr>
+<tr><td><a href="#voice-only"><code>voice_only</code></a></td><td>Set <code>type: "client"</code>.</td><td>None</td></tr>
+</tbody>
+</table>
+
+<h2 id="official-backend">Use GPT-6-Luna</h2>
+<p>The default backend can search the web and call your functions. This example checks an order with <code>get_order</code> and uses web search for public information.</p>
+<pre data-lang="json" data-title="Configure search and an order lookup">{
+  "type": "session.start",
+  "session": {
+    "model": "gpt-live-1",
+    "instructions": "Delegate order and delivery questions. Keep replies short.",
+    "delegation": {
+      "type": "responses",
+      "responses": {
+        "model": "gpt-6-luna",
+        "instructions": "Use get_order for orders. Search only for public information.",
+        "tools": [
+          { "type": "web_search" },
+          {
+            "type": "function",
+            "name": "get_order",
+            "description": "Look up an order's status.",
+            "parameters": {
+              "type": "object",
+              "properties": { "order_id": { "type": "string" } },
+              "required": ["order_id"]
+            }
+          }
+        ],
+        "tool_choice": "auto",
+        "reasoning": { "effort": "low" },
+        "max_output_tokens": 2048
+      }
+    }
+  }
+}</pre>
+<table>
+<thead><tr><th><code>delegation.responses</code> field</th><th>Values</th></tr></thead>
+<tbody>
+<tr><td><code>model</code></td><td><code>gpt-6-luna</code> (default).</td></tr>
+<tr><td><code>instructions</code></td><td>Up to 64,000 characters. By default, the backend searches for current or uncertain facts and keeps spoken answers brief.</td></tr>
+<tr><td><code>tools</code></td><td>Up to 32. Defaults to <code>[{"type":"web_search"}]</code>. Each search costs extra. You run <code>function</code> and <code>custom</code> tools at no tool charge. Both require <code>name</code>. Other types return <code>live_tool_not_allowed</code>. Send <code>[]</code> to disable all tools.</td></tr>
+<tr><td><code>tool_choice</code></td><td><code>auto</code>, <code>none</code>, <code>required</code>, or a supported tool reference. Defaults to <code>auto</code> when you omit <code>tools</code>.</td></tr>
+<tr><td><code>parallel_tool_calls</code></td><td>Boolean. Allow parallel tool calls.</td></tr>
+<tr><td><code>max_output_tokens</code></td><td>Integer from 16 to 128000.</td></tr>
+<tr><td><code>reasoning.effort</code></td><td><code>none</code>, <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>, or <code>max</code>. Higher effort can increase latency, output tokens, and cost.</td></tr>
+<tr><td><code>service_tier</code></td><td>Only <code>default</code>. Other values, including <code>priority</code> (Fast), return <code>live_service_tier_not_allowed</code>.</td></tr>
+<tr><td><code>text</code></td><td>A <a href="/api/docs/guides/responses/">Responses API</a> text configuration object.</td></tr>
+</tbody>
+</table>
+
+<h3 id="update-backend">Update backend settings</h3>
+<p>With GPT-6-Luna, send only the <code>delegation.responses</code> settings you want to change. The same limits apply.</p>
+<pre data-lang="json" data-title="session.update">{
+  "type": "session.update",
+  "session": {
+    "delegation": {
+      "responses": { "reasoning": { "effort": "medium" } }
+    }
+  }
+}</pre>
+<p>Changing <code>session.instructions</code>, the voice, or the audio format returns <code>immutable_field_update</code>. Changing <code>responses.model</code> to another model returns <code>live_backend_model_not_allowed</code>. Both errors leave the session open.</p>
+
+<h3 id="function-calls">Return a tool result</h3>
+<p>Look for a <code>function_call</code> item inside <code>response.event</code>. Check permissions, run the function, and send the result with the same <code>call_id</code>. Then send <code>response.create</code> to continue.</p>
+<pre data-lang="javascript" data-title="Return the order status">ws.send(JSON.stringify({
+  type: "response.item.create",
+  item: {
+    type: "function_call_output",
+    call_id: "call_...", // Copy the call_id from function_call.
+    output: JSON.stringify({ status: "shipped" }),
+  },
+}));
+ws.send(JSON.stringify({ type: "response.create" }));</pre>
+<p><code>response.item.create</code> accepts only <code>function_call_output</code> and <code>custom_tool_call_output</code>. Both require a nonempty <code>call_id</code> of up to 128 characters.</p>
+
+<h2 id="site-backend">Use another NexusVAI model</h2>
+<p>Choose a model from <code>GET /v1/models</code> that accepts <code>/v1/chat/completions</code>. An unlisted ID returns <code>live_backend_model_not_allowed</code> before the session starts, at no charge.</p>
+<pre data-lang="json" data-title="Use a catalog model">{
+  "type": "session.start",
+  "session": {
+    "model": "gpt-live-1",
+    "delegation": {
+      "type": "responses",
+      "responses": {
+        "model": "claude-haiku-5-5",
+        "instructions": "Answer in one or two sentences.",
+        "max_output_tokens": 512
+      }
+    }
+  }
+}</pre>
+<ul>
+<li><strong>Settings.</strong> Use only <code>model</code> (up to 128 characters), <code>instructions</code> (up to 64,000 characters), and <code>max_output_tokens</code> (16–4096, default 1024). Other fields, including <code>tools</code>, return <code>live_site_backend_unsupported_parameter</code>.</li>
+<li><strong>Context.</strong> Each delegation sends the latest transcript to <code>/v1/chat/completions</code>, up to 60 turns and 24,000 characters. The transcript can contain recognition errors.</li>
+<li><strong>Usage.</strong> Requests use the same API key, allowlist, quotas, and model rates as regular calls. Read <a href="/api/docs/guides/realtime-events/#cancri-delegation-completed"><code>cancri.delegation.completed</code></a> for the original text, latency, and token counts.</li>
+<li><strong>Limits.</strong> Up to 2 requests can run at once. GPT-Live asks the caller to wait if both are busy. Each request times out after 90 seconds, then GPT-Live asks the caller to repeat the question.</li>
+<li><strong>Events.</strong> This mode doesn't support backend changes with <code>session.update</code> or client <code>response.*</code> events.</li>
+</ul>
+
+<h2 id="voice-only">Connect your own agent</h2>
+<p>Choose client delegation to handle tasks in your app. NexusVAI charges only for voice.</p>
+<pre data-lang="json" data-title="Client delegation">{
+  "type": "session.start",
+  "session": { "model": "gpt-live-1", "delegation": { "type": "client" } }
+}</pre>
+<p>Collect the caller's words from <code>session.input_transcript.delta</code>. When GPT-Live needs help, it sends a delegation ID.</p>
+<pre data-lang="json" data-title="session.delegation.created">{
+  "type": "session.delegation.created",
+  "delegation": { "id": "item_9tA2bF3h7K9m2P5q8R1s4", "type": "delegation", "target": "client" }
+}</pre>
+<p>Run your agent and copy <code>delegation.id</code> into <code>delegation_id</code> on the result.</p>
+<pre data-lang="json" data-title="session.commentary.append">{
+  "type": "session.commentary.append",
+  "event_id": "result_1",
+  "delegation_id": "item_9tA2bF3h7K9m2P5q8R1s4",
+  "content": "Your order shipped today and will arrive tomorrow."
+}</pre>
+<table>
+<thead><tr><th>Event</th><th>What GPT-Live does</th></tr></thead>
+<tbody>
+<tr><td><code>session.commentary.append</code></td><td>Shares the result with the caller, possibly in its own words.</td></tr>
+<tr><td><code>session.thinking.append</code></td><td>Uses progress updates or facts as context without reading them aloud. Set <code>content</code> to <code>""</code> to cancel the automatic acknowledgement.</td></tr>
+<tr><td><code>session.instructions.append</code></td><td>Adds a session-wide instruction when <code>delegation_id</code> is <code>null</code>.</td></tr>
+</tbody>
+</table>
+<p>All three events work in every mode. Set <code>delegation_id</code> to a string of up to 128 characters or <code>null</code>. Each successful append returns an acknowledgement such as <code>session.commentary.appended</code>.</p>
+<p>Each <code>content</code> string accepts up to 8,000 characters. For longer replies, send multiple events for the same delegation. Keep each chunk to about 500 tokens or fewer.</p>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/realtime-events/" title="Events">Match each client event to its response.</card>
+<card href="/api/docs/guides/realtime-billing/" title="Billing and limits" icon="cube">Compare costs across backend modes.</card>
+<card href="/api/docs/models/" title="Models">Find a model for transcript-based answers.</card>
+</cards>

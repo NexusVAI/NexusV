@@ -43,8 +43,23 @@
 
   function time(label, value) {
     if (!value || !Number.isFinite(Date.parse(value))) return "";
-    return label + new Date(value).toLocaleString("zh-CN", { dateStyle: "medium", timeStyle: "short" });
+    var lang = window.NexusLang;
+    return (lang ? lang.t(label) : label) + new Date(value).toLocaleString(lang ? lang.locale() : "zh-CN", { dateStyle: "medium", timeStyle: "short" });
   }
+
+  // Update just the status copy, never reset an in-progress form on a language change.
+  var latestState;
+  function updateProgress() {
+    if (!latestState) return;
+    var data = latestState.data;
+    var copy = progress(latestState);
+    byId("heading").textContent = copy[0];
+    byId("detail").replaceChildren(latestState.conflict ? "申请状态已更新。" : "", copy[1]);
+    var dates = byId("dates");
+    dates.textContent = data ? [time("提交于 ", data.submitted_at), time("处理于 ", data.decided_at)].filter(Boolean).join(" · ") : "";
+    dates.hidden = !dates.textContent;
+  }
+  if (window.NexusLang) window.NexusLang.onChange(updateProgress);
 
   function render(state) {
     var phase = state.phase;
@@ -61,12 +76,8 @@
     login.hidden = phase !== "login" && !(state.user && !state.user.email);
     refresh.hidden = phase === "login" || phase === "checking" || phase === "hidden" || saving;
     refresh.textContent = phase === "error" ? "重新读取" : "刷新进度";
-    var copy = progress(state);
-    byId("heading").textContent = copy[0];
-    byId("detail").textContent = (state.conflict ? "申请状态已更新。" : "") + copy[1];
-    var dates = byId("dates");
-    dates.textContent = data ? [time("提交于 ", data.submitted_at), time("处理于 ", data.decided_at)].filter(Boolean).join(" · ") : "";
-    dates.hidden = !dates.textContent;
+    latestState = state;
+    updateProgress();
     email.value = state.user && data ? state.user.email : "";
     form.hidden = !editable && phase !== "login" && phase !== "checking";
     fields.disabled = submit.disabled = !editable || saving;

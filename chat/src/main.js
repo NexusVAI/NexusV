@@ -1,4 +1,5 @@
 import { safeUrl, safeMediaUrl } from "./utils/url.js";
+import { chatText, chatPick, chatLocale, setChatLabel, setChatHint, setComposerHint, refreshChatLabels } from "./chat-language.js";
 import {
   LOGIN_RETURN_PARAM,
   resolveLoginReturnTarget,
@@ -1363,14 +1364,14 @@ function lastUserMessageText(messages) {
         <div class="queue-card-row">
           <span class="queue-card-spinner" aria-hidden="true"></span>
           <div class="queue-card-text">
-            <div class="queue-card-title">排队中 · <span class="queue-card-model">${modelId}</span></div>
+            <div class="queue-card-title"><span data-chat-label="排队中 ·">${chatText("排队中 ·")}</span> <span class="queue-card-model">${modelId}</span></div>
             <div class="queue-card-meta">
-              前面 <strong id="queueCount">${initialPosition}</strong> 位用户 · 每 3 秒刷新 · 轮到时自动开始
+              <span data-chat-label="前面">${chatText("前面")}</span> <strong id="queueCount">${initialPosition}</strong> <span data-chat-label="位用户 · 每 3 秒刷新 · 轮到时自动开始">${chatText("位用户 · 每 3 秒刷新 · 轮到时自动开始")}</span>
             </div>
           </div>
           <div class="queue-card-actions">
-            <a class="queue-card-upgrade" href="./pricing.html" target="_blank" rel="noopener">升级免排队</a>
-            <button type="button" class="queue-card-cancel" id="queueCancelBtn">取消</button>
+            <a class="queue-card-upgrade" href="./pricing.html" target="_blank" rel="noopener" data-chat-label="升级免排队">${chatText("升级免排队")}</a>
+            <button type="button" class="queue-card-cancel" id="queueCancelBtn" data-chat-label="取消">${chatText("取消")}</button>
           </div>
         </div>
       `;
@@ -3237,13 +3238,13 @@ function lastUserMessageText(messages) {
     wrap.className = "model-access";
     const badge = document.createElement("span");
     badge.className = "model-access-badge";
-    badge.textContent = "PAID";
+    badge.textContent = "付费";
     const link = document.createElement("a");
     link.className = "model-upgrade-link";
     link.href = MODEL_UPGRADE_HREF;
     link.dataset.modelUpgrade = "1";
     link.title = "前往定价页升级";
-    link.textContent = "Upgrade";
+    link.textContent = "升级";
     wrap.append(badge, link);
     // Notion 三层菜单：徽章放进行尾槽（勾的前面），跟名字同一行 flex，不会被
     // 300px 卡片裁掉；旧菜单没有这个槽，照旧挂在行末。
@@ -4438,8 +4439,12 @@ function lastUserMessageText(messages) {
   
       const label = document.createElement("div");
       label.className = "attachment-label";
-      label.textContent = attachment.localMedia ? `${attachment.summary} · ${attachment.name}` : attachment.name;
-      if (attachment.localMedia) item.title = label.textContent;
+      if (attachment.localMedia) {
+        const summary = document.createElement("span");
+        setChatLabel(summary, attachment.summary);
+        label.append(summary, ` · ${attachment.name}`);
+        item.title = label.textContent;
+      } else label.textContent = attachment.name;
   
       const removeBtn = document.createElement("button");
       removeBtn.className = "attachment-remove";
@@ -5967,13 +5972,16 @@ function lastUserMessageText(messages) {
     const displayName =
       getNickname() ||
       email ||
-      (user.id ? `Cancri-${String(user.id).slice(0, 8)}` : "Cancri 用户");
+      (user.id ? `Cancri-${String(user.id).slice(0, 8)}` : chatText("Cancri 用户"));
     const initials = displayName ? displayName.charAt(0).toUpperCase() : "C";
     // 更新侧边栏账户信息
     const accountName = document.querySelector(".account-strip .account-name");
     const accountPlan = document.querySelector(".account-strip .account-plan");
     const avatarEl = document.querySelector(".account-strip .avatar");
-    if (accountName) accountName.textContent = displayName;
+    if (accountName) {
+      accountName.removeAttribute("data-signed-out");
+      accountName.textContent = displayName;
+    }
     // 2026-06-17：account-plan（计划档位文案）改由 claude_ui.js updateAccountPlanText 统一渲染，
     // 此处不再写「已登录」覆盖，避免与档位文案互相打架导致 Pro 用户被显示成「免费计划」。
     void accountPlan;
@@ -6183,7 +6191,10 @@ function lastUserMessageText(messages) {
     const accountName = document.querySelector(".account-strip .account-name");
     const accountPlan = document.querySelector(".account-strip .account-plan");
     const avatarEl = document.querySelector(".account-strip .avatar");
-    if (accountName) accountName.textContent = "未登录";
+    if (accountName) {
+      accountName.setAttribute("data-signed-out", "");
+      accountName.textContent = chatText("未登录");
+    }
     if (accountPlan) accountPlan.textContent = "请先登录";
     if (avatarEl) avatarEl.textContent = "--";
   }
@@ -6619,7 +6630,7 @@ function lastUserMessageText(messages) {
         closeChatItemMenu();
         if (action === "rename") {
           const newTitle = window.prompt(
-            "修改对话名称:",
+            chatText("修改对话名称:"),
             targetTitle || "新对话",
           );
           if (newTitle && newTitle.trim()) {
@@ -6636,7 +6647,7 @@ function lastUserMessageText(messages) {
           savePinnedChats(pinned);
           renderChatHistoryList();
         } else if (action === "delete") {
-          if (window.confirm("确定要删除这条对话记录吗？")) {
+          if (window.confirm(chatText("确定要删除这条对话记录吗？"))) {
             const result = await deleteChatHistory(targetId);
             if (!result.success) {
               showToast(result.message || "删除失败，请检查网络或刷新重试");
@@ -6857,8 +6868,8 @@ function lastUserMessageText(messages) {
             "group-hover:[mask-image:linear-gradient(to_right,black_calc(100%_-_28px),transparent_100%)] " +
             "group-focus-within:[mask-image:linear-gradient(to_right,black_calc(100%_-_28px),transparent_100%)] " +
             "[mask-size:100%_100%]";
-          title.textContent = chat.title || "新对话";
-          title.title = chat.title || "新对话";
+          if (chat.title) title.textContent = title.title = chat.title;
+          else { setChatLabel(title, "新对话"); setChatHint(title, "新对话"); }
           inner.appendChild(title);
           a.appendChild(inner);
           a.addEventListener("click", (e) => {
@@ -6915,8 +6926,8 @@ function lastUserMessageText(messages) {
   
         const titleSpan = document.createElement("span");
         titleSpan.className = "recent-item-title";
-        titleSpan.textContent = chat.title || "新对话";
-        titleSpan.title = chat.title || "新对话";
+        if (chat.title) titleSpan.textContent = titleSpan.title = chat.title;
+        else { setChatLabel(titleSpan, "新对话"); setChatHint(titleSpan, "新对话"); }
   
         const actionsBtn = document.createElement("button");
         actionsBtn.className = "recent-item-actions";
@@ -6959,6 +6970,7 @@ function lastUserMessageText(messages) {
         for (const [project, rows] of groups) {
           const heading = document.createElement("div");
           heading.className = "section-title history-date-title";
+          if (project?.name) heading.setAttribute("data-no-i18n", "");
           heading.textContent = project?.name || "未归入项目";
           listContainer.appendChild(heading);
           rows.forEach(appendChatHistoryItem);
@@ -7434,7 +7446,7 @@ function lastUserMessageText(messages) {
     }
     const current = chatNavTurnData[ord];
     rows.push({
-      text: current.userText || `第 ${ord + 1} 轮`,
+      text: current.userText || chatText(`第 ${ord + 1} 轮`),
       tone: "current",
     });
     while (rows.length > 3) rows.shift();
@@ -7535,7 +7547,7 @@ function lastUserMessageText(messages) {
       btn.className = "chat-nav-item";
       btn.dataset.messageIndex = String(idx);
       btn.dataset.navOrd = String(ord);
-      btn.title = userText || `第 ${ord + 1} 轮`;
+      btn.title = userText || chatText(`第 ${ord + 1} 轮`);
   
       const tick = document.createElement("span");
       tick.className = "chat-nav-item-tick";
@@ -7638,14 +7650,14 @@ function lastUserMessageText(messages) {
   
       const head = document.createElement("div");
       head.className = "duel-card-head";
-      head.innerHTML = `<span>${escapeHtml(title)}</span>`;
+      setChatLabel(head.appendChild(document.createElement("span")), title);
   
       const answerBody = document.createElement("div");
       answerBody.className = "duel-answer md-content";
       answerBody.dataset.duelAnswer = slot;
       answerBody.innerHTML = answer
         ? renderMarkdown(answer)
-        : '<span class="typing-indicator">暂无内容</span>';
+        : `<span class="typing-indicator" data-chat-label="暂无内容">${chatText("暂无内容")}</span>`;
   
       card.appendChild(head);
       card.appendChild(answerBody);
@@ -7671,8 +7683,7 @@ function lastUserMessageText(messages) {
     btn.type = "button";
     btn.className = "generated-image-action-btn";
     btn.setAttribute("data-glass", "button");
-    btn.title = title;
-    btn.setAttribute("aria-label", title);
+    setChatHint(btn, title);
     btn.innerHTML = svg;
     btn.addEventListener("click", (e) => {
       e.preventDefault();
@@ -7718,7 +7729,7 @@ function lastUserMessageText(messages) {
       block.querySelector(".generated-image-hint")?.remove();
       const tip = document.createElement("p");
       tip.className = "generated-image-expired";
-      tip.textContent = "图片已过期";
+      setChatLabel(tip, "图片已过期");
       wrap.appendChild(tip);
     };
     mediaObjectUrlViaProxy(imageUrl, "image")
@@ -7769,7 +7780,7 @@ function lastUserMessageText(messages) {
     // 保留期是**存储成本**决定的，改桶上的规则就要同步改这句文案。
     const hint = document.createElement("p");
     hint.className = "generated-image-hint";
-    hint.textContent = "图片仅保留 24 小时，请尽快下载";
+    setChatLabel(hint, "图片仅保留 24 小时，请尽快下载");
   
     wrap.appendChild(img);
     wrap.appendChild(actions);
@@ -7791,7 +7802,7 @@ function lastUserMessageText(messages) {
     video.addEventListener("error", () => {
       video.style.display = "none";
       const tip = document.createElement("div");
-      tip.textContent = "视频已过期";
+      setChatLabel(tip, "视频已过期");
       tip.style.cssText =
         "padding:40px;text-align:center;color:rgba(255,255,255,.45);font-size:13px;background:rgba(255,255,255,.06);border-radius:10px";
       wrapper.appendChild(tip);
@@ -7804,7 +7815,7 @@ function lastUserMessageText(messages) {
         video.dispatchEvent(new Event("error"));
       });
     const dlBtn = document.createElement("button");
-    dlBtn.title = "下载视频";
+    setChatHint(dlBtn, "下载视频");
     dlBtn.style.cssText =
       "position:absolute;bottom:8px;right:8px;width:30px;height:30px;border-radius:8px;border:none;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center";
     dlBtn.innerHTML =
@@ -7971,7 +7982,7 @@ function lastUserMessageText(messages) {
     }
     if (navigator.share) {
       try {
-        await navigator.share({ title: "Cancri 对话分享", url });
+        await navigator.share({ title: chatText("Cancri 对话分享"), url });
         return;
       } catch (error) {
         if (error?.name === "AbortError") return;
@@ -7979,7 +7990,7 @@ function lastUserMessageText(messages) {
     }
     const ok = await writeTextToClipboard(url);
     if (ok) showToast("分享链接已复制");
-    else window.prompt("请手动复制此分享链接", url);
+    else window.prompt(chatText("请手动复制此分享链接"), url);
   }
   
   function initChatShareButton() {
@@ -8371,7 +8382,7 @@ function lastUserMessageText(messages) {
       rows.push(
         `<div class="memory-slot-row is-filled" data-slot="${slot}">` +
         `<span class="memory-slot-index" aria-hidden="true">${index + 1}</span>` +
-        `<button class="memory-slot-text memory-slot-edit-trigger" type="button" data-action="edit-memory" data-slot="${slot}" title="点击编辑">${escapeHtml(content)}</button>` +
+        `<button class="memory-slot-text memory-slot-edit-trigger" type="button" data-action="edit-memory" data-slot="${slot}" title="${chatText("点击编辑")}">${escapeHtml(content)}</button>` +
         `<button class="memory-delete-btn" type="button" data-action="delete-memory" data-slot="${slot}" title="删除">&times;</button>` +
         `</div>`
       );
@@ -9785,7 +9796,7 @@ function lastUserMessageText(messages) {
   };
 
   function formatMessageActionDate(date = new Date()) {
-    return `${date.getMonth() + 1}月${date.getDate()}日`;
+    return date.toLocaleDateString(chatLocale(), { month: "short", day: "numeric" });
   }
 
   function claudeActionIconHtml(icon) {
@@ -9808,20 +9819,22 @@ function lastUserMessageText(messages) {
   }
 
   function createClaudeActionButton({ action, label, title, icon }) {
+    const hint = title || label;
+    title = chatText(hint);
     // 官方按钮结构（抄自快照的 MessageActions）：外层 cds Button + 一个绝对定位
     // 的底色 span 负责 hover 反馈 + 一个居中图标 span。保留 message-action-btn
     // 与 data-action，事件委托按它们查找。
     if (PORT_SKIN) {
       return (
         `<button type="button" data-cds="Button" data-size="xs" data-action="${action}" ` +
-        `class="message-action-btn ${PORT_ICON_BTN_CLS}" aria-label="${title || label}" title="${title || label}">` +
+        `class="message-action-btn ${PORT_ICON_BTN_CLS}" data-chat-hint="${hint}" aria-label="${title}" title="${title}">` +
         `<span aria-hidden="true" class="absolute -z-[1] rounded-[inherit] transition-colors duration-fast ` +
         `bg-transparent group-hover/btn:bg-fill-ghost-hover inset-0 cds-btn-squish"></span>` +
         `<span class="inline-flex min-w-0 items-center gap-1">${messageActionIconHtml(action, icon)}</span>` +
         `</button>`
       );
     }
-    return `<button class="message-action-btn" type="button" data-action="${action}" aria-label="${label}" title="${title || label}">${messageActionIconHtml(action, icon)}</button>`;
+    return `<button class="message-action-btn" type="button" data-action="${action}" data-chat-hint="${hint}" aria-label="${title}" title="${title}">${messageActionIconHtml(action, icon)}</button>`;
   }
 
   function buildUserMessageActionsBar(messageDiv, resolvedIndex) {
@@ -9832,13 +9845,14 @@ function lastUserMessageText(messages) {
       actionsBar.setAttribute("data-size", "xs");
     }
     actionsBar.setAttribute("role", "group");
-    actionsBar.setAttribute("aria-label", "Message actions");
+    actionsBar.setAttribute("aria-label", chatText("消息操作"));
 
     const inner = document.createElement("div");
     inner.className = "message-actions-inner" + (PORT_SKIN ? " " + PORT_ACTIONS_CLS.inner : "");
 
     const tsSpan = document.createElement("span");
     tsSpan.className = "message-action-ts" + (PORT_SKIN ? " " + PORT_ACTIONS_CLS.ts : "");
+    tsSpan.dataset.chatDate = String(Date.now());
     tsSpan.textContent = formatMessageActionDate();
 
     const btnGroup = document.createElement("div");
@@ -9981,7 +9995,7 @@ function lastUserMessageText(messages) {
 
     pick("copy")?.addEventListener("click", async () => {
       const text = answerBody.textContent || "";
-      if (!text || text === "正在思考中…") {
+      if (!text || answerBody.querySelector(".typing-indicator")) {
         showToast("没有可复制的内容");
         return;
       }
@@ -9992,7 +10006,7 @@ function lastUserMessageText(messages) {
     pick("download-md")?.addEventListener("click", () => {
       const md =
         messageDiv._parts?.answerStreamState?.text || answerBody.textContent || "";
-      if (!md.trim() || md === "正在思考中…") {
+      if (!md.trim() || answerBody.querySelector(".typing-indicator")) {
         showToast("没有可下载的内容");
         return;
       }
@@ -10082,11 +10096,12 @@ function lastUserMessageText(messages) {
     root.dataset.userText = text.replace(/\r\n/g, "\n");
 
     const sr = root.querySelector('[data-port-slot="user-sr-title"]');
-    if (sr) sr.textContent = text ? `You said: ${text.slice(0, 80)}` : "You said:";
+    if (sr) sr.textContent = chatPick("你说：", "You said: ") + text.slice(0, 80);
 
     const textSlot = root.querySelector('[data-port-slot="user-text"]');
     if (textSlot) {
-      textSlot.textContent = text || (messageAttachments.length ? "已发送图片" : "");
+      if (!text && messageAttachments.length) setChatLabel(textSlot, "已发送图片");
+      else textSlot.textContent = text;
     }
 
     const timeSlot = root.querySelector('[data-port-slot="user-time"]');
@@ -10713,10 +10728,10 @@ function lastUserMessageText(messages) {
     updateModelSelectorIcons();
     if (homeInput) {
       if (state.arenaMode === "anonymous")
-        homeInput.placeholder = "向两个匿名模型发起同一个问题";
+        setComposerHint(homeInput, "向两个匿名模型发起同一个问题");
       else if (state.arenaMode === "side_by_side")
-        homeInput.placeholder = "比较你选择的两个模型回答";
-      else homeInput.placeholder = pickComposerPlaceholder();
+        setComposerHint(homeInput, "比较你选择的两个模型回答");
+      else setComposerHint(homeInput, pickComposerPlaceholder());
     }
     document.body.dataset.arenaMode = state.arenaMode;
     document.documentElement.dataset.arenaMode = state.arenaMode;
@@ -10979,7 +10994,7 @@ function lastUserMessageText(messages) {
           const brandLine = document.createElement("small");
           brandLine.textContent = brand || "";
           const scoreLine = document.createElement("span");
-          scoreLine.textContent = `Elo: ${Math.round(Number(elo) || 0)} · 有效票 ${Number(votes || 0).toLocaleString()}`;
+          scoreLine.textContent = `Elo: ${Math.round(Number(elo) || 0)} · 有效票 ${Number(votes || 0).toLocaleString(chatLocale())}`;
           tooltip.replaceChildren(
             strong,
             document.createElement("br"),
@@ -11104,7 +11119,7 @@ function lastUserMessageText(messages) {
   
     if (rateLimitInfo.lastUpdateTime) {
       const updateTime = new Date(rateLimitInfo.lastUpdateTime);
-      const timeStr = updateTime.toLocaleTimeString("zh-CN", {
+      const timeStr = updateTime.toLocaleTimeString(chatLocale(), {
         hour: "2-digit",
         minute: "2-digit",
       });
@@ -11777,7 +11792,7 @@ function lastUserMessageText(messages) {
       })
       .join("");
     // 复制按钮只放 SVG、不放文字节点：消息级复制读的是 answer-body.textContent
-    const copyBtn = `<button type="button" class="md-fence-btn md-code-copy md-table-copy" data-code-action="copy-table" data-copy="${escapeHtml(mdToMarkdownTable(headers, rows))}" title="复制表格" aria-label="复制表格">${MD_COPY_ICON}</button>`;
+    const copyBtn = `<button type="button" class="md-fence-btn md-code-copy md-table-copy" data-code-action="copy-table" data-copy="${escapeHtml(mdToMarkdownTable(headers, rows))}" data-chat-hint="复制表格" title="${chatText("复制表格")}" aria-label="${chatText("复制表格")}">${MD_COPY_ICON}</button>`;
     return `<div class="md-table-wrap">${copyBtn}<div class="md-table-scroll"><table class="md-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div></div>`;
   }
 
@@ -11786,7 +11801,7 @@ function lastUserMessageText(messages) {
     const langLower = (lang || "").toLowerCase();
     const langAttr = escapeHtml(langLower);
     const btn = (action, title, icon) =>
-      `<button type="button" class="code-block-btn md-fence-btn md-code-${action}" data-code-action="${action}" title="${title}" aria-label="${title}">${icon}</button>`;
+      `<button type="button" class="code-block-btn md-fence-btn md-code-${action}" data-code-action="${action}" data-chat-hint="${title}" title="${chatText(title)}" aria-label="${chatText(title)}">${icon}</button>`;
     const previewBtn =
       langLower === "html" || langLower === "htm"
         ? btn("preview", "预览网页", MD_PREVIEW_ICON)
@@ -11807,7 +11822,7 @@ function lastUserMessageText(messages) {
           head +
           `<p class="mermaid-error-hint" hidden></p>` +
           `<pre class="mermaid-source"><code>${code}</code></pre>` +
-          `<div class="mermaid-diagram" aria-label="Mermaid 图表"></div>` +
+          `<div class="mermaid-diagram" aria-label="${chatText("Mermaid 图表")}"></div>` +
         `</div>`
       );
     }
@@ -12539,7 +12554,7 @@ function lastUserMessageText(messages) {
     if (!nextText.trim()) {
       blockElement.classList.remove("is-streaming");
       blockElement.innerHTML = placeholder
-        ? `<span class="typing-indicator">${escapeHtml(placeholder)}</span>`
+        ? `<span class="typing-indicator" data-chat-label="${escapeHtml(placeholder)}">${escapeHtml(chatText(placeholder))}</span>`
         : "";
       streamState.text = "";
       streamState.ready = false;
@@ -12616,7 +12631,7 @@ function lastUserMessageText(messages) {
     const nickname = getNickname();
     if (nickname) return nickname;
     const rawName = String(
-      document.querySelector(".account-name")?.textContent || "",
+      document.querySelector(".account-name:not([data-signed-out])")?.textContent || "",
     ).trim();
     const normalized = rawName.replace(/^mr\.?/i, "").trim();
     if (normalized && normalized !== "登录 / 注册") return normalized;
@@ -12642,7 +12657,7 @@ function lastUserMessageText(messages) {
   function refreshNicknameUI() {
     const nick = getNickname();
     const display = document.getElementById("nicknameDisplay");
-    if (display) display.textContent = nick || "未设置";
+    if (display) display.textContent = nick || chatText("未设置");
     const accountName = document.querySelector(".account-strip .account-name");
     if (accountName && nick) {
       const email = accountName.textContent;
@@ -12674,6 +12689,15 @@ function lastUserMessageText(messages) {
     // 邮箱 / 纯 QQ 号 / 占位「用户」 不该带名字出现在 hero，
     // 但文案仍然保持丰富轮换，不是僵硬的固定问候。
     const noName = emailLikeName || numericQQName || name === "用户";
+    // Keep names out of the DOM translator, even when they match a UI string.
+    if (window.NexusLang?.get() === "en") {
+      const greeting = hour < 5 ? "Still up" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+      const who = noName ? "" : `, ${name}`;
+      const choices = [`${greeting}${who}${hour < 5 ? "?" : ""}`, `What’s on your mind${who}?`, `How can I help${who}?`];
+      if (weekday === 1 || weekday === 5) choices.push(`Happy ${weekday === 1 ? "Monday" : "Friday"}${who}`);
+      if (weekday === 0 || weekday === 6) choices.push(`Enjoy your weekend${who}`);
+      return pickHomeText(choices);
+    }
     if (noName) {
       if (hour < 5) {
         return pickHomeText(["夜深了", "还没休息？", "夜色正好", "月亮不睡我不睡", "夜猫子模式", "星星伴你"]);
@@ -12844,7 +12868,7 @@ function lastUserMessageText(messages) {
     // 写入 .hero-text 而不是覆盖整个 h1，否则装饰图标会被清掉。
     const target = heroTitle.querySelector(".hero-text") || heroTitle;
     target.textContent = state.recentProjectName
-      ? `继续处理「${state.recentProjectName}」？`
+      ? chatPick(`继续处理「${state.recentProjectName}」？`, `Continue with “${state.recentProjectName}”?`)
       : getDefaultHomeHeroText();
   }
   
@@ -12884,9 +12908,9 @@ function lastUserMessageText(messages) {
       }
       homeInput.classList.remove("placeholder-faded");
       if (meta.imageOnly) {
-        homeInput.placeholder = "描述你想生成的图片";
+        setComposerHint(homeInput, "描述你想生成的图片");
       } else {
-        homeInput.placeholder = "描述你想生成的视频";
+        setComposerHint(homeInput, "描述你想生成的视频");
       }
       return;
     }
@@ -12902,14 +12926,14 @@ function lastUserMessageText(messages) {
         placeholderIntervalId = null;
       }
       homeInput.classList.remove("placeholder-faded");
-      homeInput.placeholder = pickComposerPlaceholder();
+      setComposerHint(homeInput, pickComposerPlaceholder());
       return;
     }
   
     // PC 端：启动 Carousel，周期拉长到 15s 减少视觉干扰
     if (!placeholderIntervalId) {
       homeInput.classList.remove("placeholder-faded");
-      homeInput.placeholder = CHAT_PLACEHOLDER_TEMPLATES[currentPlaceholderIndex];
+      setComposerHint(homeInput, CHAT_PLACEHOLDER_TEMPLATES[currentPlaceholderIndex]);
   
       placeholderIntervalId = setInterval(() => {
         if (!homeInput) return;
@@ -12927,7 +12951,7 @@ function lastUserMessageText(messages) {
           clearInterval(placeholderIntervalId);
           placeholderIntervalId = null;
           homeInput.classList.remove("placeholder-faded");
-          homeInput.placeholder = pickComposerPlaceholder();
+          setComposerHint(homeInput, pickComposerPlaceholder());
           return;
         }
   
@@ -12937,7 +12961,7 @@ function lastUserMessageText(messages) {
         setTimeout(() => {
           if (!homeInput) return;
           currentPlaceholderIndex = (currentPlaceholderIndex + 1) % CHAT_PLACEHOLDER_TEMPLATES.length;
-          homeInput.placeholder = CHAT_PLACEHOLDER_TEMPLATES[currentPlaceholderIndex];
+          setComposerHint(homeInput, CHAT_PLACEHOLDER_TEMPLATES[currentPlaceholderIndex]);
           // 开始渐入
           homeInput.classList.remove("placeholder-faded");
         }, 500); // 对齐 CSS 0.5s 渐出动画
@@ -13163,7 +13187,7 @@ function lastUserMessageText(messages) {
     homeInput.readOnly =
       state.sharedConversation || (isBusy && isIosLikeDevice());
     if (state.sharedConversation) {
-      homeInput.placeholder = "这是分享的只读对话";
+      setComposerHint(homeInput, "这是分享的只读对话");
       sendChatBtn.disabled = true;
       sendChatBtn.setAttribute("aria-label", "分享对话为只读");
     }
@@ -13720,6 +13744,8 @@ function lastUserMessageText(messages) {
         // 聊天气泡里的图片占位卡用方形（图片本身大多 1:1），不强制宽度
         // 让它跟随气泡，但盖一个上限避免占满屏幕。
         const el = chatImagePendingLoader.element;
+        el.querySelectorAll(".img-loader-badge-base, .img-loader-badge-shimmer, .orb-loader-caption")
+          .forEach((caption) => setChatLabel(caption, "正在生成图片…"));
         el.style.maxWidth = "320px";
         el.style.width = "100%";
         answerBody.appendChild(el);
@@ -13727,6 +13753,7 @@ function lastUserMessageText(messages) {
         // OrbLoader 不可用就退回老的纯文字提示
         updateAssistantMessage(assistantMessageId, {
           answer: "正在生成图片...",
+          uiNotice: true,
           thinking: true,
         });
       }
@@ -13773,6 +13800,7 @@ function lastUserMessageText(messages) {
       if (error?.name === "AbortError") {
         updateAssistantMessage(assistantMessageId, {
           answer: "已停止生成。",
+          uiNotice: true,
           thinking: false,
         });
         pushHistory("user", query);
@@ -14042,12 +14070,14 @@ function lastUserMessageText(messages) {
           caption: "正在生成视频…",
           subCaption: query.length > 30 ? query.slice(0, 30) + "…" : query,
         });
+        setChatLabel(videoPendingLoader.element.querySelector(".orb-loader-caption"), "正在生成视频…");
         videoPendingLoader.element.classList.add("orb-loader-inline");
         answerBody.appendChild(videoPendingLoader.element);
       } else {
         // 极端兜底：没有 OrbLoader 就退回老的纯文字提示。
         updateAssistantMessage(assistantMessageId, {
           answer: "正在生成视频...",
+          uiNotice: true,
           thinking: true,
         });
       }
@@ -14088,7 +14118,7 @@ function lastUserMessageText(messages) {
           video.addEventListener("error", () => {
             video.style.display = "none";
             const tip = document.createElement("div");
-            tip.textContent = "视频已过期";
+            setChatLabel(tip, "视频已过期");
             tip.style.cssText =
               "padding:40px;text-align:center;color:rgba(255,255,255,.45);font-size:13px;background:rgba(255,255,255,.06);border-radius:10px";
             wrapper.appendChild(tip);
@@ -14101,7 +14131,7 @@ function lastUserMessageText(messages) {
               video.dispatchEvent(new Event("error"));
             });
           const dlBtn = document.createElement("button");
-          dlBtn.title = "下载视频";
+          setChatHint(dlBtn, "下载视频");
           dlBtn.style.cssText =
             "position:absolute;bottom:8px;right:8px;width:30px;height:30px;border-radius:8px;border:none;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center";
           dlBtn.innerHTML =
@@ -14137,6 +14167,7 @@ function lastUserMessageText(messages) {
       if (error?.name === "AbortError") {
         updateAssistantMessage(assistantMessageId, {
           answer: "已停止生成。",
+          uiNotice: true,
           thinking: false,
         });
         pushHistory("user", query);
@@ -14259,8 +14290,7 @@ function lastUserMessageText(messages) {
       const undoBtn = document.createElement("button");
       undoBtn.type = "button";
       undoBtn.className = "message-undo-btn";
-      undoBtn.setAttribute("aria-label", "撤回这条消息并重新编辑");
-      undoBtn.title = "撤回这条消息";
+      setChatHint(undoBtn, "撤回这条消息并重新编辑");
       undoBtn.innerHTML = `
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <polyline points="9 14 4 9 9 4"></polyline>
@@ -14342,7 +14372,7 @@ function lastUserMessageText(messages) {
         textBlock.innerHTML = renderStreamingFragment(text);
       }
     } else {
-      textBlock.textContent = messageAttachments.length ? "已发送图片" : "";
+      if (messageAttachments.length) setChatLabel(textBlock, "已发送图片");
     }
     bubble.appendChild(textBlock);
   
@@ -14373,12 +14403,12 @@ function lastUserMessageText(messages) {
       const toggle = document.createElement("button");
       toggle.type = "button";
       toggle.className = "user-msg-toggle";
-      toggle.textContent = "显示更多";
+      setChatLabel(toggle, "显示更多");
       toggle.setAttribute("aria-expanded", "false");
       toggle.addEventListener("click", (event) => {
         event.stopPropagation();
         const collapsed = bubble.classList.toggle("is-collapsed");
-        toggle.textContent = collapsed ? "显示更多" : "收起";
+        setChatLabel(toggle, collapsed ? "显示更多" : "收起");
         toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
       });
       bubble.appendChild(toggle);
@@ -14767,7 +14797,7 @@ function lastUserMessageText(messages) {
     const seconds = startedAt
       ? Math.max(1, Math.round((Date.now() - startedAt) / 1000))
       : 1;
-    label.textContent = thinking ? "思考中" : `思考 ${seconds} 秒`;
+    setChatLabel(label, thinking ? "思考中" : `思考 ${seconds} 秒`);
   }
 
   function stripReasoningSeparator(text) {
@@ -14891,7 +14921,7 @@ function lastUserMessageText(messages) {
       messageActions.setAttribute("data-size", "xs");
     }
     messageActions.setAttribute("role", "group");
-    messageActions.setAttribute("aria-label", "Message actions");
+    messageActions.setAttribute("aria-label", chatText("消息操作"));
     messageActions.innerHTML =
       `<div class="message-actions-inner${PORT_SKIN ? " " + PORT_ACTIONS_CLS.inner : ""}">` +
       `<div class="message-actions-buttons${PORT_SKIN ? " " + PORT_ACTIONS_CLS.group : ""}">` +
@@ -14929,7 +14959,7 @@ function lastUserMessageText(messages) {
   
   function updateAssistantMessage(
     messageId,
-    { reasoning = "", answer = "", thinking = false } = {},
+    { reasoning = "", answer = "", thinking = false, uiNotice = false, streamNotice = "" } = {},
   ) {
     const messageDiv = document.getElementById(messageId);
     if (!messageDiv || !messageDiv._parts) return;
@@ -14998,19 +15028,36 @@ function lastUserMessageText(messages) {
       }
     }
 
-    if (hasAnswer) {
+    // An explicitly marked client status has a localizable label. Preserve the original
+    // for history. Never infer this from the text of a model reply, even on replay.
+    if (uiNotice && hasAnswer) {
+      parts.rawAnswerText = answerText;
+      answerStreamState.text = answerText;
+      answerStreamState.ready = false;
+      const notice = document.createElement("span");
+      setChatLabel(notice, answerText);
+      answerBody.replaceChildren(notice);
+    } else if (hasAnswer) {
       // ask_user 标签只从"展示文本"里剥掉；原文存 parts.rawAnswerText，
       // getPartialAssistantContent 优先取它 → 历史/上下文保留标签原文。
       parts.rawAnswerText = answerText;
+      const displayText = streamNotice ? answerText.slice(0, -streamNotice.length).trimEnd() : answerText;
       syncStreamingMarkdownBlock(
         answerBody,
         answerStreamState,
-        stripAskUserForDisplay(answerText),
+        stripAskUserForDisplay(displayText),
         {
           thinking,
-          placeholder: "正在思考中…",
+          placeholder: streamNotice ? "" : "正在思考中…",
         },
       );
+      if (streamNotice) {
+        answerBody.querySelector(":scope > .stream-notice")?.remove();
+        const notice = document.createElement("p");
+        notice.className = "stream-notice";
+        setChatLabel(notice, streamNotice);
+        answerBody.appendChild(notice);
+      }
     } else if (thinking) {
       answerBody.innerHTML = "";
       answerStreamState.text = "";
@@ -15068,7 +15115,7 @@ function lastUserMessageText(messages) {
     if (isMediaHistory(message.content)) return showToast("视频画面未保存，请编辑问题并重新选择附件。");
     const meta = getModelMeta(currentModel);
     if (meta.imageOnly || meta.videoOnly) return showToast("请通过编辑原问题确认生成素材后再发送");
-    if (index + 2 < conversationHistory.length && !window.confirm("重新生成将替换这条回答及之后的对话，是否继续？")) return;
+    if (index + 2 < conversationHistory.length && !window.confirm(chatText("重新生成将替换这条回答及之后的对话，是否继续？"))) return;
     return sendMessage(extractUserMessageParts(message.content).text, { retryIndex: index });
   }
 
@@ -15102,35 +15149,33 @@ function lastUserMessageText(messages) {
   
     const title = document.createElement("div");
     title.className = "assistant-error-title";
-    title.textContent = "Cancri API 请求失败";
+    setChatLabel(title, "Cancri API 请求失败");
   
     const body = document.createElement("div");
     body.className = "assistant-error-text";
-    body.textContent = text || getSafeModelErrorText();
+    setChatLabel(body, text || getSafeModelErrorText());
   
     const apiHint = document.createElement("div");
     apiHint.className = "assistant-error-api-hint";
-    apiHint.textContent =
-      "API 提示：本次错误已由 Cancri 统一处理。请稍后重试或切换模型";
+    setChatLabel(apiHint, "请稍后重试或切换模型。");
   
     const footer = document.createElement("div");
     footer.className = "assistant-error-footer";
   
     const support = document.createElement("a");
-    support.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Cancri 模型回复失败")}`;
-    support.textContent = "联系支持";
+    support.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(chatText("Cancri 模型回复失败"))}`;
+    setChatLabel(support, "联系支持");
   
     const retryBtn = document.createElement("button");
     retryBtn.type = "button";
     retryBtn.className = "assistant-error-retry";
-    retryBtn.title = "重新发送上一条消息";
-    retryBtn.setAttribute("aria-label", "重新发送上一条消息");
+    setChatHint(retryBtn, "重新发送上一条消息");
     retryBtn.innerHTML = `
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M12 20h9"></path>
         <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"></path>
       </svg>
-      <span>重新发送</span>
+      <span data-chat-label="重新发送">${chatText("重新发送")}</span>
     `;
     retryBtn.addEventListener("click", () => retryAssistantError(messageDiv));
   
@@ -15189,7 +15234,7 @@ function lastUserMessageText(messages) {
   
     const now = new Date();
     const dateStr = now
-      .toLocaleString("zh-CN", {
+      .toLocaleString(chatLocale(), {
         year: "numeric",
         month: "2-digit",
         day: "2-digit",
@@ -15201,12 +15246,12 @@ function lastUserMessageText(messages) {
       .replace(/\//g, "-")
       .replace(/:/g, "-");
   
-    let markdown = `# ChatAI 对话记录\n\n导出时间: ${now.toLocaleString("zh-CN")}\n总消息数: ${conversationHistory.length}\n\n---\n\n`;
+    let markdown = `# ${chatText("ChatAI 对话记录")}\n\n${chatText("导出时间")}: ${now.toLocaleString(chatLocale())}\n${chatText("总消息数")}: ${conversationHistory.length}\n\n---\n\n`;
   
     conversationHistory.forEach((msg, index) => {
       const role =
         msg.role === "user" ? "用户" : msg.role === "assistant" ? "助手" : "系统";
-      markdown += `## ${role} (${index + 1})\n\n`;
+      markdown += `## ${chatText(role)} (${index + 1})\n\n`;
   
       if (Array.isArray(msg.content)) {
         // 多模态内容
@@ -15214,9 +15259,9 @@ function lastUserMessageText(messages) {
           if (part.type === "text") {
             markdown += `${part.text}\n\n`;
           } else if (part.type === "image_url") {
-            markdown += `[图片附件]\n\n`;
+            markdown += `[${chatText("图片附件")}]\n\n`;
           } else if (part.type === "input_file") {
-            markdown += `[文件附件: ${part.file_name || "未知"}]\n\n`;
+            markdown += `[${chatText("文件附件")}: ${part.file_name || chatText("未知")}]\n\n`;
           }
         });
       } else {
@@ -15224,7 +15269,7 @@ function lastUserMessageText(messages) {
       }
   
       if (msg.tool_calls && msg.tool_calls.length > 0) {
-        markdown += `**工具调用**:\n`;
+        markdown += `**${chatText("工具调用")}**:\n`;
         msg.tool_calls.forEach((tool) => {
           markdown += `- \`${tool.function?.name}\`\n`;
         });
@@ -15236,14 +15281,14 @@ function lastUserMessageText(messages) {
   
     // 添加Token统计
     const totalTokens = estimateConversationTokens(conversationHistory);
-    markdown += `\n## 统计信息\n\n- 总Token数: ${formatTokenCount(totalTokens)}\n- 消息数: ${conversationHistory.length}\n\n`;
+    markdown += `\n## ${chatText("统计信息")}\n\n- ${chatText("总Token数")}: ${formatTokenCount(totalTokens)}\n- ${chatText("消息数")}: ${conversationHistory.length}\n\n`;
   
     // 创建下载
     const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `ChatAI-对话-${dateStr}.md`;
+    a.download = `ChatAI-${chatPick("对话", "chat")}-${dateStr}.md`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -16487,6 +16532,13 @@ function lastUserMessageText(messages) {
     // 处理方式与下方「重复输出检测」保持同一套形状：不丢已经收到的内容（钱已经花了），
     // 而是追加一条明确的中断提示 + 触发 applyBackendModelBlock，然后收尾退出循环。
     let streamErrorFrame = null;
+    // A separate display label keeps warnings translatable without translating a single
+    // byte of the accumulated reply or changing its history / subsequent model context.
+    let streamNotice = "";
+    function appendStreamNotice(text) {
+      streamNotice += (streamNotice ? "\n\n" : "") + text;
+      finalAnswer += (finalAnswer ? "\n\n" : "") + text;
+    }
     // 2026-09-18：上游/中继在答到一半时断掉 TCP 时，不会有任何错误帧 ——
     // 循环只是 done 了，半截 finalAnswer 被当成「正常答完」落库（而这次调用
     // 已经计费），用户看到一句话断在中间、也没有重试入口。
@@ -16510,10 +16562,11 @@ function lastUserMessageText(messages) {
         const notice = localMedia
           ? "媒体请求中断，请重新选择附件后重试。"
           : parsed.message || parsed.error.message || "回复未完整生成就被中断，请重试或切换模型。";
-        finalAnswer += `${finalAnswer ? "\n\n" : ""}⚠️ ${notice}`;
+        appendStreamNotice(`⚠️ ${notice}`);
         updateAssistantMessage(assistantMessageId, {
           reasoning: composeReasoningText(priorReasoning, reasoningText),
           answer: finalAnswer,
+          streamNotice,
           thinking: false,
         });
         return;
@@ -16635,7 +16688,7 @@ function lastUserMessageText(messages) {
         // 重复输出检测：每 8 个 chunk 检查一次，>200 字符后才启用
         if (finalAnswer.length > 200 && ++_repCheckCounter % 8 === 0) {
           if (isDegenerateRepetition(finalAnswer)) {
-            finalAnswer += "\n\n⚠️ 检测到模型输出异常重复，已自动中断。请换个问法重试。";
+            appendStreamNotice("⚠️ 检测到模型输出异常重复，已自动中断。请换个问法重试。");
             try { await reader.cancel(); } catch (_e) {}
             break;
           }
@@ -16671,10 +16724,11 @@ function lastUserMessageText(messages) {
       Boolean(finalAnswer || reasoningText) &&
       STREAM_TERMINATOR_OBSERVED.seen;
     if (looksInterrupted) {
-      finalAnswer += `${finalAnswer ? "\n\n" : ""}⚠️ 回复在生成过程中被中断（连接提前结束），以上内容可能不完整，请重试。`;
+      appendStreamNotice("⚠️ 回复在生成过程中被中断（连接提前结束），以上内容可能不完整，请重试。");
       updateAssistantMessage(assistantMessageId, {
         reasoning: composeReasoningText(priorReasoning, reasoningText),
         answer: finalAnswer,
+        streamNotice,
         thinking: false,
       });
     }
@@ -16687,6 +16741,7 @@ function lastUserMessageText(messages) {
     return {
       reasoningText,
       finalAnswer,
+      streamNotice: streamNotice && finalAnswer.endsWith(streamNotice) ? streamNotice : "",
       toolCalls: toolCalls
         .filter((item) => item && item.name)
         .map((item, index) => ({
@@ -16753,7 +16808,9 @@ function lastUserMessageText(messages) {
       args.id ||
       args.url ||
       "";
-    nameSpan.textContent = argHint ? `${displayName}：${argHint}` : displayName;
+    if (TOOL_DISPLAY_NAMES[name] || !name) setChatLabel(nameSpan.appendChild(document.createElement("span")), displayName);
+    else nameSpan.textContent = displayName;
+    if (argHint) nameSpan.append(": " + argHint);
 
     const statusEl = document.createElement("span");
     statusEl.className = "tool-call-status";
@@ -16763,12 +16820,12 @@ function lastUserMessageText(messages) {
       header.appendChild(icon);
       header.appendChild(nameSpan);
       header.appendChild(spinner);
-      statusEl.textContent = "调用中…";
+      setChatLabel(statusEl, "调用中…");
       statusEl.style.display = "none";
     } else {
       header.appendChild(icon);
       header.appendChild(nameSpan);
-      statusEl.textContent = resolvedStatus === "failed" ? "失败" : "已完成";
+      setChatLabel(statusEl, resolvedStatus === "failed" ? "失败" : "已完成");
       statusEl.classList.add(resolvedStatus === "failed" ? "failed" : "done");
       statusEl.style.display = "";
     }
@@ -16778,7 +16835,7 @@ function lastUserMessageText(messages) {
     if (resolvedStatus !== "running" && result) {
       let preview = String(result || "").trim();
       if (preview.length > 800)
-        preview = preview.slice(0, 800) + "\n…（结果已截断）";
+        preview = preview.slice(0, 800) + "\n" + chatText("…（结果已截断）");
       resultDiv.textContent = preview;
     }
 
@@ -16833,14 +16890,14 @@ function lastUserMessageText(messages) {
 
     if (spinner) spinner.remove();
     if (status) {
-      status.textContent = "已完成";
+      setChatLabel(status, "已完成");
       status.classList.add("done");
       status.style.display = "";
     }
     if (resultDiv) {
       let preview = String(resultText || "").trim();
       if (preview.length > 800)
-        preview = preview.slice(0, 800) + "\n…（结果已截断）";
+        preview = preview.slice(0, 800) + "\n" + chatText("…（结果已截断）");
       resultDiv.textContent = preview;
     }
     if (block._timelineEvent) {
@@ -16860,14 +16917,14 @@ function lastUserMessageText(messages) {
     block.classList.add("failed", "expanded");
     if (spinner) spinner.remove();
     if (status) {
-      status.textContent = "失败";
+      setChatLabel(status, "失败");
       status.classList.add("failed");
       status.style.display = "";
     }
     if (resultDiv) {
       let preview = String(resultText || "").trim();
       if (preview.length > 800)
-        preview = preview.slice(0, 800) + "\n…（结果已截断）";
+        preview = preview.slice(0, 800) + "\n" + chatText("…（结果已截断）");
       resultDiv.textContent = preview;
     }
     if (block._timelineEvent) {
@@ -17634,11 +17691,11 @@ function lastUserMessageText(messages) {
     // 用户正盯着这个对话（页面可见且就是当前对话）时不打扰。
     if (wasVisible && !document.hidden) return;
     const summary = (gen.partialAnswer || "").replace(/\s+/g, " ").trim().slice(0, 60);
-    const titleText = gen.localTitle || "对话已完成";
+    const titleText = gen.localTitle || chatText("对话已完成");
     if (typeof Notification !== "undefined" && Notification.permission === "granted") {
       try {
-        const n = new Notification("Cancri · 回复完成", {
-          body: summary ? `${titleText}：${summary}` : titleText,
+        const n = new Notification(chatText("Cancri · 回复完成"), {
+          body: summary ? titleText + chatPick("：", ": ") + summary : titleText,
           tag: "cancri-gen-" + (gen.chatId || gen.tempKey),
         });
         n.onclick = () => {
@@ -18237,6 +18294,7 @@ function lastUserMessageText(messages) {
               updateAssistantMessage(assistantMessageId, {
                 reasoning: accumulatedReasoningText,
                 answer: repeatedAnswer,
+                uiNotice: true,
                 thinking: false,
               });
               await commitGeneration(
@@ -18303,6 +18361,8 @@ function lastUserMessageText(messages) {
         updateAssistantMessage(assistantMessageId, {
           reasoning: accumulatedReasoningText,
           answer: resolvedAnswer,
+          uiNotice: !roundResult.finalAnswer && !roundResult.reasoningText,
+          streamNotice: roundResult.streamNotice,
           thinking: false,
         });
   
@@ -18323,6 +18383,7 @@ function lastUserMessageText(messages) {
         : "请求超时（对话回合超过3分钟），建议简化问题或分多次询问。";
       updateAssistantMessage(assistantMessageId, {
         answer: fallbackAnswer,
+        uiNotice: true,
         thinking: false,
       });
       await commitGeneration(
@@ -18351,6 +18412,7 @@ function lastUserMessageText(messages) {
         showAuthOverlay();
         updateAssistantMessage(assistantMessageId, {
           answer: "登录已过期，请重新登录后再试。",
+          uiNotice: true,
           thinking: false,
         });
         await commitGeneration(
@@ -18369,6 +18431,7 @@ function lastUserMessageText(messages) {
         authSessionPromise = null;
         updateAssistantMessage(assistantMessageId, {
           answer: "登录会话异常，请刷新页面后重试。",
+          uiNotice: true,
           thinking: false,
         });
         await commitGeneration(
@@ -18393,6 +18456,7 @@ function lastUserMessageText(messages) {
       if (isUserStopped) {
         updateAssistantMessage(assistantMessageId, {
           answer: failureAnswer,
+          uiNotice: true,
           thinking: false,
         });
       } else {
@@ -18998,7 +19062,7 @@ function lastUserMessageText(messages) {
   if (clearBtnEl)
     clearBtnEl.addEventListener("click", async () => {
       closePopover();
-      if (window.confirm("确定要清空您的所有会话记录吗？此操作无法撤销。")) {
+      if (window.confirm(chatText("确定要清空您的所有会话记录吗？此操作无法撤销。"))) {
         const result = await deleteChatHistory("all");
         if (result.success) {
           newChat();
@@ -19027,17 +19091,18 @@ function lastUserMessageText(messages) {
   }
     // [arena 死分支已删除] leaderboardSegmentButtons 接线
   document.getElementById("helpToastBtn").addEventListener("click", () => {
-    window.open("/api/docs/", "_blank", "noopener,noreferrer");
+    const docs = chatPick("/api/docs/", "/api/en/docs/");
+    window.open(docs, "_blank", "noopener,noreferrer");
   });
   document.getElementById("nicknameEditBtn").addEventListener("click", () => {
     closePopover();
     const current = getNickname();
-    const name = prompt("输入你的昵称（留空则清除）：", current);
+    const name = prompt(chatText("输入你的昵称（留空则清除）："), current);
     if (name !== null) setNickname(name.trim());
   });
   on("nicknameSettingsRow", "click", () => {
     const current = getNickname();
-    const name = prompt("输入你的昵称（留空则清除）：", current);
+    const name = prompt(chatText("输入你的昵称（留空则清除）："), current);
     if (name !== null) setNickname(name.trim());
   });
   document
@@ -20333,6 +20398,24 @@ function lastUserMessageText(messages) {
   updateModelSelectorActive();
   syncTopArenaMode();
   refreshNicknameUI();
+  refreshChatLabels();
+  window.NexusLang?.onChange(() => {
+    refreshChatLabels();
+    document.querySelectorAll(".memory-slot-text").forEach((el) => { el.title = chatText("点击编辑"); });
+    document.querySelectorAll(".attachment-label [data-chat-label]").forEach((el) => {
+      el.closest(".attachment-item").title = el.parentElement.textContent;
+    });
+    updateHomeHeroText();
+    if (!getNickname()) refreshNicknameUI();
+    document.querySelectorAll("[data-chat-date]").forEach((el) => {
+      el.textContent = formatMessageActionDate(new Date(Number(el.dataset.chatDate)));
+    });
+    document.querySelectorAll(".message-actions").forEach((el) => el.setAttribute("aria-label", chatText("消息操作")));
+    document.querySelectorAll(".mermaid-diagram").forEach((el) => el.setAttribute("aria-label", chatText("Mermaid 图表")));
+    document.querySelectorAll(".assistant-error-footer a").forEach((el) => {
+      el.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(chatText("Cancri 模型回复失败"))}`;
+    });
+  });
   setComposerBusy(false);
   updateTokenExpiryNote();
   setInterval(updateTokenExpiryNote, 1000);

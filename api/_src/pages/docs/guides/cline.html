@@ -1,51 +1,47 @@
 ---
 title: Cline
-description: 在 Cline 中选择 OpenAI Compatible provider，让这个 VS Code 编程智能体使用 NexusVAI 的模型。
+description: 在 VS Code 中使用 NexusVAI 模型进行对话和执行智能体任务。
 tab: coding
 ---
-<p><a href="https://github.com/cline/cline">Cline</a> 是 VS Code 的开源 AI 编程扩展。选择 <strong>OpenAI Compatible</strong> provider 并填入 NexusVAI 的地址和 API 密钥，就能在 Cline 的对话和 Agent 任务中使用 NexusVAI 的模型。</p>
+<p>在 <a href="https://github.com/cline/cline">Cline</a> 中选择 <strong>OpenAI Compatible</strong> 服务商，输入自定义 Base URL 和模型 ID。</p>
 
-<h2 id="prerequisites">前提条件</h2>
+<h2 id="prerequisites">准备工作</h2>
 <ul>
 <li>已在 VS Code 中安装 Cline 扩展。</li>
-<li>一个 NexusVAI API 密钥，可以在<a href="/api/console/keys/">控制台</a>创建。</li>
-<li>要使用的模型 ID，例如 <code>gpt-6-astra</code> 或 <code>claude-opus-5-5</code>。</li>
+<li>一把 <a href="/api/console/keys/">NexusVAI API 密钥</a>和一个<a href="/api/docs/models/">模型 ID</a>。</li>
 </ul>
 
-<h2 id="configure">配置 provider</h2>
+<h2 id="configure">配置 Cline</h2>
 <ol>
-<li>在 VS Code 侧边栏打开 Cline，点击右上角的 <strong>设置</strong>（齿轮图标）。</li>
-<li><strong>API Provider</strong> 选择 <strong>OpenAI Compatible</strong>。</li>
-<li>按下表填写，然后保存。</li>
+<li>在 VS Code 侧边栏打开 Cline。选择右上角的齿轮图标。</li>
+<li>将 <strong>API Provider</strong> 设为 <strong>OpenAI Compatible</strong>。</li>
+<li>填写以下值并保存设置。</li>
 </ol>
 <table>
 <thead><tr><th>设置项</th><th>值</th></tr></thead>
 <tbody>
 <tr><td>Base URL</td><td><code>https://cn.nexusvai.xyz/v1</code></td></tr>
 <tr><td>API Key</td><td><code>cancri_sk_...</code></td></tr>
-<tr><td>Model ID</td><td>NexusVAI 模型 ID，例如 <code>gpt-6-astra</code>、<code>claude-opus-5-5</code></td></tr>
+<tr><td>Model ID</td><td><code>gpt-6.3-astra</code> 或 <code>claude-opus-5-6</code></td></tr>
 </tbody>
 </table>
 
-<h2 id="verify">验证配置</h2>
-<p>保存后点击 <strong>Verify</strong>，或给 Cline 发一条简短的消息，确认 Base URL、Key 和模型 ID 都有效。要确认请求确实到达 NexusVAI，查询这个 Key 最近的调用：</p>
-<pre data-lang="bash" data-title="确认请求已到达 NexusVAI">curl "https://cn.nexusvai.xyz/v1/balance?limit=5" \
+<h2 id="verify">验证连接</h2>
+<p>如果有 <strong>Verify</strong> 按钮，先点击它。向 Cline 提一个简短的问题。收到回复后，用同一把密钥查询最近的请求：</p>
+<pre data-lang="bash" data-title="查询最近的请求">curl "https://cn.nexusvai.xyz/v1/balance?limit=5" \
   -H "Authorization: Bearer cancri_sk_..."</pre>
-<p>字段说明见<a href="/api/docs/guides/coding-tools/#verify">验证请求是否到达 NexusVAI</a>。</p>
+<p>在 <a href="/api/docs/guides/coding-tools/#verify"><code>recent_usage.data</code></a> 中查找与您在 Cline 中输入的模型 ID 一致的新记录。</p>
 
 <h2 id="troubleshooting">排查问题</h2>
-<table>
-<thead><tr><th>现象</th><th>可能的原因</th><th>解决方法</th></tr></thead>
-<tbody>
-<tr><td><code>404 model_not_found</code></td><td>Model ID 与 <code>GET /v1/models</code> 不一致。</td><td>改成列表中的 id，注意大小写和连字符。</td></tr>
-<tr><td><code>421 relay_path_not_supported</code></td><td>Base URL 少了末尾的 <code>/v1</code>。</td><td>填 <code>https://cn.nexusvai.xyz/v1</code>。</td></tr>
-<tr><td><code>401 invalid_api_key</code></td><td>Key 填错或已撤销。</td><td>在控制台确认 Key 状态。</td></tr>
-</tbody>
-</table>
+<ul>
+<li><code>404 model_not_found</code>：将 <code>GET /v1/models</code> 返回的 ID 复制到 <strong>Model ID</strong>，保留大小写和连字符。</li>
+<li><code>421 relay_path_not_supported</code>：在 <strong>Base URL</strong> 末尾加上 <code>/v1</code>。</li>
+<li><code>401 invalid_api_key</code>：在控制台确认密钥已启用，将完整的值粘贴到 <strong>API Key</strong>。</li>
+</ul>
 
 <h2 id="next-steps">下一步</h2>
 <cards>
-<card href="/api/docs/models/" title="浏览模型">比较各模型的能力与价格。</card>
-<card href="/api/docs/guides/continue/" title="Continue" icon="cube">另一款支持 VS Code 与 JetBrains 的编程扩展。</card>
-<card href="/api/docs/guides/client-faq/" title="客户端常见问题">模型 ID、缓存与维护相关的排查。</card>
+<card href="/api/docs/models/" title="模型目录">比较模型的能力与价格。</card>
+<card href="/api/docs/guides/continue/" title="Continue" icon="cube">用 YAML 在 VS Code 或 JetBrains 中配置模型。</card>
+<card href="/api/docs/guides/client-faq/" title="客户端常见问题">查找其他客户端错误。</card>
 </cards>

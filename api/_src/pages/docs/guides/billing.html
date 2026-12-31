@@ -1,75 +1,68 @@
 ---
 title: 计费与余额
-description: API 按用量从余额扣费：请求开始前按预估金额预扣，结束后按实际 usage 结算，多退少补。
+description: 估算 API 费用，查看缓存价格，了解请求中断时的计费方式。
 ---
-<p>NexusVAI API 按用量计费。账户有余额就可以调用已定价的模型，每次调用从账户的 API 余额扣费；团队密钥从团队余额扣费，见<a href="/api/docs/guides/teams/">团队</a>。</p>
+<p>NexusVAI 按人民币收取 API 费用。个人密钥从您的 API 余额扣费。<a href="/api/docs/guides/teams/">团队密钥</a>从团队余额扣费。</p>
 
-<h2 id="pricing">按量计费</h2>
-<p>每个模型单独定价，价格见<a href="/api/docs/pricing/">价格</a>与<a href="/api/docs/models/">模型</a>页的模型卡片：</p>
-<ul>
-<li>多数模型按输入与输出 token 计费，单价以「元 / 百万 token」表示。</li>
-<li>命中缓存的输入 token 默认按输入单价的 1 折计算，Grok 4.5 为 1.5 折，Grok 4.6 / 4.7 为 2.5 折。各分组的读写计价见<a href="#prompt-caching">提示缓存</a>。</li>
-<li>部分能力按次计费，每次调用收取固定费用。</li>
-</ul>
-<p>扣费以响应中的 <code>usage</code> 为准，三种协议的计费规则相同。</p>
+<h2 id="pricing">计价单位</h2>
+<table>
+<thead><tr><th>计费方式</th><th>费用</th></tr></thead>
+<tbody>
+<tr><td>按 token</td><td>输入与输出分别按每百万 token 定价。缓存读取通常按输入单价的 0.1 倍计费。</td></tr>
+<tr><td>按次</td><td>每次调用收取固定费用，缓存命中不影响价格。</td></tr>
+</tbody>
+</table>
+<p>Chat Completions、Messages 和 Responses 使用相同的<a href="/api/docs/pricing/">模型价格</a>。请在<a href="/api/docs/models/">模型卡片</a>上查看您的模型 ID 对应的单价。</p>
 
 <h2 id="prededuction">预扣与结算</h2>
 <ol>
-<li><strong>预扣。</strong>请求发给模型之前，按「预估输入 token × 输入单价 + 输出上限 × 输出单价」预扣（按次计费的模型预扣单次价格）。输出上限就是你传入的 <code>max_tokens</code>（Responses 为 <code>max_output_tokens</code>）；没传时按该模型的最大输出 token 数。</li>
-<li><strong>余额不足时拒绝。</strong>余额低于预估金额时返回 <code>402 insufficient_balance</code>，请求不会发给模型，也不扣费。这个错误带 <code>x-should-retry: false</code>，充值后再试。</li>
-<li><strong>结算。</strong>请求结束后按实际 <code>usage</code> 结算，多退少补。实际费用超过预扣、余额又不够补足时，差额记为欠费，通过 <a href="/api/docs/guides/usage/"><code>GET /v1/balance</code></a> 的 <code>debt</code> 字段查看。</li>
+<li>将请求发给模型前，NexusVAI 预扣输入和输出的预估费用。按次计费的模型预扣单次价格。</li>
+<li>余额不足以支付预估费用时，API 返回 <code>402 insufficient_balance</code>，并带有 <code>x-should-retry: false</code>。请求终止，不扣费。请充值后再试。</li>
+<li>请求结束后，NexusVAI 按实际 <code>usage</code> 结算，多退少补。在 <a href="/api/docs/guides/usage/"><code>GET /v1/balance</code></a> 的 <code>debt</code> 字段中查看未付的差额。</li>
 </ol>
-<callout type="info"><p>余额较少时，给请求设置合理的 <code>max_tokens</code> 可以降低预扣金额，避免因为按模型最大输出预扣而收到 <code>402</code>。最终扣费只按实际用量计算，不受这个上限影响。</p></callout>
+<p>要降低预扣金额，请设置 <code>max_tokens</code>、<code>max_completion_tokens</code>（Chat Completions）或 <code>max_output_tokens</code>（Responses）。未设上限时，API 按模型公布的最大输出值预估。未公布最大值时，以及部分模型使用 Responses 时，按 4,000 token 预估。预估输入至少为 1,500 token，预估输出至少为 256 token。</p>
 
-<h2 id="what-gets-charged">哪些情况会扣费</h2>
+<h2 id="what-gets-charged">哪些请求会扣费？</h2>
 <table>
-<thead><tr><th>情况</th><th>是否扣费</th></tr></thead>
+<thead><tr><th>结果</th><th>扣费方式</th></tr></thead>
 <tbody>
-<tr><td>请求成功</td><td>按 <code>usage</code> 扣费</td></tr>
-<tr><td>返回 4xx 或 5xx 错误</td><td>不扣费，预扣金额全部退回</td></tr>
-<tr><td>流式输出中途被截断，流末尾收到 <code>stream_incomplete_billed</code></td><td>按已经产生的 token 扣费</td></tr>
-<tr><td>流式输出因模型侧故障中断，收到 <code>model_temporary_failure</code> 或 <code>upstream_stream_interrupted</code></td><td>不扣费</td></tr>
-<tr><td>请求已发给模型后，你主动断开连接（包括中途停止流式输出）</td><td>按已经产生的 token 扣费；还没有输出时只收输入部分</td></tr>
-<tr><td>用 Messages 端点非流式调用 Claude 5.5、5.6 或 Fable 5.2，中途断开连接</td><td>模型会继续生成到结束，按完整的实际用量扣费</td></tr>
-<tr><td>请求发出后 2 秒内、模型还没开始响应时断开</td><td>不扣费</td></tr>
+<tr><td>请求成功</td><td>按实际用量或固定单价扣费</td></tr>
+<tr><td>其他 HTTP 4xx 或 5xx</td><td>不扣费。NexusVAI 全额退回预扣金额。</td></tr>
+<tr><td>Messages 或 Responses 返回 <code>502 invalid_tool_call</code></td><td>按输入 token 和出错前已生成的输出扣费</td></tr>
+<tr><td>流中出现 <code>model_temporary_failure</code> 或 <code>upstream_stream_interrupted</code></td><td>在结算前出错时不扣费。请查看 <a href="/api/docs/guides/usage/#query-balance"><code>recent_usage</code></a> 中的 <code>cost</code>。</td></tr>
+<tr><td><code>stream_incomplete_billed</code></td><td>按中断前已用的 token 扣费</td></tr>
+<tr><td>请求发给模型后不到 2 秒，且模型尚未响应时，您断开连接</td><td>不扣费</td></tr>
+<tr><td>请求发给模型至少 2 秒后，且模型尚未响应时，您断开连接</td><td>按预估的输入 token 扣费。原生 Messages 请求见下方。</td></tr>
+<tr><td>您停止流式输出</td><td>按输入 token 和已生成的输出扣费</td></tr>
+<tr><td>您通过 Messages 非流式调用 Claude 5.5 标准版、Claude 5.6 或 Claude Fable 5.2，在 2 秒后或模型开始响应后断开连接</td><td>模型继续生成。您按完整用量付费。</td></tr>
 </tbody>
 </table>
-<p>这样设计是因为模型收到请求后就开始消耗算力。需要取消时，尽量在请求刚发出时取消。</p>
 
 <h2 id="prompt-caching">提示缓存</h2>
-<p>支持缓存的模型会自动缓存请求的前缀。缓存读取（命中）按实际命中的输入 token 结算，无需配置。各 Model ID 的缓存命中价见<a href="/api/docs/pricing/">价格</a>页。</p>
-<ul>
-<li><strong>Claude 5.5。</strong>每百万 token 的输入 / 输出价格分别为：<a href="/api/docs/models/detail/?model=claude-opus-5-5">Opus</a> ¥3 / ¥15，<a href="/api/docs/models/detail/?model=claude-sonnet-5-5">Sonnet</a> ¥1.5 / ¥7.5，<a href="/api/docs/models/detail/?model=claude-haiku-5-5">Haiku</a> ¥0.075 / ¥0.375。Haiku 单次输入超过 100,000 token 时，整笔按长档 ¥0.375 / ¥1.875 计费。缓存读取按所在档输入单价的 0.1 倍计费，1 小时档写入按 2 倍计费，其余写入（含 5 分钟档）按 1.25 倍计费。同一写入 token 只按一档计费，不保证缓存保留整小时。</li>
-<li><strong>特殊缓存系数。</strong>按次计费的模型（如 Gemini 系列）不区分缓存；Grok 4.5、4.6、4.7 分别按所处上下文档输入单价的 0.15、0.25、0.25 倍计费。Grok 三款单次输入达到 200,000 token 后，整笔按长档计费，每百万 token 输入 ¥0.58、输出 ¥1.78；短档输入 ¥0.29、输出 ¥0.89。</li>
-<li><strong>命中条件。</strong>请求前缀必须完全一致、长度达到模型的最低要求，而且此前写入的缓存仍然有效。把固定不变的内容（系统提示、工具定义、长文档）放在前面、把变化的内容放在后面，更容易命中。</li>
-<li><strong><code>cache_control</code>。</strong>Messages 端点的 Claude 5.5、5.6 和 Fable 5.2 接受 <code>cache_control</code>；没有设置时自动缓存。实际命中量和写入档位以响应的 <code>usage</code> 为准，不保证与你指定的断点或有效期一致。其他模型忽略这个字段。</li>
-<li><strong>避免整段重写。</strong>修改系统提示、工具定义或较早的消息，会让改动位置之后的缓存全部失效，并按写入价重新计费。每轮在工具结果后面追加会变化的内容（如时间、状态提示），也可能只命中开头的系统提示和工具定义。上下文越长，一次重写的费用越高。</li>
-<li><strong>usage 显示缓存命中。</strong>Chat Completions 返回 <code>prompt_tokens_details.cached_tokens</code>（有缓存写入时另带 <code>cached_creation_tokens</code>），Messages 返回 <code>cache_read_input_tokens</code> 与 <code>cache_creation_input_tokens</code>，Responses 返回 <code>input_tokens_details.cached_tokens</code>。这些都是实际 token 数，扣费按缓存价另算，可以用 <code>GET /v1/balance</code> 返回的 <code>cost</code> 或控制台的<a href="/api/console/usage/">用量</a>页核对。</li>
-</ul>
+<p>把系统提示、工具定义和长文档放在开头。把会变化的内容放在最后。缓存命中要求前缀完全一致、达到模型的最低长度且缓存仍有效。修改前缀可能从首处改动开始重新收取写入费用。</p>
+<table>
+<thead><tr><th>模型</th><th>每百万 token 输入 / 输出</th><th>缓存相对输入单价的倍率</th></tr></thead>
+<tbody>
+<tr><td>Claude 5.5 标准版</td><td><a href="/api/docs/models/detail/?model=claude-opus-5-5">Opus</a> ¥3 / ¥15<br><a href="/api/docs/models/detail/?model=claude-sonnet-5-5">Sonnet</a> ¥1.5 / ¥7.5<br><a href="/api/docs/models/detail/?model=claude-haiku-5-5">Haiku</a> ¥0.075 / ¥0.375</td><td>缓存读取按 0.1 倍计费。1 小时档写入按 2 倍计费。其余写入（含 5 分钟档）按 1.25 倍计费。</td></tr>
+<tr><td>Claude 5.5 quick</td><td><a href="/api/docs/models/detail/?model=claude-opus-5-5-quick">Opus</a> ¥0.4 / ¥2<br><a href="/api/docs/models/detail/?model=claude-sonnet-5-5-quick">Sonnet</a> ¥0.2 / ¥1</td><td>缓存读取按 0.1 倍计费。写入按 1.65 倍计费（每百万 token：Opus ¥0.66，Sonnet ¥0.33）。quick 不承诺 1 小时档写入。</td></tr>
+<tr><td>Grok 4.5、4.6 和 4.7</td><td>输入少于 200,000 token：¥0.29 / ¥0.89<br>达到 200,000 token：整笔 ¥0.58 / ¥1.78</td><td>4.5 的缓存读取按 0.15 倍计费，4.6 和 4.7 按 0.25 倍计费。</td></tr>
+</tbody>
+</table>
+<p>Haiku 5.5 单次输入超过 100,000 token 时，整笔按较高档位计费：每百万 token 输入 ¥0.375、输出 ¥1.875。缓存按对应档位的输入单价计算。</p>
+<p>Messages 上的 Claude 5.5 标准版、Claude 5.6 和 Claude Fable 5.2 接受 <code>cache_control</code>。省略时，API 自动设置 1 小时缓存断点。其他模型忽略这个字段。每个写入 token 只按一档计费。1 小时档写入不保证缓存保留整小时。</p>
+<p>在 Responses 上，如果模型按时长报告缓存写入，30 分钟档按输入价的 1.25 倍计费，12 小时档按 2.5 倍计费。各 API 返回的缓存计数见<a href="/api/docs/guides/usage/#response-usage">用量字段</a>。</p>
 
-<h2 id="free-and-unpriced">免费模型与未定价模型</h2>
-<ul>
-<li><strong>免费模型</strong>不扣余额，但计入每 24 小时 1 亿 token 的免费额度，并受速率限制约束。见<a href="/api/docs/guides/free-tier/">免费模型与免费额度</a>。</li>
-<li><strong>未定价的模型</strong>不可调用，返回 <code>402 model_not_priced</code>。请换用其他模型。</li>
-</ul>
+<h2 id="free-and-unpriced">免费与未定价模型</h2>
+<p>免费模型费用为 ¥0。除豁免情况外，仍适用<a href="/api/docs/guides/rate-limits/">速率限制</a>和每 24 小时 100,000,000 token 的<a href="/api/docs/guides/free-tier/">免费额度</a>。未定价模型返回 <code>402 model_not_priced</code>。请换用其他模型。</p>
 
 <h2 id="api-balance-and-plans">API 余额与套餐</h2>
-<ul>
-<li>API 调用只从 API 余额扣费。网页对话与 Cancri Code 的套餐额度不能用于 API。</li>
-<li>反过来，如果你订阅了套餐且当期套餐额度已用完，网页对话与 Cancri Code 超出的部分会按量从同一份余额扣除。桌面端的搜索、图片识别、语音输入与朗读如何计价，见<a href="/api/docs/guides/desktop-tool-pricing/">桌面端工具计费</a>。</li>
-<li>团队密钥只从团队余额扣费，不会动用成员的个人余额。</li>
-</ul>
+<p>API 请求不能使用套餐额度。有效套餐的额度用完后，NexusV Chat 和 Cancri Code 超出的费用从您的个人 API 余额扣除。参见<a href="/api/docs/guides/desktop-tool-pricing/">桌面端工具计费</a>。</p>
 
 <h2 id="top-up">充值</h2>
-<p>在控制台的<a href="/api/console/billing/">账单</a>页购买充值卡，兑换卡密后立即到账。充值后继续使用原来的密钥即可。</p>
-<p>累计充值达到门槛时，速率限制档位会自动提升，见<a href="/api/docs/guides/rate-limits/#tiers">速率限制</a>。代金券与赠送额度不计入累计充值。</p>
+<p>在<a href="/api/console/billing/">账单页</a>购买充值卡并兑换卡密。充值立即到账。您可以继续使用现有密钥。累计充值每达到一档门槛，您的<a href="/api/docs/guides/rate-limits/#tiers">限速档位</a>就会提升。代金券和赠送额度不计入。</p>
 
-<h2 id="check-balance">查看余额与扣费</h2>
-<p>调用 <a href="/api/docs/guides/usage/"><code>GET /v1/balance</code></a> 可以查询账户余额、欠费、当前密钥的限额，以及当前密钥最近的调用记录与每次扣费。也可以在控制台的<a href="/api/console/billing/">账单</a>页和<a href="/api/console/usage/">用量</a>页查看。</p>
+<h2 id="check-balance">核对扣费</h2>
+<p>使用 <code>GET /v1/balance</code> 查看余额、欠费、密钥限额和最近扣费。在<a href="/api/console/usage/">用量</a>页查看多把密钥的消费。</p>
 
-<h2 id="next-steps">下一步</h2>
-<cards>
-<card href="/api/docs/pricing/" title="价格" icon="cube">每个模型的输入、输出与按次价格。</card>
-<card href="/api/docs/guides/usage/" title="查询余额与用量" icon="bolt">用 <code>GET /v1/balance</code> 查看余额和最近的扣费。</card>
-<card href="/api/docs/guides/rate-limits/" title="速率限制" icon="bolt">累计充值如何决定 RPM 与 TPM。</card>
-</cards>
+<h2 id="next-steps">相关指南</h2>
+<p><a href="/api/docs/pricing/">价格</a> · <a href="/api/docs/guides/usage/">查询余额与用量</a> · <a href="/api/docs/guides/rate-limits/">速率限制</a></p>

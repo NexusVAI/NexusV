@@ -2,6 +2,7 @@
 (function (root) {
   "use strict";
 
+  var locale = root.NexusLang ? root.NexusLang.locale() : "zh-CN";
   var COPY = {
     zh: {
       columns: ["时间", "模型 / 状态", "缓存命中率", "输入 / 输出", "首字 / 耗时", "成本", "参数", "速度", "请求 IP", "密钥昵称"],
@@ -60,7 +61,7 @@
 
   function tokens(value) {
     var n = nonnegative(value);
-    return n === null ? "—" : n.toLocaleString("en-US", { maximumFractionDigits: 0 });
+    return n === null ? "—" : n.toLocaleString(locale, { maximumFractionDigits: 0 });
   }
 
   function seconds(value) {
@@ -124,7 +125,7 @@
     var speedHint = m.speedMode === "stream" ? copy.streamSpeed : m.speedMode === "nonstream" ? copy.nonstreamSpeed : copy.unknown;
 
     var charged = m.cost;
-    var cost = charged === null ? missing(copy) : "¥" + (charged / 1000000).toLocaleString("en-US", {
+    var cost = charged === null ? missing(copy) : "¥" + (charged / 1000000).toLocaleString(locale, {
       minimumFractionDigits: charged > 0 && charged < 100 ? 6 : 4,
       maximumFractionDigits: charged > 0 && charged < 100 ? 6 : 4,
     });
@@ -136,8 +137,8 @@
     var mode = typeof r.stream === "boolean" ? esc(r.stream ? copy.stream : copy.nonstream) : missing(copy);
     var date = r.created_at ? new Date(r.created_at) : null;
     var validDate = date && isFinite(date.getTime());
-    var time = validDate ? date.toLocaleTimeString("en-GB", { hour12: false }) : "—";
-    var day = validDate ? date.toLocaleDateString("en-CA") : "—";
+    var time = validDate ? date.toLocaleTimeString(locale, { hourCycle: "h23" }) : "—";
+    var day = validDate ? date.toLocaleDateString(locale) : "—";
     var status = nonnegative(r.status_code);
     var ok = status !== null && status >= 200 && status < 400;
     var safety = status === 451;
@@ -154,7 +155,7 @@
 
     return (isNew ? '<tr class="cnc-log-row--new">' : '<tr>') +
       '<td><div class="cnc-log-primary cnc-log-mono">' + esc(time) + '</div><div class="cnc-log-secondary cnc-log-date">' + esc(day) + '</div></td>' +
-      '<td><div class="cnc-log-primary cnc-log-model" title="' + esc(r.model) + '">' + esc(r.model || "—") + '</div><div class="cnc-log-secondary cnc-log-result">' + statusHtml + '</div></td>' +
+      '<td><div class="cnc-log-primary cnc-log-model" data-no-i18n title="' + esc(r.model) + '">' + esc(r.model || "—") + '</div><div class="cnc-log-secondary cnc-log-result">' + statusHtml + '</div></td>' +
       '<td title="' + esc(copy.cacheHint) + '">' + cacheCell + '</td>' +
       '<td><div class="cnc-log-primary cnc-log-mono" aria-label="' + esc(copy.columns[3]) + '">' + tokens(input) + '<span class="cnc-log-separator"> / </span>' + tokens(output) + '</div>' +
         '<div class="cnc-log-secondary cnc-log-cache-detail"><span>' + esc(copy.cache) + '</span> ' +
@@ -166,7 +167,7 @@
         (typeof r.stream === "boolean" ? '<span class="cnc-log-mode-dot" aria-hidden="true"></span>' : "") + mode + '</div></td>' +
       '<td title="' + esc(speedHint) + '"><div class="cnc-log-primary cnc-log-mono">' + (speed === null ? missing(copy) : speed.toFixed(1)) + '</div><div class="cnc-log-secondary">token/s</div></td>' +
       '<td class="cnc-log-mono cnc-log-ip" title="' + esc(r.ip) + '">' + (r.ip ? esc(r.ip) : missing(copy)) + '</td>' +
-      '<td class="cnc-log-key" title="' + esc(r.key_name) + '">' + (r.key_name ? esc(r.key_name) : missing(copy)) + '</td>' +
+      '<td class="cnc-log-key" data-no-i18n title="' + esc(r.key_name) + '">' + (r.key_name ? esc(r.key_name) : missing(copy)) + '</td>' +
       '</tr>';
   }
 
@@ -190,7 +191,7 @@
     var sort = options && options.sort;
     var isNew = options && typeof options.isNew === "function" ? options.isNew : null;
     var hints = { 2: copy.cacheHint, 4: copy.timingHint, 5: copy.cost };
-    var widths = [8, 15, 9, 15, 9, 8, 7, 7, 12, 10];
+    var widths = copy === COPY.en ? [8, 14, 9, 14, 11, 8, 8, 7, 11, 10] : [8, 15, 9, 15, 9, 8, 7, 7, 12, 10];
     return '<div class="cnc-log-scroll" role="region" tabindex="0" aria-label="' + esc(copy.scroll) + '">' +
       '<table class="cnc-log-table cnc-log-table--detail"><caption class="cnc-log-sr-only">' + esc(copy.caption) + '</caption><colgroup>' +
       widths.map(function (width) { return '<col style="width:' + width + '%">'; }).join("") + '</colgroup><thead><tr>' +

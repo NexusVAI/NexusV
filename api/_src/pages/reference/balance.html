@@ -1,7 +1,7 @@
 ---
 title: 查询余额与用量
 fullTitle: 查询余额与用量（GET /v1/balance）| NexusVAI Developers
-description: 返回账户余额、当前密钥的用量上限，以及当前密钥最近的调用记录与每次扣费。不计费。
+description: 查询账户余额、API 密钥上限和最近请求的费用。
 layout: wide
 tab: reference
 transform: true
@@ -26,9 +26,7 @@ js: /api/assets/reference.js
 <div class="stldocs-method-content-column _contentColumn_1btwc_16">
 
 <div class="stldocs-method-description _description_1btwc_20"><div class="ref-prose">
-<p>返回账户的可用余额、当前密钥的用量上限，以及当前密钥最近的调用记录与每次的实际扣费。它会校验密钥，所以也是检查密钥是否有效的推荐方式。</p>
-<p>这个端点不计费，也不计入推理接口的 RPM 与 TPM，但每个账户每分钟最多调用 30 次。使用团队密钥时返回团队余额。更多用法见<a href="/api/docs/guides/usage/">查询余额与用量</a>。</p>
-<callout type="warning"><p>任何持有密钥的人都能查询账户余额。不要把密钥交给不应看到余额的人。</p></callout>
+<p>查询账户余额、此 API 密钥的上限和最近的费用。任何持有密钥的人都能看到账户余额。此请求免费验证您的密钥，不计入文本生成的速率限制。</p>
 </div></div>
 
 <div class="stldocs-method-info _info_1btwc_39">
@@ -38,7 +36,7 @@ js: /api/assets/reference.js
 <div class="stldocs-method-parameters _properties_1btwc_61" data-stldocs-property-group="headers"><div class="stldocs-properties _properties_mjoyi_119">
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="header-authorization">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">Authorization</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span><span class="ref-flag" data-flag="required">必填</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p><code>Bearer cancri_sk_…</code>，也可以改用 <code>x-api-key</code>。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>您的 API 密钥，格式为 <code>Bearer cancri_sk_…</code>。您也可以通过 <code>x-api-key</code> 发送密钥。</p></div>
 </div></div>
 </div></div>
 </div>
@@ -48,7 +46,7 @@ js: /api/assets/reference.js
 <div class="stldocs-method-parameters _properties_1btwc_61" data-stldocs-property-group="query"><div class="stldocs-properties _properties_mjoyi_119">
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="query-limit">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">limit</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">integer</span></span><span class="ref-flag" data-flag="optional">可选</span><span class="ref-default">默认 20</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>返回最近调用记录的条数，取值为 0–100 的整数。传 <code>0</code> 时只返回余额，不返回调用记录。超出范围或不是整数时返回 <code>400 invalid_limit</code>。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>返回最近请求的最大条数，范围为 0 到 100。设为 <code>0</code> 时，<code>recent_usage.data</code> 为空数组。</p></div>
 </div></div>
 </div></div>
 </div>
@@ -64,22 +62,22 @@ js: /api/assets/reference.js
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-balance">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">balance</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">number</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>可用余额，单位为元。个人密钥返回账户的 API 额度余额（该账户下所有个人密钥共用）；团队密钥返回所属团队的余额。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>可用余额，单位为人民币元。个人密钥共用您的账户余额，团队密钥共用团队余额。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-debt">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">debt</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">number</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>欠费金额，单位为元，通常为 0。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>欠费金额，单位为人民币元，通常为 <code>0</code>。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4">
 <details class="stldocs-expander _disclosure_mjoyi_138">
 <summary class="stldocs-expander-summary _summary_mjoyi_12"><span class="stldocs-expander-summary-icon _icon_mjoyi_143" aria-hidden="true"></span><div class="stldocs-expander-summary-content _summaryContent_mjoyi_12"><div class="stldocs-property-info _info_mjoyi_16" id="returns-key_limits">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">key_limits</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">object</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>当前密钥在<a href="/api/console/keys/">控制台</a>设置的累计上限与用量。没有设置的上限返回 <code>null</code>；没有上限时，已用量最多有约 60 秒延迟。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>此密钥的累计用量和您在<a href="/api/console/keys/">控制台</a>设置的上限。未设置上限时，用量可能延迟约 60 秒。</p></div>
 </div></div></summary>
 <div class="stldocs-expander-content _disclosureContent_mjoyi_189"><div class="stldocs-property-children _children_mjoyi_192"><div class="stldocs-properties _properties_mjoyi_119">
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-key_limits-max_total_tokens">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">max_total_tokens</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">integer or null</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>累计 token 上限。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>累计 token 上限，未设置时为 <code>null</code>。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-key_limits-used_total_tokens">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">used_total_tokens</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">integer</span></span></div>
@@ -91,11 +89,11 @@ js: /api/assets/reference.js
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-key_limits-max_request_count">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">max_request_count</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">integer or null</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>累计请求数上限。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>累计请求数上限，未设置时为 <code>null</code>。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-key_limits-used_request_count">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">used_request_count</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">integer</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>已用请求数。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>已发送的请求数。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-key_limits-remaining_request_count">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">remaining_request_count</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">integer or null</span></span></div>
@@ -108,41 +106,41 @@ js: /api/assets/reference.js
 <details class="stldocs-expander _disclosure_mjoyi_138">
 <summary class="stldocs-expander-summary _summary_mjoyi_12"><span class="stldocs-expander-summary-icon _icon_mjoyi_143" aria-hidden="true"></span><div class="stldocs-expander-summary-content _summaryContent_mjoyi_12"><div class="stldocs-property-info _info_mjoyi_16" id="returns-recent_usage">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">recent_usage</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">object</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p><code>{"object": "list", "data": […]}</code>：当前密钥最近的调用记录，按时间倒序，只包含这一把密钥的记录。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>使用此密钥发送的请求列表，最新的排在前面。格式为 <code>{"object": "list", "data": […]}</code>。</p></div>
 </div></div></summary>
 <div class="stldocs-expander-content _disclosureContent_mjoyi_189"><div class="stldocs-property-children _children_mjoyi_192">
 <div class="stldocs-property-annotation _annotation_mjoyi_80"><code>data</code> 中每一项的字段：</div>
 <div class="stldocs-properties _properties_mjoyi_119">
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-recent_usage-model">
-<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">model</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span></div>
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">model</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string or null</span></span></div>
 <div class="stldocs-property-description _description_mjoyi_68"><p>调用的模型 ID。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-recent_usage-prompt_tokens">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">prompt_tokens</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">integer</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>输入 token 数。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>计费的输入 token 数。缓存写入按价格倍率折算。对于 <code>gpt-live-1</code>，此值为秒数。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-recent_usage-completion_tokens">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">completion_tokens</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">integer</span></span></div>
 <div class="stldocs-property-description _description_mjoyi_68"><p>输出 token 数。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-recent_usage-status_code">
-<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">status_code</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">integer</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>该次调用的 HTTP 状态码。</p></div>
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">status_code</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">integer or null</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>结算时记录的状态码。返回 <code>502 invalid_tool_call</code> 且已计费的请求，此值可能为 <code>200</code>。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-recent_usage-cost">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">cost</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">number or null</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>该次调用的实际扣费，单位为元，保留 6 位小数，已计入缓存折扣。免费模型与缓存命中为 <code>0</code>；请求仍在结算中时为 <code>null</code>，求和时不要把它当作 0。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>计入缓存折扣后的费用，单位为人民币元，精确到小数点后 6 位。免费请求和完整响应缓存命中的费用为 <code>0</code>；<code>null</code> 表示费用尚未结算或暂时无法获取。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-recent_usage-created_at">
-<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">created_at</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>调用时间，ISO 8601（UTC）。</p></div>
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">created_at</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string or null</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>请求的 UTC 时间，格式为 ISO 8601。</p></div>
 </div></div>
 </div>
 </div></div>
 </details>
 </div>
 </div></div>
-<p class="ref-section-foot">响应带 <code>Cache-Control: no-store, private</code>。</p>
+<p class="ref-section-foot">密钥和 <code>limit</code> 相同时，API 可在 10 秒内复用查询结果。响应包含 <code>Cache-Control: no-store, private</code>。</p>
 </div>
 
 <div class="_section_1btwc_47" id="errors">
@@ -150,25 +148,26 @@ js: /api/assets/reference.js
 <div class="stldocs-method-parameters _properties_1btwc_61" data-stldocs-property-group="errors"><div class="stldocs-properties _properties_mjoyi_119">
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-invalid_limit">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">invalid_limit</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">400</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p><code>limit</code> 不是 0–100 的整数。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>将 <code>limit</code> 设为 0 到 100 之间的整数。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-invalid_api_key">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">invalid_api_key</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">401</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>密钥缺失、无效或已撤销。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>API 密钥缺失、无效或已撤销。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-account_suspended">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">account_suspended</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">403</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>账户已被限制使用。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>账户已暂停使用。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-rate_limit_exceeded">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">rate_limit_exceeded</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">429</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>同一账户每分钟查询超过 30 次，带 <code>Retry-After: 60</code>。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>账户超出每分钟 30 次余额查询的默认上限。按 <code>Retry-After: 60</code> 等待 60 秒后重试。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-service_unavailable">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">service_unavailable</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">503</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>认证或余额服务暂时不可用，可以重试。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>认证或余额服务暂时不可用。响应包含 <code>Retry-After</code> 时，等待指定时间后重试。</p></div>
 </div></div>
 </div></div>
+<p class="ref-section-foot"><code>429 auth_rate_limited</code> 见 <a href="/api/reference/#errors">API 错误</a>。示例见<a href="/api/docs/guides/usage/">查询余额与用量</a>。</p>
 </div>
 
 </div>
@@ -233,7 +232,7 @@ console.log(data.balance, data.currency);</pre>
 </div>
 
 <div class="stldocs-method-response-column _responses_1btwc_72">
-<h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>返回示例</span></h5>
+<h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>响应示例</span></h5>
 <pre data-lang="json" data-title="响应示例">{
   "object": "balance",
   "currency": "CNY",

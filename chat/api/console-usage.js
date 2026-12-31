@@ -5,10 +5,12 @@
   const date=ms=>new Date(ms+SH).toISOString().slice(0,10);
   const midnight=d=>Date.parse(d+'T00:00:00+08:00');
   const today=()=>date(Date.now());
-  const num=n=>n==null?'—':Number(n).toLocaleString('zh-CN',{maximumFractionDigits:1});
-  const money=m=>m==null?'—':'¥'+(m/1e6).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:m!==0&&Math.abs(m)<10000?6:2});
+  const locale=root.NexusLang?root.NexusLang.locale():'zh-CN';
+  const tr=text=>root.NexusLang?root.NexusLang.t(text):text;
+  const num=n=>n==null?'—':Number(n).toLocaleString(locale,{maximumFractionDigits:1});
+  const money=m=>m==null?'—':'¥'+(m/1e6).toLocaleString(locale,{minimumFractionDigits:2,maximumFractionDigits:m!==0&&Math.abs(m)<10000?6:2});
   const compact=n=>n>=1e6?num(n/1e6)+'M':n>=1000?num(n/1000)+'k':num(n);
-  const metrics={requests:['请求数','calls',num],input:['输入 Token','tokens',num],tokens:['Token','tokens',num],cost:['费用','spend',money],wallet:['钱包扣费','spend',money],plan:['套餐抵扣','tokens',money]};
+  const metrics={requests:[tr('请求数'),'calls',num],input:[tr('输入 Token'),'tokens',num],tokens:['Token','tokens',num],cost:[tr('费用'),'spend',money],wallet:[tr('钱包扣费'),'spend',money],plan:[tr('套餐抵扣'),'tokens',money]};
   const zero=()=>({requests:0,input:0,output:0,tokens:0,wallet:0,plan:0,cost:0});
   const sum=(a,b)=>a==null||b==null?null:a+b;
   function series(report, range, now=Date.now()) {
@@ -21,7 +23,8 @@
       const next=unit==='month'?Date.UTC(year,m+1,1)-SH:at+(unit==='hour'?HOUR:DAY);
       const b=indexed.get(at)||zero(), v={...b,tokens:b.input+b.output,cost:sum(b.wallet,b.plan)};
       const iso=date(at), hour=String(d.getUTCHours()).padStart(2,'0')+':00';
-      const label=unit==='hour'?iso+' '+hour:unit==='month'?iso.slice(0,7):iso;
+      const day=d.toLocaleDateString(locale,{timeZone:'UTC',year:'numeric',month:'short',day:unit==='month'?undefined:'numeric'});
+      const label=unit==='hour'?day+' '+hour:day;
       rows.push({label,tick:unit==='hour'?hour:unit==='month'?label:iso.slice(5).replace('-','/'),v:at>now?null:v});
       if (at<=now) for(const key of Object.keys(total)) total[key]=sum(total[key],v[key]);
       t=next;
@@ -42,7 +45,8 @@
     const dialog=document.createElement('dialog'); dialog.className='cu-calendar'; dialog.setAttribute('aria-label','选择日期范围');
     dialog.innerHTML='<form><div class="cu-presets"></div><div class="cu-dates"><label>开始日期<input type="date" name="from" required></label><label>结束日期<input type="date" name="to" required></label></div><footer><button type="button" data-close>取消</button><button class="cu-primary">应用</button></footer></form>';
     document.body.append(dialog); const form=dialog.firstElementChild, a=form.elements.from,b=form.elements.to;
-    function caption() {button.querySelector('[data-range-text]').textContent=from===to?from.replaceAll('-','/'):from.replaceAll('-','/')+' – '+to.replaceAll('-','/');}
+    const formatDate=iso=>new Date(iso).toLocaleDateString(locale,{timeZone:'UTC'});
+    function caption() {button.querySelector('[data-range-text]').textContent=from===to?formatDate(from):formatDate(from)+' – '+formatDate(to);}
     button.addEventListener('click',()=>{
       a.value=from;b.value=to; a.max=b.max=today(); b.min=a.value;
       const shortcuts=dialog.querySelector('.cu-presets');shortcuts.replaceChildren();

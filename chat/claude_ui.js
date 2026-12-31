@@ -12,6 +12,8 @@
 (function () {
     'use strict';
 
+    function uiText(zh) { return window.NexusLang ? window.NexusLang.t(zh) : zh; }
+    function uiLocale() { return window.NexusLang ? window.NexusLang.locale() : 'zh-CN'; }
     var ONBOARDING_DISMISSED_KEY = 'cancri_getting_started_dismissed_v1';
     var ONBOARDING_COMPLETED_KEY = 'cancri_getting_started_completed_v1';
     // 2026-08-11：'cancriCode'（下载 Cancri-code）暂时从清单下掉，两个 HTML 里的按钮已一并移除。
@@ -210,6 +212,7 @@
             card.style.top = Math.round(top) + 'px';
         }
         applyTitles();
+        window.NexusLang?.onChange(function () { hideCard(); applyTitles(); });
         sidebar.addEventListener('pointerover', function (event) {
             const row = event.target.closest('.nav-row');
             if (row && sidebar.contains(row)) showCard(row);
@@ -377,7 +380,7 @@
             const isChatting = homeView.classList.contains('chatting');
             document.body.classList.toggle('is-chatting', homeView.classList.contains('active') && isChatting);
             if (!isChatting) {
-                titleEl.textContent = '新聊天';
+                titleEl.textContent = uiText('新聊天');
                 delete titleEl.dataset.savedTitle;
                 return;
             }
@@ -387,12 +390,15 @@
                 return;
             }
             const t = pickFirstUserText();
-            titleEl.textContent = t || '新聊天';
+            titleEl.textContent = t || uiText('新聊天');
         }
 
         update();
+        window.NexusLang?.onChange(function () {
+            if (!titleEl.dataset.savedTitle && !homeView.classList.contains('chatting')) update();
+        });
 
-        document.addEventListener('cancri:title-updated', function (e) {
+        window.addEventListener('cancri:title-updated', function (e) {
             const title = (e.detail && e.detail.title) || '';
             if (title) {
                 titleEl.dataset.savedTitle = title;
@@ -561,7 +567,7 @@
             const matched = projects.filter(function (p) {
                 return p.name.toLowerCase().includes(query);
             }).slice(0, 10).map(function (p) {
-                return { text: '项目 · ' + p.name, projectId: p.id };
+                return { text: p.name, projectId: p.id };
             });
             historyItems.forEach(function (el) {
                 const text = ((el.querySelector('.recent-item-title') || el).textContent || '').trim();
@@ -579,7 +585,7 @@
                 });
                 return '<div class="claude-search-row" role="button" tabindex="0" data-idx="' + idx + '">' +
                     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' +
-                    '<span class="claude-search-row-title">' + safeText + '</span>' +
+                    (m.projectId ? '<span>项目 ·</span>' : '') + '<span class="claude-search-row-title">' + safeText + '</span>' +
                     '</div>';
             }).join('');
             // 点击某行触发原历史条目的 click
@@ -946,6 +952,14 @@
         updateQuotaSection(sub);
     }
 
+    window.NexusLang?.onChange(function () {
+        const copy = document.getElementById('claudeBillingCopy');
+        if (copy && latestTierSubscription) renderBillingCopyInto(copy, latestTierSubscription);
+        document.querySelectorAll('[data-settings-time]').forEach(function (el) {
+            const d = new Date(Number(el.dataset.settingsTime));
+            el.textContent = el.dataset.timeKind === 'usage' ? fmtUsageWhen(d) : fmtDate(d);
+        });
+    });
     function renderBillingCopyInto(copy, sub) {
         // 2026-07-04 套餐制 plan_v4：只显示套餐额度（档位+剩余），不显示 API 额度。
         if (sub.billing_mode_chat === 'plan_v4') {
@@ -957,7 +971,7 @@
                     + '<span class="claude-tier-chip is-paid" style="margin-left:8px;vertical-align:middle">' + lbl.toUpperCase() + '</span>'
                     + '。套餐额度剩余 <strong style="font-size:15px">' + fmtPlanCny(p4.remaining_cny) + '</strong>'
                     + '（月度 ' + fmtPlanCny(p4.allowance_cny) + '）'
-                    + (p4.period_end ? '。本期至 ' + new Date(p4.period_end).toLocaleDateString('zh-CN') : '');
+                    + (p4.period_end ? '。本期至 ' + new Date(p4.period_end).toLocaleDateString(uiLocale()) : '');
             } else {
                 copy.setAttribute('data-tier-state', 'free');
                 copy.innerHTML = '您当前<strong>未订阅套餐</strong>'
@@ -979,7 +993,7 @@
                 ? sub.days_remaining + ' 天剩余'
                 : '已激活';
             var exp = sub.expires_at
-                ? new Date(sub.expires_at).toLocaleDateString('zh-CN')
+                ? new Date(sub.expires_at).toLocaleDateString(uiLocale())
                 : '';
             var plan = sub.plan_code || 'pro';
             var planLabel = PLAN_LABEL_FOR_BILLING[plan] || 'Pro';
@@ -1019,7 +1033,7 @@
             if (usedEl) usedEl.textContent = fmtPlanCny(used);
             if (metaEl) metaEl.textContent = '已用 ' + fmtPlanCny(used) + ' / 月度额度 ' + fmtPlanCny(total)
                 + ' · 剩余 ' + fmtPlanCny(remain)
-                + (p4.period_end ? ' · 本期至 ' + new Date(p4.period_end).toLocaleDateString('zh-CN') : '');
+                + (p4.period_end ? ' · 本期至 ' + new Date(p4.period_end).toLocaleDateString(uiLocale()) : '');
             if (barEl) barEl.style.width = (total > 0 ? Math.max(0, Math.min(100, used / total * 100)) : 0) + '%';
         } else {
             nameEl.textContent = '未订阅套餐';
@@ -1068,24 +1082,24 @@
         var p4strip = getPlanV4(sub);
         if (p4strip) {
             document.body.classList.remove('is-account-tier-loading');
-            setAccountPlanText(planEl, planV4Label(p4strip) + ' plan');
+            setAccountPlanText(planEl, planV4Label(p4strip) + ' 套餐');
             return;
         }
         if (sub && sub.billing_mode_chat === 'plan_v4') {
             document.body.classList.remove('is-account-tier-loading');
-            setAccountPlanText(planEl, 'Free plan');
+            setAccountPlanText(planEl, '免费计划');
             return;
         }
         if (sub && sub.tier === 'paid') {
             var plan = sub.plan_code || 'pro';
             var label = PLAN_LABEL_FOR_BILLING[plan] || 'Pro';
             document.body.classList.remove('is-account-tier-loading');
-            setAccountPlanText(planEl, label + ' plan');
+            setAccountPlanText(planEl, label + ' 套餐');
             return;
         }
         if (sub && sub.tier === 'free') {
             document.body.classList.remove('is-account-tier-loading');
-            setAccountPlanText(planEl, 'Free plan');
+            setAccountPlanText(planEl, '免费计划');
             return;
         }
         // 2026-06-17 fix：已登录但订阅档位尚未拿到（未知）——保持骨架，绝不写「Free plan」误导付费用户。
@@ -1590,14 +1604,14 @@
             return window.CancriApp || null;
         }
         function titleOf(chat) {
-            return String(chat && (chat.title || chat.name) || '新对话').trim() || '新对话';
+            return String(chat && (chat.title || chat.name) || '').trim() || uiText('新对话');
         }
         function timeOf(chat) {
             const raw = chat && (chat.updated_at || chat.created_at || chat.updatedAt || chat.createdAt);
             if (!raw) return '';
             const date = new Date(raw);
             if (!Number.isFinite(date.getTime())) return '';
-            return date.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+            return date.toLocaleString(uiLocale(), { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
         }
         function showEmpty(text) {
             list.innerHTML = '';
@@ -1634,8 +1648,9 @@
                 meta.textContent = chat.model || '';
                 main.appendChild(title);
                 if (meta.textContent) main.appendChild(meta);
-                const time = document.createElement('span');
+                const time = document.createElement('time');
                 time.className = 'claude-chat-row-time';
+                time.dateTime = chat.updated_at || chat.created_at || chat.updatedAt || chat.createdAt || '';
                 time.textContent = timeOf(chat);
                 row.appendChild(main);
                 row.appendChild(time);
@@ -1661,6 +1676,11 @@
             renderRows(chats);
         }
 
+        window.NexusLang?.onChange(function () {
+            list.querySelectorAll('.claude-chat-row-time').forEach(function (el) {
+                el.textContent = timeOf({ updated_at: el.dateTime });
+            });
+        });
         search?.addEventListener('input', function () {
             renderRows(app()?.getChatHistoryList?.() || []);
         });
@@ -1797,13 +1817,13 @@
             renderSidebarProjects();
         }
         function chatTitle(chat) {
-            return String(chat && chat.title || '新对话').trim() || '新对话';
+            return String(chat && chat.title || '').trim() || uiText('新对话');
         }
         function chatDate(chat) {
             const raw = chat && (chat.updated_at || chat.created_at || chat.updatedAt || chat.createdAt || chat.timestamp);
             const d = raw ? new Date(raw) : null;
             if (!d || Number.isNaN(d.getTime())) return '';
-            return String(d.getMonth() + 1) + '月' + String(d.getDate()) + '日';
+            return d.toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
         }
         function enhanceProjectModal() {
             if (!nameInput || nameInput.dataset.claudeProjectEnhanced === 'true') return;
@@ -2001,7 +2021,7 @@
             if (!Ctor) return null;
             if (projectVoiceRecognition) return projectVoiceRecognition;
             projectVoiceRecognition = new Ctor();
-            projectVoiceRecognition.lang = 'zh-CN';
+            projectVoiceRecognition.lang = uiLocale();
             projectVoiceRecognition.continuous = false;
             projectVoiceRecognition.interimResults = true;
             projectVoiceRecognition.maxAlternatives = 1;
@@ -2378,6 +2398,10 @@
             const section = document.getElementById('claudeSidebarProjectsSection');
             if (section) section.hidden = true;
         }
+        function updateProjectPlaceholder(input, name) {
+            input.dataset.projectName = name;
+            input.placeholder = window.NexusLang?.get() === 'en' ? 'Ask about “' + name + '”' : '向“' + name + '”中的聊天提问';
+        }
         function renderProjectDetail() {
             const view = ensureDetailView();
             if (!view || !detailProjectId) return;
@@ -2393,7 +2417,7 @@
             }
             if (title) title.textContent = project.name;
             if (input) {
-                input.placeholder = '向“' + project.name + '”中的聊天提问';
+                updateProjectPlaceholder(input, project.name);
                 requestAnimationFrame(function () {
                     autoResizeProjectInput();
                     updateProjectSendButton();
@@ -2434,7 +2458,7 @@
                         const copy = document.createElement('div');
                         copy.className = 'claude-project-source-copy';
                         const name = document.createElement('strong');
-                        name.textContent = source.name || '未命名来源';
+                        name.textContent = source.name || uiText('未命名来源');
                         const meta = document.createElement('small');
                         meta.textContent = formatBytes(source.size) + (source.truncated ? ' · 已截取前 32,000 字符' : source.content ? ' · 已读取文本' : ' · 仅保存元数据');
                         copy.appendChild(name);
@@ -2472,6 +2496,7 @@
                 const name = document.createElement('span');
                 name.textContent = chatTitle(chat);
                 const time = document.createElement('time');
+                time.dateTime = chat && (chat.updated_at || chat.created_at || chat.updatedAt || chat.createdAt || chat.timestamp) || '';
                 time.textContent = chatDate(chat);
                 row.appendChild(name);
                 row.appendChild(time);
@@ -2621,6 +2646,13 @@
         enhanceProjectModal();
         ensureDetailView();
         setTimeout(renderProjects, 0);
+        window.NexusLang?.onChange(function () {
+            const input = document.getElementById('claudeProjectPromptInput');
+            if (input && input.dataset.projectName) updateProjectPlaceholder(input, input.dataset.projectName);
+            document.querySelectorAll('.claude-project-detail-row time[datetime]').forEach(function (el) {
+                el.textContent = chatDate({ updated_at: el.dateTime });
+            });
+        });
         setTimeout(renderSidebarProjects, 0);
     }
 
@@ -2810,7 +2842,7 @@
             const fullName = (app && app.state && app.state.fullName) || '';
             const nickname = (app && typeof app.getNickname === 'function')
                 ? app.getNickname() : '';
-            const accountName = document.querySelector('.account-strip .account-name');
+            const accountName = document.querySelector('.account-strip .account-name:not([data-signed-out])');
             const accountText = accountName ? accountName.textContent.trim() : '';
             const candidate = (fullName || nickname || accountText || 'C').trim();
             if (!candidate) return 'C';
@@ -3646,7 +3678,7 @@
 
     function showToast(msg, type) {
         const toast = document.getElementById('toast');
-        if (!toast) { alert(msg); return; }
+        if (!toast) { alert(uiText(msg)); return; }
         toast.textContent = msg;
         const toastType = resolveToastType(msg, type);
         toast.dataset.type = toastType;
@@ -4194,11 +4226,18 @@
         return d.innerHTML;
     }
 
+    function settingsTime(iso, kind) {
+        const ms = new Date(iso).getTime();
+        if (!iso || !Number.isFinite(ms)) return '—';
+        return '<time data-settings-time="' + ms + '" data-time-kind="' + kind + '">' +
+            esc(kind === 'usage' ? fmtUsageWhen(iso) : fmtDate(iso)) + '</time>';
+    }
+
     function fmtDate(iso) {
         if (!iso) return '—';
         var d = new Date(iso);
         if (isNaN(d.getTime())) return String(iso);
-        return d.toLocaleString('zh-CN', {
+        return d.toLocaleString(uiLocale(), {
             year: 'numeric', month: 'long', day: 'numeric',
             hour: '2-digit', minute: '2-digit',
         });
@@ -4261,7 +4300,7 @@
 
         var token = getCancriAccessToken();
         if (!token) {
-            urlEl.value = '请先登录';
+            urlEl.value = '';
             sumEl.textContent = '登录后可查看邀请数据';
             if (logEl) logEl.innerHTML = '<p class="claude-billing-empty">—</p>';
             return;
@@ -4298,8 +4337,7 @@
                 } else {
                     var lh = '<table class="claude-billing-table"><thead><tr><th>被邀请人</th><th>加入时间</th></tr></thead><tbody>';
                     recent.forEach(function (r) {
-                        var t = r.created_at ? String(r.created_at).replace('T', ' ').slice(0, 19) : '—';
-                        lh += '<tr><td>' + esc(r.invitee_id_masked || '—') + '</td><td>' + esc(t) + '</td></tr>';
+                        lh += '<tr><td data-no-i18n>' + esc(r.invitee_id_masked || '—') + '</td><td>' + settingsTime(r.created_at, 'invite') + '</td></tr>';
                     });
                     lh += '</tbody></table>';
                     if (total > recent.length) {
@@ -4332,16 +4370,18 @@
 
         function fetchAccountInfo(session) {
             if (!session || !session.user) {
-                setClaudeText('claudeAccountEmail', '未登录');
+                setClaudeText('claudeAccountEmail', uiText('未登录'));
                 return;
             }
             var user = session.user;
-            setClaudeText('claudeAccountEmail', esc(user.email || '匿名用户'));
+            setClaudeText('claudeAccountEmail', user.email || uiText('匿名用户'));
             setClaudeText('claudeAccountUid', esc(user.id).slice(0, 8) + '…');
             var uidEl = document.getElementById('claudeAccountUid');
             if (uidEl) uidEl.title = user.id;
-            setClaudeText('claudeAccountCreated', fmtDate(user.created_at));
-            setClaudeText('claudeAccountLastSignin', fmtDate(user.last_sign_in_at));
+            const created = document.getElementById('claudeAccountCreated');
+            const signedIn = document.getElementById('claudeAccountLastSignin');
+            if (created) created.innerHTML = settingsTime(user.created_at, 'account');
+            if (signedIn) signedIn.innerHTML = settingsTime(user.last_sign_in_at, 'account');
             if (claudeAccountTimer) clearInterval(claudeAccountTimer);
             claudeAccountTimer = setInterval(function () {
                 setClaudeText('claudeAccountOnline', fmtDuration(Date.now() - claudeAccountSessionStart));
@@ -4407,7 +4447,7 @@
                 '<td><div>' + esc(label) + badge + '</div>' +
                 '<div style="font-size:12px;color:var(--c-text-soft);margin-top:2px;word-break:break-all;">' + esc(d.ua ? d.ua.slice(0, 80) : '') + '</div></td>' +
                 '<td>' + esc(location) + '</td>' +
-                '<td>' + esc(fmtDate(d.created_at)) + '</td>' +
+                '<td>' + settingsTime(d.created_at, 'device') + '</td>' +
                 '</tr>';
         });
         tbody.innerHTML = html;
@@ -4466,7 +4506,7 @@
                 var status = BILLING_STATUS_LABEL[o.status] || o.status_label || o.status || '—';
                 var code = o.activation_code ? esc(String(o.activation_code)) : '—';
                 return '<tr>' +
-                    '<td>' + esc(fmtDate(when)) + '</td>' +
+                    '<td>' + settingsTime(when, 'order') + '</td>' +
                     '<td>' + esc(kind) + '<div style="font-size:12px;color:var(--c-text-soft);margin-top:2px;">' + esc(spec) + '</div></td>' +
                     '<td>' + esc(amount) + '</td>' +
                     '<td><code style="font-size:12px;">' + code + '</code></td>' +
@@ -4510,7 +4550,7 @@
     function fmtTokens2(n) {
         var v = Number(n) || 0;
         if (v >= 10000) return (v / 1000).toFixed(1) + 'k';
-        return v.toLocaleString('en-US');
+        return v.toLocaleString(uiLocale());
     }
 
     function fmtCreditsFromMicro(micro) {
@@ -4529,7 +4569,7 @@
         if (diff < 60000) return '刚刚';
         if (diff < 3600000) return Math.floor(diff / 60000) + ' 分钟前';
         if (diff < 86400000) return Math.floor(diff / 3600000) + ' 小时前';
-        return d.toLocaleString('zh-CN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        return d.toLocaleString(uiLocale(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     }
 
     function loadClaudeUsagePanel() {
@@ -4638,7 +4678,7 @@
             var cost = (Number(c.plan_charged_micro) || 0) + (Number(c.wallet_charged_micro) || 0);
             var costText = fmtCreditsFromMicro(cost);
             var model = esc(String(c.model_id || ''));
-            var time = fmtUsageWhen(c.created_at);
+            var time = settingsTime(c.created_at, 'usage');
             return '<div class="claude-usage-row" title="call ' + esc(String(c.call_id || '')) + '">' +
                 '<div class="claude-usage-cell claude-usage-cell--model">' + model + '</div>' +
                 '<div class="claude-usage-cell claude-usage-cell--tokens">' + fmtTokens2(c.tokens_in) + '</div>' +
@@ -4748,7 +4788,7 @@
         var signOutBtn = document.getElementById('claudeSignOutAllBtn');
         if (signOutBtn) {
             signOutBtn.addEventListener('click', function () {
-                if (!confirm('确定要从所有设备登出？这将结束所有会话。')) return;
+                if (!confirm(uiText('确定要从所有设备登出？这将结束所有会话。'))) return;
                 var client = null;
                 if (window.supabase && window.supabase.createClient) {
                     try {
@@ -4763,7 +4803,7 @@
                 client.auth.signOut({ scope: 'global' }).then(function () {
                     window.location.href = './index.html';
                 }).catch(function (err) {
-                    alert('登出失败：' + (err.message || '未知错误'));
+                    alert(uiText('登出失败：') + uiText(err.message || '未知错误'));
                 });
             });
         }
@@ -4864,12 +4904,12 @@
         var clearBtn = document.getElementById('claudeClearLocalBtn');
         if (clearBtn) {
             clearBtn.addEventListener('click', function () {
-                if (!confirm('确定要清除本地聊天记录缓存吗？这不会删除服务器上的记录。')) return;
+                if (!confirm(uiText('确定要清除本地聊天记录缓存吗？这不会删除服务器上的记录。'))) return;
                 try {
                     localStorage.removeItem('cancri_chat_history_list_cache_v1');
-                    alert('本地缓存已清除。');
+                    alert(uiText('本地缓存已清除。'));
                 } catch (e) {
-                    alert('清除失败：' + (e.message || '未知错误'));
+                    alert(uiText('清除失败：') + uiText(e.message || '未知错误'));
                 }
             });
         }
@@ -5145,14 +5185,10 @@
             '<path d="M0 0H28V2C23.5 2 22.8 2.2 21.6 3.3L15.6 8.6C14.7 9.4 13.3 9.4 12.4 8.6L6.4 3.3C5.2 2.2 4.5 2 0 2Z"></path>' +
             '</svg>' +
             '<div class="cancri-coachmark-body">' +
-            '<h2 class="cancri-coachmark-title" id="cancriCoachmarkTitle">咦？它去哪里了？</h2>' +
-            '<p class="cancri-coachmark-text">别慌，模型切换器没有不告而别 —— 它只是往下搬了一格家。' +
-            '把视线转移到下方，输入框外那一行的右边，就是它的新门牌号。</p>' +
-            '<p class="cancri-coachmark-text">它还在，能力一点没少：点一下就能继续切换、切换、切换，' +
-            'Opus、GPT、DeepSeek，想换谁换谁，随手挑一个最顺手的接着聊。</p>' +
-            '<p class="cancri-coachmark-text">用得愉快呀 ~</p>' +
+            '<h2 class="cancri-coachmark-title" id="cancriCoachmarkTitle">模型切换器搬家了</h2>' +
+            '<p class="cancri-coachmark-text">点击输入框下方右侧的模型名称，即可切换模型。</p>' +
             '<div class="cancri-coachmark-footer">' +
-            '<span class="cancri-coachmark-step">1 of 1</span>' +
+            '<span class="cancri-coachmark-step">1 / 1</span>' +
             '<span class="cancri-coachmark-actions">' +
             '<button type="button" class="cancri-coachmark-btn cancri-coachmark-btn-ghost" data-coachmark-close>关闭</button>' +
             '<button type="button" class="cancri-coachmark-btn cancri-coachmark-btn-primary" data-coachmark-ok>知道了</button>' +
@@ -5232,10 +5268,11 @@
             return p && p.access_token ? String(p.access_token) : '';
         } catch (e) { return ''; }
     }
-    function fmt(n) { return Math.max(0, Math.floor(Number(n) || 0)).toLocaleString('en-US'); }
+    function fmt(n) { return Math.max(0, Math.floor(Number(n) || 0)).toLocaleString(window.NexusLang?.locale() || 'zh-CN'); }
     function pad(n) { return String(n).padStart(2, '0'); }
     function resetLabel(ms, now) {
         var d = new Date(ms);
+        if (window.NexusLang?.get() === 'en') return d.toLocaleString(window.NexusLang.locale(), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
         var hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
         var day = function (t) { return new Date(t).setHours(0, 0, 0, 0); };
         var diff = Math.round((day(ms) - day(now)) / 86400000);
@@ -5267,6 +5304,7 @@
         document.head.appendChild(st);
     }
 
+    window.NexusLang?.onChange(render);
     function renderFreePlan(fp, now) {
         var row = $('claudeFreePlanRow');
         if (!row) return;
@@ -5472,8 +5510,7 @@
         var t = Date.parse(iso || '');
         if (!Number.isFinite(t)) return '';
         var d = new Date(t);
-        var p = function (n) { return String(n).padStart(2, '0'); };
-        return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + p(d.getHours()) + ':' + p(d.getMinutes());
+        return d.toLocaleString(window.NexusLang?.locale() || 'zh-CN', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     }
     function safeUrl(u) {
         try {
@@ -5502,6 +5539,7 @@
         document.head.appendChild(st);
     }
 
+    window.NexusLang?.onChange(render);
     function stateCell(t, open) {
         var now = Date.now();
         var until = Date.parse(t.active_until || '');
@@ -5612,7 +5650,7 @@
     function toast(msg) {
         var app = window.CancriApp;
         if (app && typeof app.showToast === 'function') app.showToast(msg);
-        else window.alert(msg);
+        else window.alert(window.NexusLang ? window.NexusLang.t(msg) : msg);
     }
 
     function claim(kind) {

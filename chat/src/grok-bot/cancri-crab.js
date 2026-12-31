@@ -152,9 +152,10 @@ class CancriCrab extends HTMLElement{
     const to={body:".cc-body",face:".cc-face",clawL:".cc-claw-l",clawR:".cc-claw-r"};
     this.$svg.querySelectorAll("[data-to]").forEach(el=>{const d=el.getAttribute("data-to");(d==="gun"?rig:this.$svg.querySelector(to[d])).appendChild(el);});
     this._onMove=this._onMove.bind(this);
+    this._label=()=>this.$svg.setAttribute("aria-label",window.NexusLang?.t("CancriCode 小蟹") || "CancriCode 小蟹");
   }
-  connectedCallback(){this._apply();window.addEventListener("pointermove",this._onMove,{passive:true});this._scheduleBlink();}
-  disconnectedCallback(){window.removeEventListener("pointermove",this._onMove);clearTimeout(this._bt);}
+  connectedCallback(){this._apply();this._label();window.addEventListener("nexuslang:change",this._label);window.addEventListener("pointermove",this._onMove,{passive:true});this._scheduleBlink();}
+  disconnectedCallback(){window.removeEventListener("nexuslang:change",this._label);window.removeEventListener("pointermove",this._onMove);clearTimeout(this._bt);}
   attributeChangedCallback(){this._apply();}
   get state(){return this.getAttribute("state")||"idle";}
   set state(v){this.setAttribute("state",v);}

@@ -1,0 +1,46 @@
+---
+title: GPT-Live overview
+description: Build a voice app that keeps listening while it speaks or looks up an answer.
+tab: realtime
+---
+<p>With <code>gpt-live-1</code>, callers can interrupt a reply or add details while your app works. This is a full-duplex conversation. One WebSocket carries microphone audio, spoken replies, and transcripts for both speakers.</p>
+
+<h2 id="how-it-works">Choose who handles a task</h2>
+<p>GPT-Live handles the conversation. If a caller asks about an order, GPT-Live can have a backend look it up and read the result aloud. Sending a task to the backend is called <strong>delegation</strong>.</p>
+<table>
+<thead><tr><th>Use case</th><th>Backend</th><th>Setting in <code>session.start</code></th></tr></thead>
+<tbody>
+<tr><td>Search the web or call your functions</td><td>GPT-6-Luna (default)</td><td>Omit <code>session.delegation</code>. Web search is on by default.</td></tr>
+<tr><td>Have a specific model answer from the transcript</td><td>A model from the NexusVAI catalog</td><td>Set <code>delegation.type</code> to <code>responses</code> and <code>delegation.responses.model</code> to a chat model ID from <code>GET /v1/models</code>, such as <code>claude-haiku-5-5</code>.</td></tr>
+<tr><td>Add voice to an existing agent</td><td>Your application</td><td>Set <code>delegation.type</code> to <code>client</code> and return each result to GPT-Live.</td></tr>
+</tbody>
+</table>
+
+<h2 id="session-lifecycle">Run a conversation</h2>
+<ol>
+<li>Connect to <code>wss://chat.nexusvai.xyz/functions/v1/api-gateway/v1/live/sessions</code> with your API key. Send <code>session.start</code> within 20 seconds.</li>
+<li>NexusVAI reserves the first 30 seconds of voice time. Wait for <code>session.started</code> and <code>cancri.session.created</code>.</li>
+<li>Stream <code>session.input_audio.append</code> continuously. Play each <code>session.output_audio.delta</code> as it arrives and display the transcripts.</li>
+<li>Send <code>session.close</code>. Keep reading until you receive <code>session.closed</code> and <code>cancri.billing.updated</code> with <code>final: true</code>.</li>
+</ol>
+<p>Try the <a href="/api/docs/guides/realtime-connect/#quickstart">Node.js, Python, or browser example</a>.</p>
+
+<h2 id="pricing">Pricing</h2>
+<p>Voice costs <strong>¥0.009 per second</strong> (¥0.54 per minute), including pauses. GPT-6-Luna tokens and web searches cost extra. Other NexusVAI models use their regular rates. With client delegation, you pay only for voice.</p>
+
+<h2 id="limitations">Supported connections and features</h2>
+<ul>
+<li>Use a Live WebSocket client with <code>chat.nexusvai.xyz</code>. WebRTC and <code>cn.nexusvai.xyz</code> are unavailable for voice sessions.</li>
+<li><code>gpt-live-1</code> is exclusive to this endpoint. It doesn't appear in <code>GET /v1/models</code> or accept requests to <code>/v1/chat/completions</code>.</li>
+<li>The default backend supports only GPT-6-Luna at the <code>default</code> service tier. Fast (<code>priority</code>) is unavailable.</li>
+<li>Use <code>web_search</code>, <code>function</code>, or <code>custom</code> tools with GPT-6-Luna. Code interpreter, shell, and image generation are unavailable.</li>
+<li>Omit <code>store</code> or set it to <code>false</code>. Session storage and recording downloads are unavailable.</li>
+<li>Omit <code>triggers</code> or send <code>[]</code>. The API rejects <code>delegation.type: "decisions"</code>.</li>
+</ul>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/realtime-connect/" title="Connect and authenticate">Open a WebSocket and send your first audio clip.</card>
+<card href="/api/docs/guides/realtime-sessions/" title="Sessions and backend modes" icon="cube">Choose a voice, write instructions, and configure delegation.</card>
+<card href="/api/docs/guides/realtime-billing/" title="Billing and limits">Check the cost and maximum length of a session.</card>
+</cards>

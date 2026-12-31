@@ -1,7 +1,7 @@
 ---
-title: 创建消息
-fullTitle: 创建消息（Anthropic Messages）| NexusVAI Developers
-description: 兼容 Anthropic Messages 协议的文本生成端点，适用于 Claude Code、Anthropic SDK 等客户端。model 不限于 Claude 系列。
+title: Messages
+fullTitle: Messages（POST /v1/messages）| NexusVAI Developers
+description: 根据 Anthropic Messages 格式的对话生成下一条助手消息。
 layout: wide
 tab: reference
 transform: true
@@ -18,7 +18,7 @@ js: /api/assets/reference.js
 
 <div class="stldocs-method _method_1btwc_3 stldocs-method-double-pane">
 <div class="stldocs-method-header _header_1yhgz_1 _pageHeader_1yhgz_20">
-<h1 class="stldocs-method-title text-emphasis heading-2xl">创建消息</h1>
+<h1 class="stldocs-method-title text-emphasis heading-2xl">Messages</h1>
 <div class="stldocs-method-route _route_1yhgz_28"><div class="_Badge_10t5o_1 not-content font-mono shrink-0" data-color="info" data-size="sm" data-variant="soft"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.243 6.757a1 1 0 0 1 1 1v7.072a1 1 0 0 1-2 0v-4.657L8.464 16.95a1 1 0 0 1-1.414-1.414l6.778-6.779H9.172a1 1 0 0 1 0-2h7.07Z" clip-rule="evenodd"></path></svg><span>POST</span></div><span class="stldocs-method-route-endpoint _endpoint_1yhgz_35">/v1/messages</span></div>
 </div>
 
@@ -26,8 +26,7 @@ js: /api/assets/reference.js
 <div class="stldocs-method-content-column _contentColumn_1btwc_16">
 
 <div class="stldocs-method-description _description_1btwc_20"><div class="ref-prose">
-<p>根据对话生成下一条助手消息。请求与响应遵循 Anthropic Messages 协议，Claude Code、官方 Anthropic SDK 等客户端把 Base URL 设为 <code>https://cn.nexusvai.xyz</code>（不带 <code>/v1</code>）即可使用。<code>model</code> 不限于 Claude 系列，<code>GET /v1/models</code> 中的模型都可以调用。用法见 <a href="/api/docs/guides/messages/">Messages 指南</a>。</p>
-<p>网关会把请求转换成 Chat Completions 发给模型，再把结果转换回 Anthropic 格式，所以只转发下面列出的字段。请求中的内容块只支持 <code>text</code>、<code>image</code>、<code>tool_use</code> 与 <code>tool_result</code>，其他类型返回 <code>400 unsupported_anthropic_content</code>，不会被悄悄丢弃。</p>
+<p>发送对话，生成下一条助手消息。使用 Anthropic SDK 和 Claude Code 时，将 Base URL 设为 <code>https://cn.nexusvai.xyz</code>。SDK 会添加 <code>/v1/messages</code>。</p>
 </div></div>
 
 <div class="stldocs-method-info _info_1btwc_39">
@@ -37,11 +36,11 @@ js: /api/assets/reference.js
 <div class="stldocs-method-parameters _properties_1btwc_61" data-stldocs-property-group="headers"><div class="stldocs-properties _properties_mjoyi_119">
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="header-x-api-key">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">x-api-key</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span><span class="ref-flag" data-flag="required">必填</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>你的 API 密钥 <code>cancri_sk_…</code>。也可以改用 <code>Authorization: Bearer cancri_sk_…</code>（Anthropic SDK 的 <code>authToken</code> 或 Claude Code 的 <code>ANTHROPIC_AUTH_TOKEN</code>）。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>您的 API 密钥，以 <code>cancri_sk_</code> 开头。要改用 <code>Authorization: Bearer cancri_sk_…</code>，请设置 SDK 的 <code>authToken</code> 或 Claude Code 的 <code>ANTHROPIC_AUTH_TOKEN</code>。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="header-anthropic-version">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">anthropic-version</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span><span class="ref-flag" data-flag="required">必填</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>例如 <code>2023-06-01</code>。缺少时返回 <code>400</code>；网关不校验取值。Anthropic SDK 与 Claude Code 会自动发送。<code>anthropic-beta</code> 不会改变网关行为。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>API 版本，例如 <code>2023-06-01</code>。此值缺失或为空时，即使发送了 <code>anthropic-beta</code> 也会返回 <code>400</code>。</p></div>
 </div></div>
 </div></div>
 </div>
@@ -52,52 +51,52 @@ js: /api/assets/reference.js
 
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-model">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">model</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span><span class="ref-flag" data-flag="required">必填</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>要使用的模型 ID，取值见 <a href="/api/reference/models/">GET /v1/models</a>。模型厂商的原始版本号（如 <code>claude-3-5-sonnet-20241022</code>）不可用。不存在时返回 <code>404</code>（<code>not_found_error</code>）。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p><a href="/api/reference/models/">GET /v1/models</a> 中的模型 ID，包括非 Claude 模型。Claude 5.5 标准版、Claude 5.6 和 Fable 5.2 支持<a href="/api/docs/guides/messages/#supported-content">原生 Messages 功能</a>。</p></div>
 </div></div>
 
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-max_tokens">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">max_tokens</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">integer</span></span><span class="ref-flag" data-flag="required">必填</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>本次最多生成的 token 数，必须是非负数。Anthropic 协议要求必填，官方 SDK 也会校验；网关在缺省时按模型目录的输出上限补上，不会因此拒绝请求。这个值也用于预占本次请求的 TPM。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>输出 token 上限，范围为 0 到 128,000，用于预占每分钟 token 数（TPM）。SDK 要求填写此字段；直接发送 HTTP 请求时，默认使用模型目录中提供的上限。</p></div>
 </div></div>
 
 <div class="stldocs-property _property_mjoyi_4">
 <details class="stldocs-expander _disclosure_mjoyi_138">
 <summary class="stldocs-expander-summary _summary_mjoyi_12"><span class="stldocs-expander-summary-icon _icon_mjoyi_143" aria-hidden="true"></span><div class="stldocs-expander-summary-content _summaryContent_mjoyi_12"><div class="stldocs-property-info _info_mjoyi_16" id="body-messages">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">messages</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-array">array of </span><span class="stldocs-type-plain">object</span></span><span class="ref-flag" data-flag="required">必填</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>按原顺序提交对话历史。Claude Opus、Sonnet 和 Haiku 5.5 还支持在用户轮后追加文本 <code>system</code> 指令，见<a href="/api/docs/guides/messages/#mid-system">中途系统消息</a>。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>按时间顺序排列的对话。每次请求都包含之前的对话和新的用户消息。</p></div>
 </div></div></summary>
 <div class="stldocs-expander-content _disclosureContent_mjoyi_189"><div class="stldocs-property-children _children_mjoyi_192"><div class="stldocs-properties _properties_mjoyi_119">
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-messages-role">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">role</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-string">"user"</span><span class="stldocs-text-punctuation"> or </span><span class="stldocs-literal-string">"assistant"</span><span class="stldocs-text-punctuation"> or </span><span class="stldocs-literal-string">"system"</span></span><span class="ref-flag" data-flag="required">必填</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>初始指令用顶层 <code>system</code>。中途文本指令不能是首条，不能直接跟在普通助手回复后，也不能插在工具调用与结果之间。模型或位置不支持时返回 <code>400</code>。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>消息发送者：<code>user</code> 或 <code>assistant</code>。模型支持时，可在用户消息后添加文本形式的 <a href="/api/docs/guides/messages/#mid-system"><code>system</code> 消息</a>，并保持工具调用与结果相邻。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4">
 <details class="stldocs-expander _disclosure_mjoyi_138">
 <summary class="stldocs-expander-summary _summary_mjoyi_12"><span class="stldocs-expander-summary-icon _icon_mjoyi_143" aria-hidden="true"></span><div class="stldocs-expander-summary-content _summaryContent_mjoyi_12"><div class="stldocs-property-info _info_mjoyi_16" id="body-messages-content">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">content</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string or array</span></span><span class="ref-flag" data-flag="required">必填</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>字符串，或内容块数组。内容块上的 <code>cache_control</code> 仅 Claude 5.5、5.6 和 Fable 5.2 接受。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>消息内容，格式为字符串或内容块数组。一个字符串相当于一个 <code>text</code> 块。</p></div>
 </div></div></summary>
 <div class="stldocs-expander-content _disclosureContent_mjoyi_189"><div class="stldocs-property-children _children_mjoyi_192">
-<div class="stldocs-property-annotation _annotation_mjoyi_80">支持以下内容块：</div>
+<div class="stldocs-property-annotation _annotation_mjoyi_80">常用内容块：</div>
 <div class="stldocs-properties _properties_mjoyi_119">
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-content-text">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">text</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">object</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p><code>{"type": "text", "text": "…"}</code>。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>文本块，例如 <code>{"type": "text", "text": "您好"}</code>。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-content-image">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">image</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">object</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>仅用户消息。<code>source</code> 为 <code>{"type": "base64", "media_type": "image/png", "data": "…"}</code> 或 <code>{"type": "url", "url": "…"}</code>，需要模型支持视觉输入。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>发给视觉模型的用户消息中的图片。将 <code>source</code> 设为 <code>{"type": "base64", "media_type": "image/png", "data": "…"}</code> 或 <code>{"type": "url", "url": "…"}</code>。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-content-tool_use">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">tool_use</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">object</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>仅助手消息。模型此前发起的工具调用：<code>id</code>、<code>name</code>、<code>input</code>，按上一轮响应原样回传。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>助手消息中的工具调用。原样保留 <code>id</code>、<code>name</code> 和 <code>input</code>。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-content-tool_result">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">tool_result</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">object</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>仅用户消息。工具的执行结果：<code>tool_use_id</code> 与 <code>content</code>（字符串或 <code>text</code> 块数组；不支持图片）。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>下一条用户消息中的工具结果。将 <code>tool_use_id</code> 设为调用 ID，将 <code>content</code> 设为字符串或由文本块、支持的图片块组成的数组。</p></div>
 </div></div>
 </div>
-<div class="stldocs-property-annotation _annotation_mjoyi_80">PDF 等 <code>document</code> 块、<code>thinking</code> / <code>redacted_thinking</code> 块以及其他类型会返回 <code>400 unsupported_anthropic_content</code>。</div>
+<div class="stldocs-property-annotation _annotation_mjoyi_80">模型支持时，用 <code>document</code> 发送 PDF。使用原生 Messages 时，在历史消息中保留带签名的 <code>thinking</code> 块和 <code>redacted_thinking</code> 块。</div>
 </div></div>
 </details>
 </div>
@@ -107,47 +106,47 @@ js: /api/assets/reference.js
 
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-system">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">system</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string or array</span></span><span class="ref-flag" data-flag="optional">可选</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>系统提示：字符串，或 <code>text</code> 块组成的数组（其他块类型返回 <code>400</code>）。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>初始系统指令，格式为字符串或 <code>text</code> 块数组。</p></div>
 </div></div>
 
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-stream">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">stream</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">boolean</span></span><span class="ref-flag" data-flag="optional">可选</span><span class="ref-default">默认 false</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>设为 <code>true</code> 时返回 Anthropic 流式事件，见<a href="#streaming">流式事件</a>。Claude Code 默认使用流式输出。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>是否流式返回回复。设为 <code>true</code> 时返回<a href="#streaming">服务器发送事件</a>。</p></div>
 </div></div>
 
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-temperature">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">temperature</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">number</span></span><span class="ref-flag" data-flag="optional">可选</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>采样温度，必须是非负数。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>采样温度。模型支持采样设置时，使用非负数。</p></div>
 </div></div>
 
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-top_p">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">top_p</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">number</span></span><span class="ref-flag" data-flag="optional">可选</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>核采样阈值，必须是非负数。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>核采样的非负概率阈值。原生 Messages 模型忽略 <code>temperature</code>、<code>top_p</code> 和 <code>top_k</code>。</p></div>
 </div></div>
 
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-stop_sequences">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">stop_sequences</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-array">array of </span><span class="stldocs-type-plain">string</span></span><span class="ref-flag" data-flag="optional">可选</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>停止序列。命中时 <code>stop_reason</code> 为 <code>end_turn</code>，<code>stop_sequence</code> 始终为 <code>null</code>。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>模型遇到其中任一字符串时停止生成。省略时使用模型的停止规则。</p></div>
 </div></div>
 
 <div class="stldocs-property _property_mjoyi_4">
 <details class="stldocs-expander _disclosure_mjoyi_138">
 <summary class="stldocs-expander-summary _summary_mjoyi_12"><span class="stldocs-expander-summary-icon _icon_mjoyi_143" aria-hidden="true"></span><div class="stldocs-expander-summary-content _summaryContent_mjoyi_12"><div class="stldocs-property-info _info_mjoyi_16" id="body-tools">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">tools</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-array">array of </span><span class="stldocs-type-plain">object</span></span><span class="ref-flag" data-flag="optional">可选</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>自定义工具，调用结果通过 <code>tool_use</code> / <code>tool_result</code> 往返。不支持 <code>web_search</code>、代码执行等 Anthropic 服务端工具。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>模型可调用的工具。在您的应用中执行自定义工具，为每个 <code>tool_use</code> 返回一个 <code>tool_result</code>；<code>web_search</code> 等托管工具的支持情况因模型而异。</p></div>
 </div></div></summary>
 <div class="stldocs-expander-content _disclosureContent_mjoyi_189"><div class="stldocs-property-children _children_mjoyi_192"><div class="stldocs-properties _properties_mjoyi_119">
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-tools-name">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">name</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span><span class="ref-flag" data-flag="required">必填</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>工具名。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>模型调用工具时使用的名称。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-tools-description">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">description</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span><span class="ref-flag" data-flag="optional">可选</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>工具用途。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>工具的用途和使用时机。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-tools-input_schema">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">input_schema</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">object</span></span><span class="ref-flag" data-flag="optional">可选</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>描述工具输入的 JSON Schema。省略时按空对象处理。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>工具参数的 JSON Schema。使用 Chat Completions 兼容模式的模型默认为 <code>{"type":"object","properties":{}}</code>。</p></div>
 </div></div>
 </div></div></div>
 </details>
@@ -155,21 +154,23 @@ js: /api/assets/reference.js
 
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-tool_choice">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">tool_choice</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">object</span></span><span class="ref-flag" data-flag="optional">可选</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p><code>{"type": "auto"}</code>、<code>{"type": "any"}</code>（必须调用某个工具）、<code>{"type": "none"}</code>，或 <code>{"type": "tool", "name": "…"}</code>。<code>disable_parallel_tool_use</code> 会被忽略。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>模型选择工具的方式：<code>{"type":"auto"}</code>、<code>{"type":"none"}</code>、<code>{"type":"any"}</code> 或 <code>{"type":"tool","name":"…"}</code>。原生 Messages 模型将 <code>any</code> 和 <code>tool</code> 视为 <code>auto</code>，并保留 <code>disable_parallel_tool_use</code>。</p></div>
 </div></div>
 
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-thinking">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">thinking</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">object</span></span><span class="ref-flag" data-flag="optional">可选</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p><code>{"type": "enabled", "budget_tokens": N}</code> 会按预算换算成推理强度：低于 4,096 为 <code>low</code>，低于 16,384 为 <code>medium</code>，低于 32,768 为 <code>high</code>，更高为 <code>max</code>。只对已验证支持推理强度的模型生效。思考内容以普通 <code>text</code> 块返回，不返回 <code>thinking</code> 块与签名。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>推理模式。将 <code>type</code> 设为 <code>adaptive</code>、带 <code>budget_tokens</code> 的 <code>enabled</code> 或 <code>disabled</code>。</p></div>
 </div></div>
 
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="body-output_config">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">output_config</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">object</span></span><span class="ref-flag" data-flag="optional">可选</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p><code>output_config.effort</code>（<code>low</code>、<code>medium</code>、<code>high</code>、<code>xhigh</code>、<code>max</code>）优先于 <code>thinking</code>，同样只对已验证的模型生效。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>输出设置，包括推理强度 <code>effort</code>。模型支持时，<code>low</code>、<code>medium</code>、<code>high</code>、<code>xhigh</code> 或 <code>max</code> 会覆盖根据 <code>thinking.budget_tokens</code> 推算的强度。</p></div>
 </div></div>
 
 </div></div>
-<p class="ref-section-foot">Claude 5.5、5.6 和 Fable 5.2 还接受 <code>cache_control</code> 等 Anthropic 原生字段。其他模型会忽略此处未列出的字段。<code>service_tier</code> 只接受 <code>auto</code> 或 <code>default</code>（也可以省略），<code>standard_only</code> 等其他值返回 <code>400 invalid_request_parameter</code>。</p>
+<p class="ref-section-foot">原生 Messages 模型在 <code>enabled</code> 时使用自适应思考，在 <code>disabled</code> 时使用低推理强度。正数预算低于 4,096 个 token 时对应 <code>low</code>，4,096–16,383 对应 <code>medium</code>，16,384–32,767 对应 <code>high</code>，32,768 及以上对应 <code>max</code>。</p>
+<p class="ref-section-foot">省略 <code>cache_control</code> 时，原生 Messages 在最后一个可缓存的工具、系统块和消息块上分别设置一小时缓存断点。</p>
+<p class="ref-section-foot">省略 <code>service_tier</code> 或使用 <code>null</code>、<code>auto</code> 或 <code>default</code>。其他值（包括 <code>standard_only</code>）返回 <code>400 invalid_request_parameter</code>。</p>
 </div>
 
 <div class="_section_1btwc_47" id="returns">
@@ -177,7 +178,7 @@ js: /api/assets/reference.js
 <div class="stldocs-method-returns _properties_1btwc_61" data-stldocs-property-group="returns"><div class="stldocs-properties _properties_mjoyi_119">
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-id">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">id</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>格式为 <code>msg_</code> 加 24 位十六进制字符，由 NexusVAI 生成。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>消息 ID：<code>msg_</code> 后接 24 个十六进制字符。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-type">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">type</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-string">"message"</span></span></div>
@@ -187,88 +188,88 @@ js: /api/assets/reference.js
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-model">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">model</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>公开模型 ID。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>生成回复的模型的公开 ID。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-content">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">content</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-array">array of </span><span class="stldocs-type-plain">object</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p><code>text</code> 块（模型的思考内容与拒绝说明也以 <code>text</code> 块返回，排在回答之前）与 <code>tool_use</code> 块（<code>id</code> 以 <code>toolu_cx</code> 开头，<code>name</code>，<code>input</code>）。工具参数不是合法 JSON 时，<code>input</code> 为 <code>{"_raw": "…"}</code>。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>助手的内容块，例如 <code>text</code>、<code>thinking</code> 或 <code>tool_use</code>。读取字段前，先检查每个块的 <code>type</code>。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-stop_reason">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">stop_reason</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p><code>end_turn</code>、<code>max_tokens</code> 或 <code>tool_use</code>。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>停止生成的原因。常见值为 <code>end_turn</code>、<code>max_tokens</code>、<code>stop_sequence</code>、<code>tool_use</code> 和 <code>refusal</code>。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-stop_sequence">
-<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">stop_sequence</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">null</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>始终为 <code>null</code>。</p></div>
+<div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">stop_sequence</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">string or null</span></span></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>匹配的字符串，模型未报告匹配时为 <code>null</code>。Chat Completions 兼容模式返回 <code>end_turn</code>，此字段为 <code>null</code>。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="returns-usage">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-type-propertyname"><span class="stldocs-text-identifier">usage</span></span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">object</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p><code>input_tokens</code>（不含缓存的输入）、<code>cache_creation_input_tokens</code>（写入缓存）、<code>cache_read_input_tokens</code>（命中缓存）与 <code>output_tokens</code>，与官方口径一致：三项输入相加是本次完整输入。缓存折扣已计入扣费。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>本次请求的 token 用量。将 <code>input_tokens</code>、<code>cache_creation_input_tokens</code> 和 <code>cache_read_input_tokens</code> 相加得到输入总数；<code>output_tokens</code> 是生成的 token 数。</p></div>
 </div></div>
 </div></div>
 </div>
 
 <div class="_section_1btwc_47" id="streaming">
 <h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>流式事件</span></h5>
-<p class="ref-section-lead">事件按以下顺序出现，每个事件由 <code>event:</code> 与 <code>data:</code> 两行组成。网关不发送 <code>ping</code> 事件。</p>
+<p class="ref-section-lead">从 <code>event:</code> 读取事件名，从 <code>data:</code> 读取 JSON 数据。忽略 <code>ping</code> 事件。</p>
 <div class="stldocs-method-parameters _properties_1btwc_61" data-stldocs-property-group="stream"><div class="stldocs-properties _properties_mjoyi_119">
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="event-message_start">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">message_start</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>消息骨架，<code>content</code> 为空。其中的 <code>usage</code> 为 0，实际用量在 <code>message_delta</code> 中给出。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>开始一条消息，<code>content</code> 为空。初始 <code>usage</code> 可能包含输入和缓存计数。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="event-content_block_start">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">content_block_start</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>一个 <code>text</code> 或 <code>tool_use</code> 块开始，带 <code>index</code>。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>开始一个内容块，并为其分配 <code>index</code>。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="event-content_block_delta">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">content_block_delta</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>增量内容：<code>text_delta</code>（文本）或 <code>input_json_delta</code>（工具输入的 JSON 片段，按顺序拼接）。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>向块中添加内容。追加 <code>text_delta</code> 文本，或按顺序拼接每个工具调用的 <code>input_json_delta</code> 片段。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="event-content_block_stop">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">content_block_stop</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>一个块结束。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>此索引对应的块结束。此时解析拼接好的工具输入。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="event-message_delta">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">message_delta</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>给出 <code>stop_reason</code> 与 <code>usage</code>（<code>input_tokens</code>、<code>output_tokens</code>）。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>更新 <code>stop_reason</code> 和累计 <code>usage</code>，包括 <code>output_tokens</code>。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="event-message_stop">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">message_stop</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>消息正常结束。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>标记一条完整消息的结束。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="event-error">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">error</span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>流在中途失败：先发送 <code>stop_reason</code> 为 <code>null</code> 的 <code>message_delta</code>，再发送 <code>error</code>，不发送 <code>message_stop</code>。<code>error.code</code> 为模型给出的原因，或 <code>upstream_interrupted</code>、<code>upstream_truncated</code>、<code>upstream_empty_response</code>。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>流因错误结束，不发送 <code>message_stop</code>。检查 <code>error.code</code> 中的原因，例如 <code>upstream_interrupted</code>、<code>upstream_truncated</code>、<code>upstream_empty_response</code>、<code>invalid_tool_call</code> 或 <code>tool_arguments_truncated</code>。</p></div>
 </div></div>
 </div></div>
 </div>
 
 <div class="_section_1btwc_47" id="errors">
 <h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>错误</span></h5>
-<p class="ref-section-lead">模型、计费与限流错误使用 Anthropic 格式 <code>{"type": "error", "error": {"type", "message", "code"}}</code>。认证、请求体校验与密钥限制等前置检查返回的错误（如 <code>401 invalid_api_key</code>、<code>413 payload_too_large</code>、<code>403 model_not_in_whitelist</code>）使用 OpenAI 格式 <code>{"error": {"message", "type", "code"}}</code>。</p>
+<p class="ref-section-lead">协议、模型、计费和速率限制错误使用 Anthropic 格式。<code>401 invalid_api_key</code>、<code>413 payload_too_large</code> 和 <code>403 model_not_in_whitelist</code> 使用 OpenAI 格式。</p>
 <div class="stldocs-method-parameters _properties_1btwc_61" data-stldocs-property-group="errors"><div class="stldocs-properties _properties_mjoyi_119">
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-unsupported_anthropic_content">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">unsupported_anthropic_content</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">400</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>请求包含不支持的内容块，<code>message</code> 指出具体位置，例如 <code>messages[0].content[1]</code>。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>模型无法处理附件。查看 <code>error.message</code> 中的块路径，例如 <code>messages[0].content[1]</code>。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-not_found_error">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">not_found_error</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">404</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>模型不存在（这是 <code>error.type</code>，不带 <code>code</code>）。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>模型 ID 不存在。响应省略 <code>code</code>，请读取 <code>error.type</code>。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-insufficient_balance">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">insufficient_balance</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">402</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>余额不足以支付本次请求的预估费用，不要自动重试。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>预估费用超出您的余额。充值后重试。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-rate_limit_exceeded">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">rate_limit_exceeded</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-literal-numeric">429</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>超出 RPM 或 TPM，按 <code>Retry-After</code> 等待后重试。响应带 <code>anthropic-ratelimit-*</code> 响应头。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>达到请求或 token 速率限制。检查 <code>anthropic-ratelimit-*</code>，并按 <code>Retry-After</code> 指定的秒数等待。</p></div>
 </div></div>
 <div class="stldocs-property _property_mjoyi_4"><div class="stldocs-property-info _info_mjoyi_16" id="error-upstream_error">
 <div class="stldocs-property-declaration _declaration_mjoyi_28"><span class="stldocs-text-identifier">upstream_error</span><span class="stldocs-text-punctuation">: </span><span class="stldocs-type"><span class="stldocs-type-plain">4xx / 5xx</span></span></div>
-<div class="stldocs-property-description _description_mjoyi_68"><p>模型暂时不可用或超时（<code>error.type</code> 为 <code>api_error</code>）。<code>upstream_rate_limit</code>（429）表示模型繁忙，与你的账户限额无关。</p></div>
+<div class="stldocs-property-description _description_mjoyi_68"><p>模型调用失败或超时（<code>api_error</code>）。模型繁忙时返回 <code>429 upstream_rate_limit</code>。</p></div>
 </div></div>
 </div></div>
-<p class="ref-section-foot">完整列表见<a href="/api/reference/#errors">错误</a>。</p>
+<p class="ref-section-foot"><code>max_tokens</code> 超过 128,000 或使用 <code>logprobs</code>、<code>n</code>、<code>max_output_tokens</code> 等 OpenAI 专用字段时，返回 <code>400 invalid_request_error</code>。参阅<a href="/api/reference/#errors">错误</a>、<a href="/api/docs/guides/messages/">Messages 指南</a>和<a href="/api/reference/count-tokens/">计算输入 token</a>。</p>
 </div>
 
 </div>
@@ -287,10 +288,10 @@ js: /api/assets/reference.js
   -H "x-api-key: $CANCRI_API_KEY" \
   -H "anthropic-version: 2023-06-01" \
   -d '{
-    "model": "claude-sonnet-5-5",
+    "model": "claude-sonnet-5-6",
     "max_tokens": 256,
-    "system": "你是一个简洁的助手。",
-    "messages": [{"role": "user", "content": "用一句话解释什么是 RLS。"}]
+    "system": "回答要简洁。",
+    "messages": [{"role": "user", "content": "什么是行级安全策略？"}]
   }'</pre>
 <pre data-lang="python" data-label="Python">import os
 from anthropic import Anthropic
@@ -301,12 +302,14 @@ client = Anthropic(
 )
 
 message = client.messages.create(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=256,
-    system="你是一个简洁的助手。",
-    messages=[{"role": "user", "content": "用一句话解释什么是 RLS。"}],
+    system="回答要简洁。",
+    messages=[{"role": "user", "content": "什么是行级安全策略？"}],
 )
-print(message.content[0].text)</pre>
+for block in message.content:
+    if block.type == "text":
+        print(block.text)</pre>
 <pre data-lang="javascript" data-label="Node.js">import Anthropic from "@anthropic-ai/sdk";
 
 const client = new Anthropic({
@@ -315,12 +318,14 @@ const client = new Anthropic({
 });
 
 const message = await client.messages.create({
-  model: "claude-sonnet-5-5",
+  model: "claude-sonnet-5-6",
   max_tokens: 256,
-  system: "你是一个简洁的助手。",
-  messages: [{ role: "user", content: "用一句话解释什么是 RLS。" }],
+  system: "回答要简洁。",
+  messages: [{ role: "user", content: "什么是行级安全策略？" }],
 });
-console.log(message.content[0].text);</pre>
+for (const block of message.content) {
+  if (block.type === "text") console.log(block.text);
+}</pre>
 </code-tabs>
 </div>
 <div class="ref-response">
@@ -328,11 +333,11 @@ console.log(message.content[0].text);</pre>
   "id": "msg_5e2a8c1f7b3d9e4a6c0b2d81",
   "type": "message",
   "role": "assistant",
-  "model": "claude-sonnet-5-5",
+  "model": "claude-sonnet-5-6",
   "content": [
     {
       "type": "text",
-      "text": "RLS（行级安全）按行控制谁能读写表中的数据。"
+      "text": "行级安全策略控制每个用户可以读取或修改表中的哪些行。"
     }
   ],
   "stop_reason": "end_turn",
@@ -354,9 +359,9 @@ console.log(message.content[0].text);</pre>
   -H "x-api-key: $CANCRI_API_KEY" \
   -H "anthropic-version: 2023-06-01" \
   -d '{
-    "model": "claude-sonnet-5-5",
+    "model": "claude-sonnet-5-6",
     "max_tokens": 256,
-    "messages": [{"role": "user", "content": "你好"}],
+    "messages": [{"role": "user", "content": "您好"}],
     "stream": true
   }'</pre>
 <pre data-lang="python" data-label="Python">import os
@@ -365,9 +370,9 @@ from anthropic import Anthropic
 client = Anthropic(base_url="https://cn.nexusvai.xyz", api_key=os.environ["CANCRI_API_KEY"])
 
 stream = client.messages.create(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=256,
-    messages=[{"role": "user", "content": "你好"}],
+    messages=[{"role": "user", "content": "您好"}],
     stream=True,
 )
 for event in stream:
@@ -378,9 +383,9 @@ for event in stream:
 const client = new Anthropic({ baseURL: "https://cn.nexusvai.xyz", apiKey: process.env.CANCRI_API_KEY });
 
 const stream = await client.messages.create({
-  model: "claude-sonnet-5-5",
+  model: "claude-sonnet-5-6",
   max_tokens: 256,
-  messages: [{ role: "user", content: "你好" }],
+  messages: [{ role: "user", content: "您好" }],
   stream: true,
 });
 for await (const event of stream) {
@@ -392,13 +397,13 @@ for await (const event of stream) {
 </div>
 <div class="ref-response ref-wrap">
 <pre data-lang="text" data-title="响应示例">event: message_start
-data: {"type":"message_start","message":{"id":"msg_5e2a8c1f7b3d9e4a6c0b2d81","type":"message","role":"assistant","model":"claude-sonnet-5-5","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":0,"output_tokens":0}}}
+data: {"type":"message_start","message":{"id":"msg_5e2a8c1f7b3d9e4a6c0b2d81","type":"message","role":"assistant","model":"claude-sonnet-5-6","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":0,"output_tokens":0}}}
 
 event: content_block_start
 data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"你好！有什么可以帮你？"}}
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"您好。有什么可以帮您？"}}
 
 event: content_block_stop
 data: {"type":"content_block_stop","index":0}
@@ -419,11 +424,11 @@ data: {"type":"message_stop"}</pre>
   -H "x-api-key: $CANCRI_API_KEY" \
   -H "anthropic-version: 2023-06-01" \
   -d '{
-    "model": "claude-sonnet-5-5",
+    "model": "claude-sonnet-5-6",
     "max_tokens": 512,
     "tools": [{
       "name": "get_weather",
-      "description": "查询城市的实时天气",
+      "description": "查询城市当前的天气。",
       "input_schema": {
         "type": "object",
         "properties": {"city": {"type": "string"}},
@@ -438,11 +443,11 @@ from anthropic import Anthropic
 client = Anthropic(base_url="https://cn.nexusvai.xyz", api_key=os.environ["CANCRI_API_KEY"])
 
 message = client.messages.create(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=512,
     tools=[{
         "name": "get_weather",
-        "description": "查询城市的实时天气",
+        "description": "查询城市当前的天气。",
         "input_schema": {
             "type": "object",
             "properties": {"city": {"type": "string"}},
@@ -459,11 +464,11 @@ for block in message.content:
 const client = new Anthropic({ baseURL: "https://cn.nexusvai.xyz", apiKey: process.env.CANCRI_API_KEY });
 
 const message = await client.messages.create({
-  model: "claude-sonnet-5-5",
+  model: "claude-sonnet-5-6",
   max_tokens: 512,
   tools: [{
     name: "get_weather",
-    description: "查询城市的实时天气",
+    description: "查询城市当前的天气。",
     input_schema: {
       type: "object",
       properties: { city: { type: "string" } },
@@ -482,7 +487,7 @@ for (const block of message.content) {
   "id": "msg_1c9e4b7a2f6d8e3a5b0c7d92",
   "type": "message",
   "role": "assistant",
-  "model": "claude-sonnet-5-5",
+  "model": "claude-sonnet-5-6",
   "content": [
     {
       "type": "tool_use",
@@ -506,16 +511,16 @@ for (const block of message.content) {
 </div>
 
 <div class="stldocs-method-response-column _responses_1btwc_72">
-<h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>返回示例</span></h5>
+<h5 class="_sectionTitle_1btwc_54 text-base text-secondary font-normal"><span>响应示例</span></h5>
 <pre data-lang="json" data-title="响应示例">{
   "id": "msg_5e2a8c1f7b3d9e4a6c0b2d81",
   "type": "message",
   "role": "assistant",
-  "model": "claude-sonnet-5-5",
+  "model": "claude-sonnet-5-6",
   "content": [
     {
       "type": "text",
-      "text": "RLS（行级安全）按行控制谁能读写表中的数据。"
+      "text": "行级安全策略控制每个用户可以读取或修改表中的哪些行。"
     }
   ],
   "stop_reason": "end_turn",

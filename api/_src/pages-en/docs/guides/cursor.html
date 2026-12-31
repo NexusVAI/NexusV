@@ -1,0 +1,47 @@
+---
+title: Cursor
+description: Use NexusVAI models in Cursor chat and check which features use your API key.
+tab: coding
+---
+<p><a href="https://cursor.com">Cursor</a> lets you override the OpenAI Base URL for chat. Depending on your version, Agent, Composer, and inline completions may still use Cursor's own services.</p>
+
+<h2 id="prerequisites">What you need</h2>
+<ul>
+<li>Cursor installed.</li>
+<li>A <a href="/api/console/keys/">NexusVAI API key</a> and a <a href="/api/docs/models/">model ID</a>.</li>
+</ul>
+
+<h2 id="configure">Configure Cursor</h2>
+<ol>
+<li>Open <strong>Settings → Models</strong> and find <strong>OpenAI API Key</strong>.</li>
+<li>Enter your NexusVAI key and turn on <strong>Override OpenAI Base URL</strong>.</li>
+<li>Set the override URL and add the model ID manually.</li>
+</ol>
+<table>
+<thead><tr><th>Setting</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Override URL</td><td><code>https://cn.nexusvai.xyz/v1</code></td></tr>
+<tr><td>API Key</td><td><code>cancri_sk_...</code></td></tr>
+<tr><td>Model</td><td><code>gpt-6.3-astra</code> or <code>claude-opus-5-6</code></td></tr>
+</tbody>
+</table>
+
+<h2 id="verify">Verify the connection</h2>
+<p>Select the model in Cursor chat and send a short message. After the reply, check recent requests with the same key:</p>
+<pre data-lang="bash" data-title="Check recent requests">curl "https://cn.nexusvai.xyz/v1/balance?limit=5" \
+  -H "Authorization: Bearer cancri_sk_..."</pre>
+<p>Match the model and timestamp in <a href="/api/docs/guides/coding-tools/#verify"><code>recent_usage.data</code></a> to your chat request. To check Agent, Composer, or inline completions, use one feature at a time and look for a new entry.</p>
+
+<h2 id="troubleshooting">Troubleshoot</h2>
+<ul>
+<li><strong>Only chat appears in the usage list.</strong> If you need an agent that uses your Base URL, try <a href="/api/docs/guides/claude-code/">Claude Code</a>, Cline, or Continue.</li>
+<li><code>404 model_not_found</code>: Enter the exact ID from <code>GET /v1/models</code>. Check whether Cursor changed it when you saved the model.</li>
+<li><code>401 invalid_api_key</code>: Check that the key in <strong>OpenAI API Key</strong> is active in the NexusVAI console.</li>
+</ul>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/cline/" title="Cline">Run agent tasks in VS Code.</card>
+<card href="/api/docs/guides/continue/" title="Continue" icon="cube">Use the same model in VS Code or JetBrains.</card>
+<card href="/api/docs/guides/client-faq/" title="Client FAQ">Check model IDs and authentication errors.</card>
+</cards>

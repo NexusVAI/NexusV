@@ -1,0 +1,110 @@
+---
+title: Content safety
+description: Identify blocked Claude requests, handle review errors, and appeal a suspension.
+tab: production
+---
+<p>NexusVAI reviews the first user message. Claude can review every turn. Stop automatic retries after a block to avoid <a href="#account-actions">suspension</a>.</p>
+
+<h2 id="architecture">Review stages</h2>
+<table>
+<thead><tr><th>Stage</th><th>What it checks</th><th>When blocked</th></tr></thead>
+<tbody>
+<tr><td><a href="#first-message-review">NexusVAI</a></td><td>First user message in a new conversation</td><td>HTTP 422 or 503 before generation, even for streams</td></tr>
+<tr><td><a href="#model-side-review">Claude</a></td><td>Full context on each turn, including history, system prompts, files, and tool results</td><td>HTTP 451 or a refusal in the response</td></tr>
+</tbody>
+</table>
+
+<h2 id="first-message-review">First-message review</h2>
+<p>All Claude models require this check, including for team keys and Trusted Access. It applies on the web, in Cancri Code, and on <code>/v1/chat/completions</code>, <code>/v1/messages</code>, and <code>/v1/responses</code>.</p>
+
+<h3 id="review-responses">Review errors</h3>
+<table>
+<thead><tr><th>HTTP</th><th><code>error.code</code></th><th>What to do</th><th>Counts?</th></tr></thead>
+<tbody>
+<tr><td>422</td><td><code>content_review_blocked</code></td><td>Review the first message. Don’t resend it unchanged.</td><td><a href="#account-actions">On eligible models</a></td></tr>
+<tr><td>422</td><td><code>content_review_text_required</code></td><td>Add a description if you sent only a file or no reviewable content.</td><td>No</td></tr>
+<tr><td>422</td><td><code>content_review_image_blocked</code></td><td>Replace the image. The extracted text failed review.</td><td>No</td></tr>
+<tr><td>503</td><td><code>content_review_unavailable</code></td><td>The check timed out or returned an invalid result. Retry later with backoff.</td><td>No</td></tr>
+</tbody>
+</table>
+<p>NexusVAI neither forwards nor bills these requests. All four responses include <code>x-should-retry: false</code>. Only <code>content_review_unavailable</code> allows a later retry without changes.</p>
+<p><code>error.type</code> is <code>invalid_request_error</code> for 422 and <code>api_error</code> for 503. Messages adds <code>"type": "error"</code> at the top level. See <a href="/api/docs/guides/error-codes/#error-format">error formats</a>.</p>
+
+<h3 id="review-scope">What goes into review</h3>
+<table>
+<thead><tr><th>Input</th><th>First-message review</th></tr></thead>
+<tbody>
+<tr><td>First turn</td><td>Applies when the conversation has no assistant reply or tool result. Each text check has a 5-second timeout.</td></tr>
+<tr><td>Text</td><td>Checks the first user message. For long messages, it samples the beginning and end.</td></tr>
+<tr><td>Images only</td><td>NexusVAI sends inline images to an optical character recognition (OCR) service and checks the extracted text.</td></tr>
+<tr><td>Excluded</td><td>System prompts, file attachments, images sent with text, tool definitions and results, client workspace snapshots, <code>&lt;system-reminder&gt;</code> blocks, and account metadata such as email and IP address.</td></tr>
+</tbody>
+</table>
+
+<h3 id="review-categories">Risk categories</h3>
+<p>Review covers cyberattacks, cryptanalysis, biological or chemical hazards, unauthorized frontier model distillation, hidden reasoning extraction, other harms, and high-risk decisions. Only explicit approval with no flagged category passes. Requests that need human verification stay blocked.</p>
+
+<h2 id="model-side-review">Model review</h2>
+<p>A confirmed safety block returns <code>451 content_filter</code> with type <code>invalid_request_error</code>. A general rejection, <code>model_request_invalid</code>, can also result from context length or tool parameters.</p>
+<p>After HTTP 200, check for a stream error or refusal. Messages can return <code>stop_reason: "refusal"</code> and Chat Completions can return <code>finish_reason: "content_filter"</code>. Confirmed safety blocks before output count under the same rules and cost nothing. Partial output may incur <a href="/api/docs/guides/billing/#what-gets-charged">usage charges</a>.</p>
+
+<h2 id="account-actions">Suspensions and bans</h2>
+<p>On Claude 5.6 standard, Claude 5.5 standard, and Claude Fable 5.2, <code>content_review_blocked</code> and <code>content_filter</code> count together. Each qualifying request counts once, including retries. There’s no daily or monthly reset.</p>
+<table>
+<thead><tr><th>Qualifying block</th><th>Action</th></tr></thead>
+<tbody>
+<tr><td>First or second</td><td>Only that request fails.</td></tr>
+<tr><td>Third</td><td>NexusVAI suspends access to all Claude models for 24 hours. Claude requests return <code>403 claude_access_suspended</code> (<code>permission_error</code>). Other models remain available.</td></tr>
+<tr><td>Next block after the 24-hour suspension ends</td><td>NexusVAI permanently bans the account from all models.</td></tr>
+</tbody>
+</table>
+<p>Blocks on <a href="/api/docs/guides/teams/">team keys</a> count against the team. A team suspension affects every team key. A suspended member also loses Claude access through their own team keys.</p>
+<p>Active <a href="/api/docs/guides/trusted-access/">Trusted Access</a> exempts personal requests from this count. Teams don’t inherit the exemption. Violations of the <a href="/terms.html">Terms of Service</a> can lead to separate action.</p>
+
+<h2 id="when-blocked">Respond to a block</h2>
+<p>Check the opening prompt. For a model block, also check earlier messages, files, web pages, and tool output. Start a new conversation with only the context you need. State your purpose and authorization scope.</p>
+
+<h2 id="integration">Handle blocks in your app</h2>
+<p><a href="/api/docs/guides/moderation/">Screen user input</a>. Use <code>error.code</code> for control flow and <code>error.message</code> for diagnostics. Prompt users to correct blocked input and limit repeated blocks per user.</p>
+
+<h2 id="appeal">Appeal a decision</h2>
+<table>
+<thead><tr><th>Decision</th><th>Where to appeal</th></tr></thead>
+<tbody>
+<tr><td>Account ban</td><td>Sign in to the affected account and <a href="/chat/appeal.html">submit an appeal</a> for human review.</td></tr>
+<tr><td>Claude suspension or incorrect block</td><td><a href="/api/contact/">Contact support</a> with the time, model ID (for example, <code>claude-sonnet-5-6</code>), and error code. Omit API keys and sensitive data. For suspension questions, you can also message an admin in QQ group 4 (1076256254).</td></tr>
+</tbody>
+</table>
+
+<h2 id="prohibited-uses">Prohibited uses</h2>
+<p>Follow applicable law, the NexusVAI Terms of Service, and the policy for your model. See the <a href="https://www.anthropic.com/legal/aup">Claude</a> and <a href="https://openai.com/policies/usage-policies/">GPT</a> usage policies.</p>
+<table>
+<thead><tr><th>Category</th><th>Examples for Claude</th></tr></thead>
+<tbody>
+<tr><td>Illegal activity and attacks</td><td>Trafficking, infringement, attacks on infrastructure, unauthorized intrusion, malware, and breaking encryption in use.</td></tr>
+<tr><td>Physical harm</td><td>Making or acquiring weapons, inciting violence or terrorism, and encouraging self-harm or eating disorders.</td></tr>
+<tr><td>Abuse and exploitation</td><td>Discrimination, threats, harassment, invasive surveillance, disclosure of personal data, and nonconsensual intimate imagery.</td></tr>
+<tr><td>Sexual content</td><td>Explicit sexual content and any sexualization, grooming, or exploitation of minors, including in fiction or roleplay.</td></tr>
+<tr><td>Deception</td><td>Fraud, phishing, impersonation, spam, fake reviews, and election interference.</td></tr>
+<tr><td>Platform abuse</td><td>Evading safeguards or bans, extracting hidden reasoning, and using outputs to train or distill models without permission.</td></tr>
+</tbody>
+</table>
+
+<h3 id="high-risk-uses">High-risk uses</h3>
+<p>For individual legal, medical, financial, credit, insurance, housing, hiring, or education decisions and advice, disclose AI use and require qualified human oversight. Equipment that could cause injury needs independent safeguards and a human stop control.</p>
+
+<h3 id="allowed-uses">Generally allowed uses</h3>
+<p>Examples include debugging, authorized defensive testing, using encryption, safety education, seeking help, and general legal, health, financial, or academic discussion.</p>
+
+<h2 id="data-handling">Data handling</h2>
+<ul>
+<li>Before review, NexusVAI removes inline base64 media and masks common credentials, cookies, authorization headers, emails, phone numbers, national IDs, and bank card numbers. Keep secrets out of prompts.</li>
+<li>Review uses text only for safety checks. Records for counting and appeals include the time, model, and result. They exclude original text, images, and OCR results.</li>
+<li>NexusVAI keeps failure diagnostics for 7 days. First-message review errors always exclude request bodies. For other failures, diagnostics may include redacted bodies if you allow model improvement. You can turn this default setting off. See <a href="/privacy.html">Privacy Policy §5.4</a>.</li>
+</ul>
+
+<h2 id="roadmap">Review API</h2>
+<p>If you’re interested in a public review API, <a href="/api/contact/">contact us</a>.</p>
+
+<h2 id="next-steps">Related guides</h2>
+<p><a href="/api/docs/guides/error-codes/">Errors</a> · <a href="/api/docs/guides/moderation/">Moderation</a> · <a href="/api/docs/guides/trusted-access/">Trusted Access</a></p>

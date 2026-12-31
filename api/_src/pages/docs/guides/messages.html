@@ -1,12 +1,12 @@
 ---
 title: Messages（Anthropic）
-description: 用 Anthropic Messages 协议调用模型，适合 Claude Code、Anthropic SDK 与 OpenClaw。
+description: 用 Anthropic SDK 发送消息，流式接收内容块，并返回工具结果。
 ---
-<p><code>POST /v1/messages</code> 兼容 Anthropic Messages 协议，适用于 Claude Code、官方 Anthropic SDK、OpenClaw 等客户端。<code>model</code> 不限于 Claude 系列：<code>claude-sonnet-5-5</code>、<code>gpt-6-astra</code>、<code>deepseek-v4-flash</code> 都可以通过这个端点调用。完整的参数与响应结构见 <a href="/api/reference/messages/">API 参考</a>。</p>
-<p>Base URL 填 <code>https://cn.nexusvai.xyz</code>，不带 <code>/v1</code>：Anthropic SDK 会自己拼接 <code>/v1/messages</code>。</p>
+<p>在 Claude Code、OpenClaw 或 <a href="/api/docs/libraries/#anthropic-sdk">Anthropic SDK</a> 中使用 <code>POST /v1/messages</code>。将 SDK 的 Base URL 设为 <code>https://cn.nexusvai.xyz</code>。SDK 会追加 <code>/v1/messages</code>。</p>
 
 <h2 id="basic-request">发送消息</h2>
-<code-tabs title="发送消息">
+<p>设置 <a href="/api/docs/quickstart/#create-key"><code>CANCRI_API_KEY</code></a>。发送模型 ID、输出上限和一条 <code>user</code> 消息。您也可以通过这个端点调用 <code>gpt-6.3-astra</code> 或 <code>deepseek-v4.1-flash</code>。</p>
+<code-tabs title="提问">
 <pre data-lang="python" data-label="Python">import os
 from anthropic import Anthropic
 
@@ -14,12 +14,12 @@ client = Anthropic(
     base_url="https://cn.nexusvai.xyz",
     api_key=os.environ["CANCRI_API_KEY"],
 )
-
+messages = [{"role": "user", "content": "为什么月亮有阴晴圆缺？"}]
 message = client.messages.create(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=1024,
-    system="你是一个简洁的助手。",
-    messages=[{"role": "user", "content": "用一句话解释什么是行级安全。"}],
+    system="用一句话回答。",
+    messages=messages,
 )
 for block in message.content:
     if block.type == "text":
@@ -30,84 +30,84 @@ const client = new Anthropic({
   baseURL: "https://cn.nexusvai.xyz",
   apiKey: process.env.CANCRI_API_KEY,
 });
-
+const messages = [{ role: "user", content: "为什么月亮有阴晴圆缺？" }];
 const message = await client.messages.create({
-  model: "claude-sonnet-5-5",
+  model: "claude-sonnet-5-6",
   max_tokens: 1024,
-  system: "你是一个简洁的助手。",
-  messages: [{ role: "user", content: "用一句话解释什么是行级安全。" }],
+  system: "用一句话回答。",
+  messages,
 });
 for (const block of message.content) {
   if (block.type === "text") console.log(block.text);
 }</pre>
 <pre data-lang="bash" data-label="cURL">curl https://cn.nexusvai.xyz/v1/messages \
-  -H "Content-Type: application/json" \
   -H "x-api-key: $CANCRI_API_KEY" \
   -H "anthropic-version: 2023-06-01" \
+  -H "Content-Type: application/json" \
   -d '{
-    "model": "claude-sonnet-5-5",
+    "model": "claude-sonnet-5-6",
     "max_tokens": 1024,
-    "system": "你是一个简洁的助手。",
-    "messages": [{"role": "user", "content": "用一句话解释什么是行级安全。"}]
+    "system": "用一句话回答。",
+    "messages": [{"role": "user", "content": "为什么月亮有阴晴圆缺？"}]
   }'</pre>
 </code-tabs>
-<pre data-lang="json" data-title="响应">{
+<p>响应包含一个内容块数组。按 <code>type</code> 读取每个块。</p>
+<pre data-lang="json" data-title="响应示例">{
   "id": "msg_...",
   "type": "message",
   "role": "assistant",
-  "model": "claude-sonnet-5-5",
+  "model": "claude-sonnet-5-6",
   "content": [
-    { "type": "text", "text": "行级安全是一种按行控制谁能读写数据的数据库策略。" }
+    {"type": "text", "text": "月球绕地球运行时，我们能看到的月球受光面大小会发生变化。"}
   ],
   "stop_reason": "end_turn",
   "stop_sequence": null,
-  "usage": { "input_tokens": 28, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0, "output_tokens": 19 }
+  "usage": {
+    "input_tokens": 28, "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0, "output_tokens": 19
+  }
 }</pre>
-<p><code>stop_reason</code> 的取值：<code>end_turn</code>（正常结束）、<code>max_tokens</code>（达到输出上限）、<code>tool_use</code>（模型要调用工具）。</p>
-<p>密钥可以放在 <code>x-api-key</code> 或 <code>Authorization: Bearer</code> 请求头中。<code>anthropic-version</code> 请求头必须带（SDK 会自动发送，取值不限），缺少时返回 <code>400</code>。与官方协议一致，<code>max_tokens</code> 超过 128000，或带了 <code>logprobs</code>、<code>n</code>、<code>response_format</code> 等 OpenAI 专属参数时也返回 <code>400</code>。每个响应都带 <code>request-id</code> 头，联系支持时请附上。</p>
+<p>检查 <code>stop_reason</code>。常见值包括表示本轮结束的 <code>end_turn</code>、表示达到输出上限的 <code>max_tokens</code>，以及表示<a href="#tool-use">请求调用工具</a>的 <code>tool_use</code>。</p>
 
-<h2 id="multi-turn">系统提示与多轮对话</h2>
-<p><code>system</code> 可以是字符串，也可以是 text 块数组。多轮对话时，把之前的 <code>user</code> 与 <code>assistant</code> 消息按顺序放进 <code>messages</code>：</p>
-<pre data-lang="python" data-title="多轮对话">message = client.messages.create(
-    model="claude-sonnet-5-5",
-    max_tokens=1024,
-    system="你是一个简洁的助手。",
-    messages=[
-        {"role": "user", "content": "推荐一本入门编程的书。"},
-        {"role": "assistant", "content": "《Python 编程：从入门到实践》。"},
-        {"role": "user", "content": "它适合完全没有基础的人吗？"},
-    ],
-)</pre>
+<h2 id="multi-turn">继续对话</h2>
+<p>将适用于整段对话的指令放在 <code>system</code> 中，使用字符串或 <code>text</code> 块数组。按顺序发送之前的消息，包括助手完整的 <code>content</code> 数组。</p>
+<pre data-lang="python" data-title="追问">messages.append({"role": "assistant", "content": message.content})
+messages.append({"role": "user", "content": "一个周期有多长？"})
+reply = client.messages.create(
+    model="claude-sonnet-5-6", max_tokens=1024,
+    system="用一句话回答。", messages=messages,
+)
+print(reply.content)</pre>
 
-<h3 id="mid-system">中途系统消息</h3>
-<p>从对话开始就生效的指令放在顶层 <code>system</code>。只约束后续回复的指令，在生效处追加一条 <code>role: "system"</code> 消息。普通文本不需要 beta 头；字符串和 <code>text</code> 块数组均可。</p>
-<pre data-lang="json" data-title="从这一轮起改变回答语言">{
-  "model": "claude-opus-5-5",
+<h3 id="mid-system">在对话中途更改指令</h3>
+<p>要更改下一条回复的语言，在用户问题后插入一条 <code>system</code> 消息。纯文本和 <code>text</code> 块都不需要 beta 请求头。</p>
+<pre data-lang="json" data-title="更改回复语言">{
+  "model": "claude-sonnet-5-6",
   "max_tokens": 256,
-  "system": "回答要简短。",
+  "system": "简短回答。",
   "messages": [
-    {"role": "user", "content": "介绍一下月球。"},
-    {"role": "system", "content": [{"type": "text", "text": "从现在起用中文回答。"}]}
+    {"role": "user", "content": "为什么月亮有阴晴圆缺？"},
+    {"role": "system", "content": [{"type": "text", "text": "从现在起用西班牙语回答。"}]}
   ]
 }</pre>
-<p>支持此写法的模型为 <code>claude-opus-5-5</code>、<code>claude-sonnet-5-5</code> 和 <code>claude-haiku-5-5</code>。其他模型仍可使用顶层 <code>system</code>。</p>
-<p>一条或连续多条中途系统消息算一组：前面必须是 <code>user</code>（含工具结果），后面必须是 <code>assistant</code> 或数组结束。<code>[user, system]</code> 可以，<code>[user, system, user]</code> 不可以；不能插在工具调用与结果之间。不支持的模型、位置或语义会返回带字段位置的 <code>400</code>，不会把指令挪到顶部。</p>
-<p>这是文本兼容能力，不包括服务端工具结果、动态增减工具、<code>clear_at</code> 或逐消息 <code>output_config</code>。</p>
+<p>将连续的系统消息放在一起，排在 <code>user</code> 消息之后、下一条 <code>assistant</code> 消息或数组结尾之前。工具调用和结果应相邻。位置不符合模型的要求时，可能返回 <code>400</code> 错误。</p>
+<p>不同模型对服务端工具结果、工具列表变更、<code>clear_at</code> 和逐消息 <code>output_config</code> 的支持各不相同。要在不同模型上使用同一请求，请用文本指令。</p>
 
-<h2 id="streaming">流式输出</h2>
-<p>设置 <code>stream: true</code>，响应以 Anthropic 的 SSE 事件返回。Claude Code 默认使用流式输出。</p>
-<code-tabs title="流式输出">
+<h2 id="streaming">流式接收消息</h2>
+<p>设置 <code>stream: true</code>，通过服务器发送事件（SSE）接收消息。Claude Code 默认使用流式输出。</p>
+<code-tabs title="逐段打印文本">
 <pre data-lang="python" data-label="Python">with client.messages.stream(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=1024,
-    messages=[{"role": "user", "content": "写一首关于秋天的四行诗。"}],
+    messages=[{"role": "user", "content": "描述月相的变化。"}],
 ) as stream:
     for text in stream.text_stream:
-        print(text, end="", flush=True)</pre>
+        print(text, end="", flush=True)
+    final_message = stream.get_final_message()</pre>
 <pre data-lang="javascript" data-label="Node.js">const stream = await client.messages.create({
-  model: "claude-sonnet-5-5",
+  model: "claude-sonnet-5-6",
   max_tokens: 1024,
-  messages: [{ role: "user", content: "写一首关于秋天的四行诗。" }],
+  messages: [{ role: "user", content: "描述月相的变化。" }],
   stream: true,
 });
 for await (const event of stream) {
@@ -116,124 +116,130 @@ for await (const event of stream) {
   }
 }</pre>
 </code-tabs>
-<p>事件顺序为：<code>message_start</code> → <code>content_block_start</code> → <code>content_block_delta</code>（若干个）→ <code>content_block_stop</code> → <code>message_delta</code> → <code>message_stop</code>。文本增量的 <code>delta.type</code> 为 <code>text_delta</code>，工具参数增量为 <code>input_json_delta</code>。生成中途失败时会收到 <code>error</code> 事件，见<a href="/api/docs/guides/error-codes/#stream-errors">流式输出中的错误</a>。</p>
+<ol>
+<li><code>message_start</code> 表示消息开始。</li>
+<li>每个块以 <code>content_block_start</code> 开始。按 <code>index</code> 将 <code>content_block_delta</code> 事件分组，直到收到 <code>content_block_stop</code>。</li>
+<li>从 <code>text_delta</code> 读取文本，从 <code>thinking_delta</code> 读取思考内容。对工具调用，先拼接 <code>input_json_delta</code> 事件中的 <code>partial_json</code> 字符串，再解析。</li>
+<li><code>message_delta</code> 提供停止原因和更新后的用量。等待 <code>message_stop</code>，并处理收到的 <a href="/api/docs/guides/error-codes/#stream-errors"><code>error</code> 事件</a>。</li>
+</ol>
 
-<h2 id="thinking">扩展思考</h2>
-<p>你可以用 <code>thinking</code> 或 <code>output_config.effort</code> 要求模型思考得更深入：</p>
-<pre data-lang="json" data-title="启用思考">{
-  "model": "claude-sonnet-5-5",
+<h2 id="thinking">配置思考</h2>
+<p>使用自适应思考时，Claude 根据任务决定思考深度。设置 <code>output_config.effort</code> 来引导这一决定。强度档位包括 <code>low</code>、<code>medium</code>、<code>high</code>、<code>xhigh</code> 和 <code>max</code>，具体取决于模型。</p>
+<pre data-lang="json" data-title="使用自适应思考">{
+  "model": "claude-sonnet-5-6",
   "max_tokens": 16000,
-  "thinking": { "type": "enabled", "budget_tokens": 8000 },
-  "messages": [{ "role": "user", "content": "证明根号 2 是无理数。" }]
+  "thinking": {"type": "adaptive"},
+  "output_config": {"effort": "high"},
+  "messages": [{"role": "user", "content": "解释为什么并非每次满月都会发生月食。"}]
 }</pre>
-<ul>
-<li>网关把它换算成推理强度，只传给已验证支持该参数的模型；其他模型使用默认行为。</li>
-<li><code>output_config.effort</code> 优先，可选 <code>low</code>、<code>medium</code>、<code>high</code>、<code>xhigh</code>、<code>max</code>。</li>
-<li>只给 <code>thinking.budget_tokens</code> 时按预算分档：低于 4,096 为 <code>low</code>，低于 16,384 为 <code>medium</code>，低于 32,768 为 <code>high</code>，其余为 <code>max</code>。<code>thinking.type</code> 为 <code>adaptive</code> 时由模型自行决定。</li>
-</ul>
-<callout type="warning"><p>Claude 5.5、5.6 和 Fable 5.2 可能返回带签名的 <code>thinking</code> 块，多轮对话时请原样带回。其他模型的响应中不会出现 <code>thinking</code> 块，公开的推理文本以普通 <code>text</code> 块返回，位于回答之前、单独成块；流式时同样是一个单独的 text 内容块。只想展示回答时，请按块区分，不要直接拼接所有文本。</p></callout>
+<p>对<a href="#supported-content">原生支持 Messages 的模型</a>，<code>thinking.type: "enabled"</code> 会启用自适应思考。您显式设置的强度优先。否则，系统按下表将正数 <code>thinking.budget_tokens</code> 换算成强度：</p>
+<table>
+<thead><tr><th>token 预算</th><th>强度</th></tr></thead>
+<tbody>
+<tr><td>低于 4,096</td><td><code>low</code></td></tr>
+<tr><td>4,096–16,383</td><td><code>medium</code></td></tr>
+<tr><td>16,384–32,767</td><td><code>high</code></td></tr>
+<tr><td>32,768 及以上</td><td><code>max</code></td></tr>
+</tbody>
+</table>
+<p>例如，8,000 个 token 的预算对应 <code>medium</code>。对这些模型，如果您没有设置强度，<code>thinking.type: "disabled"</code> 会选择 <code>low</code>。</p>
+<p>原样传回带签名的 <code>thinking</code> 块和 <code>redacted_thinking</code> 块。NexusVAI 跳过助手历史消息中没有签名的 <code>thinking</code> 块。</p>
 
-<h2 id="tool-use">工具调用</h2>
-<p>用 <code>tools</code> 定义工具（<code>name</code>、<code>description</code>、<code>input_schema</code>）。模型要调用工具时，<code>stop_reason</code> 为 <code>tool_use</code>，<code>content</code> 中有 <code>tool_use</code> 块；你执行后把结果作为 <code>tool_result</code> 块放进下一条 <code>user</code> 消息：</p>
-<pre data-lang="python" data-title="工具调用往返">import json
+<h2 id="tool-use">返回工具结果</h2>
+<p>用 <code>name</code>、<code>description</code> 和 <code>input_schema</code> 定义每个工具。<code>stop_reason</code> 为 <code>tool_use</code> 时，逐个校验并执行调用。将所有 <code>tool_result</code> 块放在下一条 <code>user</code> 消息中发送。</p>
+<pre data-lang="python" data-title="查询本地库存">import json
 
+stock = {"A17": 18}
 tools = [{
-    "name": "get_weather",
-    "description": "查询指定城市的当前天气",
+    "name": "get_stock",
+    "description": "查询库存数量。",
     "input_schema": {
-        "type": "object",
-        "properties": {"city": {"type": "string"}},
-        "required": ["city"],
+        "type": "object", "properties": {"sku": {"type": "string"}},
+        "required": ["sku"], "additionalProperties": False,
     },
 }]
-messages = [{"role": "user", "content": "北京现在天气怎么样？"}]
-
-response = client.messages.create(
-    model="claude-sonnet-5-5", max_tokens=1024, tools=tools, messages=messages,
-)
-if response.stop_reason == "tool_use":
-    messages.append({"role": "assistant", "content": response.content})
+history = [{"role": "user", "content": "A17 还剩多少件？"}]
+request = dict(model="claude-sonnet-5-6", max_tokens=1024, tools=tools, messages=history)
+reply = client.messages.create(**request)
+if reply.stop_reason == "tool_use":
+    history.append({"role": "assistant", "content": reply.content})
     results = []
-    for block in response.content:
-        if block.type == "tool_use":
-            result = {"city": block.input["city"], "weather": "晴", "temperature_c": 18}  # 换成你的实现
-            results.append({
-                "type": "tool_result",
-                "tool_use_id": block.id,
-                "content": json.dumps(result, ensure_ascii=False),
-            })
-    messages.append({"role": "user", "content": results})
-    final = client.messages.create(
-        model="claude-sonnet-5-5", max_tokens=1024, tools=tools, messages=messages,
-    )</pre>
-<ul>
-<li><code>tool_choice</code> 支持 <code>auto</code>、<code>any</code>、<code>none</code> 和 <code>{"type": "tool", "name": "..."}</code>。</li>
-<li><code>tool_result</code> 的内容只能是文本（字符串或 text 块）。</li>
-<li>不支持 <code>web_search</code> 等 Anthropic 内置的服务端工具，只支持自定义工具。</li>
-</ul>
+    for block in reply.content:
+        if block.type != "tool_use":
+            continue
+        if block.name != "get_stock" or block.input != {"sku": "A17"}:
+            raise ValueError("Unexpected tool call")
+        results.append({"type": "tool_result", "tool_use_id": block.id,
+                        "content": json.dumps({"units": stock[block.input["sku"]]})})
+    history.append({"role": "user", "content": results})
+    reply = client.messages.create(**request)
+print(reply.content)</pre>
+<p>将 <code>tool_choice.type</code> 设为 <code>auto</code>、<code>none</code>、<code>any</code> 或带 <code>name</code> 的 <code>tool</code>。原生支持 Messages 的模型将 <code>any</code> 和 <code>tool</code> 按 <code>auto</code> 处理，并保留 <code>disable_parallel_tool_use</code>。<code>web_search</code> 等服务端工具需要模型支持。</p>
 
-<h2 id="images">图片输入</h2>
-<p>向支持视觉的模型发送图片时，在 <code>user</code> 消息中使用 <code>image</code> 块，<code>source.type</code> 为 <code>base64</code> 或 <code>url</code>：</p>
-<pre data-lang="json" data-title="image 块">{
+<h2 id="images">发送图片</h2>
+<p>使用视觉模型时，在 <code>user</code> 消息中加入 <code>image</code> 块。使用公开 URL 时将 <code>source.type</code> 设为 <code>"url"</code>，使用 <code>"base64"</code> 时提供 <code>media_type</code> 和 <code>data</code>。</p>
+<pre data-lang="json" data-title="图片和问题">{
   "role": "user",
   "content": [
-    { "type": "image", "source": { "type": "url", "url": "https://example.com/photo.jpg" } },
-    { "type": "text", "text": "这张图里有什么？" }
+    {"type": "image", "source": {"type": "url", "url": "https://example.com/moon.jpg"}},
+    {"type": "text", "text": "这是什么月相？"}
   ]
 }</pre>
 
-<h2 id="supported-content">支持的内容块</h2>
+<h2 id="supported-content">各模型支持的内容块</h2>
+<p>以下模型原生支持 Messages：<code>claude-opus-5-6</code>、<code>claude-sonnet-5-6</code>、<code>claude-opus-5-5</code>、<code>claude-sonnet-5-5</code>、<code>claude-haiku-5-5</code> 和 <code>claude-fable-5-2</code>。可用的额外内容块由模型决定。</p>
 <table>
-<thead><tr><th>位置</th><th>支持的块</th></tr></thead>
+<thead><tr><th>位置</th><th>内容</th></tr></thead>
 <tbody>
-<tr><td>顶层 <code>system</code>、受支持的中途 <code>system</code> 消息</td><td><code>text</code></td></tr>
-<tr><td><code>user</code> 消息</td><td><code>text</code>、<code>image</code>（<code>base64</code> 或 <code>url</code>）、<code>tool_result</code></td></tr>
-<tr><td><code>assistant</code> 消息</td><td><code>text</code>、<code>tool_use</code></td></tr>
+<tr><td><code>system</code></td><td>字符串或 <code>text</code> 块。</td></tr>
+<tr><td><code>user</code></td><td><code>text</code>、<code>tool_result</code>，以及模型支持的 <code>image</code> 和 <code>document</code>。工具结果可以包含文本或图片。</td></tr>
+<tr><td><code>assistant</code></td><td><code>text</code>、<code>tool_use</code>，以及 <code>thinking</code> 和 <code>redacted_thinking</code> 等特定模型支持的块。</td></tr>
 </tbody>
 </table>
-<p>其他块（如 <code>document</code>、PDF、<code>thinking</code>、<code>redacted_thinking</code>）无法无损转换，请求会在扣费前被拒绝，返回 <code>400 unsupported_anthropic_content</code>，<code>message</code> 中指出出错块的位置。</p>
+<p>其他模型可以读取文本文档，并跳过历史思考块。GPT Team 模型可以在签名为空的 <code>thinking</code> 块中返回推理摘要。其他模型可能在回答前单独返回一个 <code>text</code> 块。</p>
+<p>收到 <code>400 unsupported_anthropic_content</code> 时，在 <code>error.message</code> 中查看出错块的位置。修正图片来源，或在模型无法读取 PDF 或文件引用时发送提取出的文本。NexusVAI 在计费前拒绝这类请求。</p>
 
-<h2 id="count-tokens">计算 token</h2>
-<p><code>POST /v1/messages/count_tokens</code> 接受与 <code>/v1/messages</code> 相同的请求体，返回输入 token 数的估算值。Claude Code 会自动调用它来管理上下文，你不需要手动配置。</p>
-<pre data-lang="bash" data-title="估算输入 token">curl https://cn.nexusvai.xyz/v1/messages/count_tokens \
-  -H "Content-Type: application/json" \
+<h2 id="count-tokens">估算输入 token 数</h2>
+<p>将相同的输入发送到 <code>POST /v1/messages/count_tokens</code>。Claude Code 会自动调用这个端点。</p>
+<pre data-lang="bash" data-title="计算 token 数">curl https://cn.nexusvai.xyz/v1/messages/count_tokens \
   -H "x-api-key: $CANCRI_API_KEY" \
+  -H "anthropic-version: 2023-06-01" \
+  -H "Content-Type: application/json" \
   -d '{
-    "model": "claude-sonnet-5-5",
+    "model": "claude-sonnet-5-6",
     "messages": [{"role": "user", "content": "你好"}]
-  }'
-# {"input_tokens": 12}</pre>
-<p>这个端点不计费、不占用 RPM 与 TPM，每把密钥每分钟最多调用 600 次。返回值是本地估算，可能与实际计费的输入 token 数略有差异。</p>
+  }'</pre>
+<p>响应中的 <code>input_tokens</code> 是估算值。实际计费用量可能不同。</p>
+<p>估算免费，每把 API 密钥每分钟最多请求 600 次，单独计数。估算不占用生成请求的每分钟请求数（RPM）或每分钟 token 数（TPM）限额。</p>
 
-<h2 id="supported-fields">支持的字段</h2>
+<h2 id="supported-fields">请求字段</h2>
 <table>
-<thead><tr><th>字段</th><th>说明</th></tr></thead>
+<thead><tr><th>字段</th><th>用法</th></tr></thead>
 <tbody>
-<tr><td><code>model</code></td><td>必填。NexusVAI 模型 ID，与其他端点共用同一份<a href="/api/docs/models/">模型目录</a>。</td></tr>
-<tr><td><code>messages</code></td><td>必填。对话历史，支持的内容块见上表。</td></tr>
-<tr><td><code>max_tokens</code></td><td>输出 token 上限。Anthropic SDK 要求必填；网关不强制，省略时按该模型的最大输出 token 数。也用于预占 TPM，见<a href="/api/docs/guides/rate-limits/#metering">速率限制</a>。</td></tr>
-<tr><td><code>system</code></td><td>系统提示，字符串或 text 块数组。</td></tr>
-<tr><td><code>stream</code></td><td>为 <code>true</code> 时返回 SSE 事件。</td></tr>
-<tr><td><code>temperature</code>、<code>top_p</code></td><td>采样参数，必须是非负数。</td></tr>
-<tr><td><code>stop_sequences</code></td><td>停止序列。</td></tr>
-<tr><td><code>tools</code>、<code>tool_choice</code></td><td>自定义工具与选择策略。</td></tr>
-<tr><td><code>thinking</code>、<code>output_config.effort</code></td><td>推理强度，见<a href="#thinking">扩展思考</a>。</td></tr>
+<tr><td><code>model</code>、<code>messages</code></td><td>必填。<a href="/api/docs/models/">模型 ID</a> 和对话历史。</td></tr>
+<tr><td><code>max_tokens</code></td><td>输出上限。SDK 要求必填。通过 HTTP 省略时，NexusVAI 使用模型已公布的最大值（如有）。上限影响 <a href="/api/docs/guides/rate-limits/#metering">TPM 预占量</a>。</td></tr>
+<tr><td><code>system</code>、<code>stop_sequences</code></td><td>初始指令和停止生成的字符串。</td></tr>
+<tr><td><code>stream</code></td><td>设为 <code>true</code> 以接收 SSE。</td></tr>
+<tr><td><code>temperature</code>、<code>top_p</code>、<code>top_k</code></td><td><code>temperature</code> 和 <code>top_p</code> 使用非负数。原生支持 Messages 的模型在校验后忽略这三个参数。</td></tr>
+<tr><td><code>tools</code>、<code>tool_choice</code></td><td>定义工具并设置<a href="#tool-use">选择策略</a>。</td></tr>
+<tr><td><code>thinking</code>、<code>output_config.effort</code></td><td>配置<a href="#thinking">思考</a>。不支持强度调节的模型使用默认行为。</td></tr>
 </tbody>
 </table>
-<p>Claude 5.5、5.6 和 Fable 5.2 还接受 <code>cache_control</code> 等 Anthropic 原生字段。其他模型会忽略表中未列出的字段。</p>
 
-<h2 id="differences">与 Anthropic 的差异</h2>
+<p>Claude Opus 5.5 quick 和 Sonnet 5.5 quick 支持 Chat Completions、Responses 和 Messages 兼容模式。两者是否支持强度调节尚未确认。</p>
+
+<h2 id="differences">请求头、错误与计费</h2>
 <ul>
-<li><strong>提示缓存。</strong>Claude 5.5、5.6 和 Fable 5.2 接受 <code>cache_control</code>，没有设置时自动缓存；其他模型忽略这个字段。命中部分按实际命中量享受折扣。见<a href="/api/docs/guides/billing/#prompt-caching">提示缓存</a>。</li>
-<li><strong>思考内容。</strong>Claude 5.5、5.6 和 Fable 5.2 可能返回 <code>thinking</code> 块与签名；其他模型的推理文本以 <code>text</code> 块返回。</li>
-<li><strong>usage。</strong>有缓存读写时，另含 <code>cache_read_input_tokens</code> 与 <code>cache_creation_input_tokens</code>。</li>
-<li><strong>非流式断开。</strong>用 Claude 5.5、5.6 或 Fable 5.2 发起非流式请求后断开连接，模型会继续生成到结束，并按完整的实际用量计费。长输出请用流式。</li>
-<li><strong>错误格式。</strong>多数错误使用 Anthropic 格式 <code>{"type": "error", "error": {...}}</code>；但鉴权、请求体大小、参数校验等在路由前完成的检查返回 OpenAI 格式 <code>{"error": {...}}</code>。解析时请两种都兼容，见<a href="/api/docs/guides/error-codes/#error-format">错误格式</a>。</li>
+<li>使用 <code>x-api-key</code> 或 <code>Authorization: Bearer</code>。两个端点都要求 <code>anthropic-version</code> 请求头非空。SDK 会自动发送。</li>
+<li>缺少版本号时返回 <code>400</code>。Messages 请求的 <code>max_tokens</code> 超过 128000，或带有 <code>logprobs</code>、<code>n</code>、<code>response_format</code> 等 OpenAI 字段时，也返回 <code>400</code>。</li>
+<li>处理两种<a href="/api/docs/guides/error-codes/#error-format">错误格式</a>：<code>{"type":"error","error":{...}}</code> 和 <code>{"error":{...}}</code>。联系支持时附上 <code>request-id</code> 响应头。</li>
+<li>原生支持 Messages 的模型使用 <code>cache_control</code>。如果您省略该字段，NexusVAI 自动设置一小时缓存断点。其他模型忽略该字段。在 <code>usage.cache_read_input_tokens</code> 和 <code>usage.cache_creation_input_tokens</code> 中查看<a href="/api/docs/guides/billing/#prompt-caching">缓存读写量</a>。折扣按实际缓存命中量计算。</li>
 </ul>
+<callout type="warning"><p>使用原生支持 Messages 的模型时，如果您在 <a href="/api/docs/guides/billing/#what-gets-charged">2 秒宽限期</a>后断开非流式请求，模型会继续生成。费用按完整用量计算。长回复请使用流式输出。</p></callout>
 
 <h2 id="next-steps">下一步</h2>
 <cards>
-<card href="/api/reference/messages/" title="Messages API 参考" icon="cube">完整的请求参数、内容块与事件结构。</card>
-<card href="/api/docs/guides/coding-tools/" title="编程工具" icon="bolt">在 Claude Code 与 OpenClaw 中接入。</card>
-<card href="/api/docs/guides/error-codes/" title="错误码" icon="bolt">Messages 端点的错误格式与处理方式。</card>
+<card href="/api/reference/messages/" title="Messages API 参考" icon="cube">查阅内容块和事件。</card>
+<card href="/api/docs/guides/coding-tools/" title="编程工具" icon="bolt">接入 Claude Code 或 OpenClaw。</card>
+<card href="/api/docs/guides/error-codes/" title="错误码" icon="bolt">处理请求失败和流中断。</card>
 </cards>

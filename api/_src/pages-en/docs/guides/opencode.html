@@ -1,0 +1,67 @@
+---
+title: OpenCode
+description: Add NexusVAI as a custom provider in opencode.json.
+tab: coding
+---
+<p>This example uses the <a href="https://opencode.ai/docs/migrate-v1/#providers">OpenCode V1 configuration format</a> and the AI SDK. Choose Chat Completions or Responses by setting the provider package.</p>
+
+<h2 id="prerequisites">What you need</h2>
+<ul>
+<li><a href="https://github.com/sst/opencode">OpenCode</a> installed.</li>
+<li>A <a href="/api/console/keys/">NexusVAI API key</a>.</li>
+<li>The IDs of the models you want to use, from <code>GET /v1/models</code>.</li>
+</ul>
+
+<h2 id="configure">Configure OpenCode</h2>
+<p>Open <code>~/.config/opencode/opencode.json</code> to configure all projects, or <code>opencode.json</code> in the project root for one project. Add the <code>cancri</code> provider and replace <code>cancri_sk_...</code> with your key.</p>
+<pre data-lang="json" data-title="opencode.json">{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "cancri": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "NexusVAI",
+      "options": {
+        "baseURL": "https://cn.nexusvai.xyz/v1",
+        "apiKey": "cancri_sk_..."
+      },
+      "models": {
+        "gpt-6.3-astra": {},
+        "claude-opus-5-6": {},
+        "deepseek-v4.1-flash": {},
+        "gemini-3.8-flash": {}
+      }
+    }
+  }
+}</pre>
+<p><code>cancri</code> is the provider ID. OpenCode displays the <code>name</code> and lists the model IDs you add under <code>models</code>.</p>
+<callout type="warning"><p>Keep files that contain keys out of version control. If you use a project file, add it to <code>.gitignore</code> before you save the key.</p></callout>
+
+<h3 id="choose-package">Choose the API</h3>
+<table>
+<thead><tr><th>API</th><th>Set <code>npm</code> to</th><th>Request path</th></tr></thead>
+<tbody>
+<tr><td>Chat Completions (default)</td><td><code>@ai-sdk/openai-compatible</code></td><td><code>/v1/chat/completions</code></td></tr>
+<tr><td>Responses</td><td><code>@ai-sdk/openai</code></td><td><code>/v1/responses</code></td></tr>
+</tbody>
+</table>
+
+<h2 id="verify">Verify the connection</h2>
+<p>Run <code>/models</code> in OpenCode and select <code>deepseek-v4.1-flash</code> under NexusVAI. Send a short message, then check recent requests with the same key:</p>
+<pre data-lang="bash" data-title="Check recent requests">curl "https://cn.nexusvai.xyz/v1/balance?limit=5" \
+  -H "Authorization: Bearer cancri_sk_..."</pre>
+<p>In <a href="/api/docs/guides/coding-tools/#verify"><code>recent_usage.data</code></a>, look for a new entry with <code>model</code> set to <code>deepseek-v4.1-flash</code>.</p>
+
+<h2 id="troubleshooting">Troubleshoot</h2>
+<ul>
+<li><strong>NexusVAI is missing.</strong> Check the configuration file path and JSON syntax. The <code>models</code> object belongs under <code>provider.cancri</code>.</li>
+<li><code>404 model_not_found</code>: Match each key in <code>models</code> to an ID from <code>GET /v1/models</code>.</li>
+<li><code>401 invalid_api_key</code>: Check <code>options.apiKey</code> and confirm the key is active in the console.</li>
+<li><code>421 relay_path_not_supported</code>: Set <code>options.baseURL</code> to <code>https://cn.nexusvai.xyz/v1</code> for both packages.</li>
+</ul>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/chat-completions/" title="Chat Completions">Explore the default API for this configuration.</card>
+<card href="/api/docs/guides/responses/" title="Responses" icon="cube">Check the request format for @ai-sdk/openai.</card>
+<card href="/api/docs/models/" title="Model catalog">Compare models before adding them to OpenCode.</card>
+</cards>

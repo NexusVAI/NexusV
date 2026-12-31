@@ -1,67 +1,76 @@
 ---
 title: 提示词工程
-description: 在 NexusVAI API 中编写清晰的指令、示例与上下文，用可重复的测试改进模型输出。
+description: 测试指令、示例和上下文的改动如何影响回答，逐步改进提示词。
 tab: models
 lead: false
 ---
-<p>使用 <strong>NexusVAI API</strong> 时，把任务、约束、输入材料和期望输出写清楚，再用相同样例比较每次修改。下面的写法适用于 <a href="/api/reference/responses/">Responses</a> 和 <a href="/api/reference/chat-completions/">Chat Completions</a>；完整调用见<a href="/api/docs/guides/text/">文本生成</a>。</p>
+<p>先准备提示词初稿、几个有代表性的输入和一套评分方法。例如，评估客服摘要时，可以检查模型是否保留了订单号、是否准确说明了退款状态。</p>
 
 <h2 id="choosing-a-model">选择模型</h2>
-<p>按准确率、延迟、预算、输入模态和上下文长度选择候选模型。先看<a href="/api/docs/guides/model-selection/">模型选择指南</a>，再用相同任务、输入和评价标准实测；不要把某个模型的提示词直接当成对其他模型有效的规则。</p>
+<p>参考<a href="/api/docs/guides/model-selection/">模型选择指南</a>，按输入类型和上下文长度筛选模型。用每个模型运行同一组用例。如果准确率已达标，在改写提示词前先比较延迟和费用。</p>
 
-<h2 id="prompt-engineering">提示词工程</h2>
-<p>把模糊要求改成可检查的目标。例如把「帮我摘要」改成「用不超过 100 字总结这段客服记录，保留订单号，不推断未提到的退款状态」。有固定格式时，给出一条典型输入和对应结果。</p>
+<h2 id="prompt-engineering">让任务可检验</h2>
+<p>「总结这张工单」让模型自己决定哪些细节重要。告诉它客服团队需要看到什么：</p>
+<pre data-lang="text" data-title="指令">用一句话总结工单。保留订单号。
+只报告工单中写明的退款状态。
+如果缺少状态，写「状态未知」。</pre>
 
-<h2 id="message-roles-and-instruction-following">消息角色与指令遵循</h2>
-<p>把稳定的应用规则放在 Responses 的 <code>instructions</code> 或 Chat Completions 的 <code>system</code> 消息。用户内容、参考材料和示例属于输入，不应代替应用规则。</p>
-<code-tabs title="区分应用指令和用户输入">
+<h2 id="message-roles-and-instruction-following">分开指令和输入</h2>
+<p>把固定规则放在 Responses 的 <code>instructions</code> 或 Chat Completions 的 <code>system</code> 消息中。将工单作为用户输入发送。</p>
+<code-tabs title="总结工单">
 <pre data-lang="json" data-label="Responses">{
-  "model": "gpt-6-astra",
-  "instructions": "用简体中文输出三条要点；只使用输入中的事实。",
-  "input": "整理以下会议记录：周二发布测试版，周五收集用户反馈。"
+  "model": "deepseek-v4.1-flash",
+  "instructions": "用一句话总结工单。保留订单号。只报告写明的退款状态。如果缺少状态，写「状态未知」。",
+  "input": "订单 A17：我周二申请了退款。退款到账了吗？"
 }</pre>
 <pre data-lang="json" data-label="Chat Completions">{
-  "model": "gpt-6-astra",
+  "model": "deepseek-v4.1-flash",
   "messages": [
-    {"role": "system", "content": "用简体中文输出三条要点；只使用输入中的事实。"},
-    {"role": "user", "content": "整理以下会议记录：周二发布测试版，周五收集用户反馈。"}
+    {"role": "system", "content": "用一句话总结工单。保留订单号。只报告写明的退款状态。如果缺少状态，写「状态未知」。"},
+    {"role": "user", "content": "订单 A17：我周二申请了退款。退款到账了吗？"}
   ]
 }</pre>
 </code-tabs>
-<p>多轮请求要随请求传回所需消息，见 <a href="/api/docs/guides/responses/#multi-turn">Responses 多轮对话</a>。</p>
+<p>预期回答：「订单 A17：周二申请退款，状态未知。」追问时，在下一次请求中附上<a href="/api/docs/guides/responses/#multi-turn">模型需要的消息</a>。</p>
 
-<h2 id="version-prompts-in-code">在代码中管理提示词版本</h2>
-<p>把固定指令作为应用配置或代码管理；把输入参数与模板分开。改动提示词、工具定义或模型时，先重跑已知的正常、边界和失败用例。托管提示词 ID 请按<a href="/api/docs/guides/prompting/migrate-from-prompt-object/">迁移指南</a>处理。</p>
+<h2 id="version-prompts-in-code">管理提示词版本</h2>
+<p>将指令和测试用例一起纳入版本控制。修改提示词、模型或工具定义后，重新运行测试。要复用现有模板，请<a href="/api/docs/guides/prompting/migrate-from-prompt-object/">从提示词对象迁移</a>。</p>
 
-<h2 id="message-formatting-with-markdown-and-xml">使用 Markdown 与 XML 设置消息格式</h2>
-<p>使用标题、列表或带标签的片段，把规则、示例和参考资料分开。选一种便于团队维护的格式即可；分隔符本身不是权限边界，应用仍须校验输出和工具参数。</p>
+<h2 id="message-formatting-with-markdown-and-xml">用 Markdown 或 XML 标记各部分</h2>
+<p>用 <code>## 示例</code> 这样的标题或 <code>&lt;ticket&gt;</code> 这样的标签区分示例和当前工单。在应用中校验输出和工具参数。</p>
 
-<h2 id="few-shot-learning">少样本学习</h2>
-<p>用少量输入和预期输出示例演示格式和判断规则。例子要覆盖容易混淆的类别；需要严格的机器可读格式时，使用<a href="/api/docs/guides/structured-outputs/">结构化输出</a>并验证结果。</p>
+<h2 id="few-shot-learning">提供示例</h2>
+<p>少样本提示是在提示词中放入几组输入和输出。选择看起来相似但需要不同回答的用例。</p>
+<pre data-lang="text" data-title="示例">输入：B12：能批准我的退款申请吗？
+输出：订单 B12：已申请退款，状态未知。
 
-<h2 id="include-relevant-context-information">加入相关的上下文信息</h2>
-<p>先在应用侧检索相关材料，再将最有用的片段放入请求。对材料加编号和来源，要求模型在依据不足时明确说明。NexusVAI 的公共文本 API 不执行托管文件检索；可用自有索引或通过 <a href="/api/docs/guides/responses/#tools">函数工具</a>由应用检索。</p>
-<h4 id="planning-for-the-context-window">规划上下文窗口</h4>
-<p>按模型目录确认上下文容量，为输出留出空间。频繁重复的规则和工具定义放在开头，变化的输入放在后面，详见<a href="/api/docs/guides/billing/#prompt-caching">提示缓存</a>。</p>
+输入：B13：我的退款申请已获批。什么时候到账？
+输出：订单 B13：退款申请已获批。</pre>
+<p>需要固定字段时，使用<a href="/api/docs/guides/structured-outputs/">结构化输出</a>。</p>
+
+<h2 id="include-relevant-context-information">提供依据</h2>
+<p>回答政策问题时，在应用中或通过<a href="/api/docs/guides/responses/#tools">函数工具</a>检索相关段落。为每段分配一个来源 ID。让模型指出缺少依据的地方。</p>
+<h3 id="planning-for-the-context-window">规划上下文用量</h3>
+<p>查看模型的 token 上限，为回答留出空间。把重复的指令和工具定义放在开头，以便在支持的模型上使用<a href="/api/docs/guides/billing/#prompt-caching">提示缓存</a>。</p>
 
 <span id="prompting-current-gpt-5-series-models"></span>
-<h2 id="prompting-current-models">当前模型的提示方式</h2>
+<h2 id="prompting-current-models">按任务调整提示词</h2>
 <span id="prompting-best-practices-for-the-latest-gpt-5-series-model"></span>
-<h3 id="prompting-best-practices-for-the-latest-model">模型提示最佳实践</h3>
-<details class="guide-disclosure"><summary>编程</summary><h4 id="coding">编程</h4><p>说明允许改动的范围、不可变的行为、测试命令和交付格式。大改动先拆成可验证的小步骤。见<a href="/api/docs/guides/code-generation/">代码生成</a>。</p></details>
-<details class="guide-disclosure"><summary>前端工程</summary><p>给出受众、参考布局、组件约定、加载与错误状态和验收条件。可以从<a href="/api/docs/guides/frontend-prompt/">前端提示词</a>开始。</p></details>
-<details class="guide-disclosure"><summary>工具调用</summary><p>告诉模型何时请求工具、需要哪些参数、结果缺失时如何处理。权限校验、超时和实际操作由应用控制。</p></details>
+<h3 id="prompting-best-practices-for-the-latest-model">设定验收标准</h3>
+<details class="guide-disclosure"><summary>修改代码</summary><h4 id="coding">划定范围</h4><p>列出模型可以编辑的文件、要保留的行为和要运行的测试。要求返回补丁和测试结果。参见<a href="/api/docs/guides/code-generation/">代码生成</a>。</p></details>
+<details class="guide-disclosure"><summary>前端开发</summary><p>描述用户的任务、现有组件、加载和错误状态。参见<a href="/api/docs/guides/frontend-prompt/">前端提示词</a>。</p></details>
+<details class="guide-disclosure"><summary>工具调用</summary><p>说明何时调用工具、需要哪些参数，以及缺少结果时如何处理。您的应用负责检查权限、设置超时和执行工具。</p></details>
 
-<h2 id="prompting-reasoning-models">推理模型的提示方式</h2>
-<p>优先提供明确目标、输入和验收条件，不必要求输出内部思考。为困难任务比较适用模型和推理强度，见<a href="/api/docs/guides/reasoning-best-practices/">推理最佳实践</a>。</p>
+<h2 id="prompting-reasoning-models">为推理模型编写提示词</h2>
+<p>告诉模型目标、输入和检查结果的方法。对于较难的任务，用同一组用例比较<a href="/api/docs/guides/reasoning-best-practices/">推理强度设置</a>。</p>
 
-<h2 id="next-steps">后续步骤</h2>
+<h2 id="next-steps">下一步</h2>
 <cards>
-<card href="/api/docs/guides/prompt-generation/" title="生成提示词">用任务说明生成可测试的提示词初稿。</card>
-<card href="/api/docs/guides/citation-formatting/" title="引用格式" icon="cube">让模型的回答引用实际提供的材料。</card>
+<card href="/api/docs/guides/prompt-generation/" title="提示词生成">根据任务说明起草指令。</card>
+<card href="/api/docs/guides/citation-formatting/" title="引用格式" icon="cube">将回答链接到您提供的段落。</card>
 </cards>
 <h2 id="other-resources">其他资源</h2>
-<p>在<a href="/api/docs/libraries/">SDK 指南</a>中查看客户端配置，或在<a href="/api/reference/">API 参考</a>中确认支持的字段。</p>
+<p>按照 <a href="/api/docs/libraries/">SDK 指南</a>配置客户端，在 <a href="/api/reference/">API 参考</a>中查询请求字段。</p>
 
 <!-- local-reference -->
 <!-- 原中文参考稿保留供编辑核对，不参与构建。 -->

@@ -1,0 +1,237 @@
+---
+title: Overview
+description: Find NexusVAI API endpoints, request formats, streaming events, rate limit headers, and error codes.
+tab: reference
+---
+<p>Use one API key with the OpenAI or Anthropic SDK, or send HTTP requests directly. For two-way voice, connect over WebSocket.</p>
+
+<h2 id="start-here">Get started</h2>
+<ol>
+<li>Create an API key in the <a href="/api/console/keys/">console</a> and save it as <code>CANCRI_API_KEY</code> on your server.</li>
+<li>Choose a <a href="#base-url">Base URL</a> for your client and a model ID from <a href="/api/reference/models/">GET /v1/models</a>.</li>
+<li>Verify the key with <a href="/api/reference/balance/">GET /v1/balance</a> or follow the <a href="/api/docs/quickstart/">quickstart</a> to generate text.</li>
+</ol>
+
+<h2 id="endpoints">Endpoints</h2>
+<table>
+<thead><tr><th>Method</th><th>Path</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td><code>POST</code></td><td><a href="/api/reference/chat-completions/"><code>/v1/chat/completions</code></a></td><td>Generate a reply from a list of messages (OpenAI Chat Completions).</td></tr>
+<tr><td><code>POST</code></td><td><a href="/api/reference/responses/"><code>/v1/responses</code></a></td><td>Generate a response from input items (OpenAI Responses, Codex CLI).</td></tr>
+<tr><td><code>POST</code></td><td><a href="/api/reference/messages/"><code>/v1/messages</code></a></td><td>Create an assistant message (Anthropic Messages, Claude Code).</td></tr>
+<tr><td><code>POST</code></td><td><a href="/api/reference/count-tokens/"><code>/v1/messages/count_tokens</code></a></td><td>Estimate input tokens for a Messages request.</td></tr>
+<tr><td><code>GET</code></td><td><a href="/api/reference/models/"><code>/v1/models</code></a></td><td>List available models.</td></tr>
+<tr><td><code>GET</code></td><td><a href="/api/reference/balance/"><code>/v1/balance</code></a></td><td>Check your balance and recent usage for this key.</td></tr>
+<tr><td><code>GET</code> (WebSocket)</td><td><a href="/api/reference/realtime/"><code>/v1/live/sessions</code></a></td><td>Start a voice session with <code>gpt-live-1</code>.</td></tr>
+</tbody>
+</table>
+<p>Image and video generation are available in the web app. API requests to <code>/v1/images/generations</code> and <code>/v1/videos/generations</code> return <code>403 endpoint_disabled</code>. Requests to <code>/v1/embeddings</code> and <code>/v1/models/{id}</code> return <code>404</code>.</p>
+
+<h2 id="base-url">Base URL</h2>
+<table>
+<thead><tr><th>Client</th><th>Base URL</th></tr></thead>
+<tbody>
+<tr><td>OpenAI SDK and compatible clients</td><td><code>https://cn.nexusvai.xyz/v1</code></td></tr>
+<tr><td>Anthropic SDK and Claude Code</td><td><code>https://cn.nexusvai.xyz</code> (the SDK adds <code>/v1/messages</code>)</td></tr>
+<tr><td>Realtime voice (WebSocket)</td><td><code>wss://chat.nexusvai.xyz/functions/v1/api-gateway/v1/live/sessions</code></td></tr>
+</tbody>
+</table>
+<p>For HTTP, you can also use <code>https://chat.nexusvai.xyz/functions/v1/api-gateway</code>. Append <code>/v1</code> for OpenAI clients. Both addresses use the same keys, models, request formats, and prices.</p>
+<p>For voice, use the WebSocket URL above.</p>
+
+<h2 id="authentication">Authentication</h2>
+<p>Send your API key in either HTTP header. If you send both, <code>Authorization</code> takes precedence.</p>
+<pre data-lang="http" data-label="HTTP">Authorization: Bearer cancri_sk_...
+x-api-key: cancri_sk_...</pre>
+<p>Keys start with <code>cancri_sk_</code> followed by 48 base64url characters (58 characters total). <a href="/api/docs/guides/teams/">Team keys</a> use the same format and share the team’s balance and rate limits.</p>
+<code-tabs title="Authenticate a request">
+<pre data-lang="bash" data-label="cURL">curl https://cn.nexusvai.xyz/v1/balance \
+  -H "Authorization: Bearer $CANCRI_API_KEY"</pre>
+<pre data-lang="python" data-label="Python">import os
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://cn.nexusvai.xyz/v1",
+    api_key=os.environ["CANCRI_API_KEY"],  # Authorization: Bearer
+)</pre>
+<pre data-lang="javascript" data-label="Node.js">import Anthropic from "@anthropic-ai/sdk";
+
+const client = new Anthropic({
+  baseURL: "https://cn.nexusvai.xyz",
+  apiKey: process.env.CANCRI_API_KEY, // x-api-key
+});</pre>
+</code-tabs>
+<p><code>GET /v1/models</code> is public. For <code>/v1/messages</code> and <code>/v1/messages/count_tokens</code>, also send <code>anthropic-version: 2023-06-01</code>. The Anthropic SDK adds this header.</p>
+<callout type="warning"><p>Keep keys on your server in a secret manager or an environment variable. Never put them in browser code, mobile apps, or public repositories. The API restricts cross-origin browser requests to NexusVAI sites.</p></callout>
+
+<h2 id="conventions">Requests and responses</h2>
+<table>
+<thead><tr><th>Field or setting</th><th>Text generation endpoints</th></tr></thead>
+<tbody>
+<tr><td>Request body</td><td>Send a JSON object with <code>Content-Type: application/json</code>. The UTF-8 body, including attachments, can be up to 64 MiB (67108864 bytes).</td></tr>
+<tr><td><code>model</code></td><td>Use an ID from <code>GET /v1/models</code>. The response identifies the public model used.</td></tr>
+<tr><td>Numeric parameters</td><td>Use finite, nonnegative numbers for <code>max_tokens</code>, <code>max_output_tokens</code>, <code>temperature</code>, and <code>top_p</code>.</td></tr>
+<tr><td><code>service_tier</code></td><td>Omit this field or send <code>null</code>, <code>"auto"</code>, or <code>"default"</code>. All use the default service tier.</td></tr>
+<tr><td>Reasoning effort</td><td>GPT models accept <code>none</code>, <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>, and <code>max</code> for <code>reasoning_effort</code> and <code>reasoning.effort</code>. The nested field also accepts <code>minimal</code>.</td></tr>
+<tr><td>Output limit</td><td>Chat Completions and Messages default to the catalog’s <code>max_output_tokens</code> when available. See <a href="/api/reference/responses/">Responses</a> for model-specific defaults.</td></tr>
+<tr><td>IDs</td><td>Response IDs typically start with <code>chatcmpl-</code>, <code>resp_</code>, or <code>msg_</code>. Return the exact tool call ID with each result, including any <code>call_cx</code> or <code>toolu_cx</code> prefix.</td></tr>
+<tr><td><code>usage</code></td><td>Token counts and cache usage. See <a href="/api/reference/balance/">GET /v1/balance</a> for the <code>cost</code> after cache discounts.</td></tr>
+<tr><td>Timeout</td><td>The API normally waits up to 180 seconds for the model to start responding. A timeout returns <code>504</code>. The limit ends when streaming starts.</td></tr>
+</tbody>
+</table>
+
+<h2 id="streaming">Streaming</h2>
+<p>Set <code>"stream": true</code> to receive server-sent events (SSE) with <code>Content-Type: text/event-stream</code>. Ignore comment lines such as <code>: keep-alive</code>.</p>
+<table>
+<thead><tr><th>Endpoint</th><th>Events</th><th>Completion</th><th>Usage</th></tr></thead>
+<tbody>
+<tr><td>Chat Completions</td><td><code>data:</code> with a <code>chat.completion.chunk</code> object</td><td><code>data: [DONE]</code></td><td>Final usage chunk with empty <code>choices</code></td></tr>
+<tr><td>Responses</td><td><code>event: response.*</code> with <code>type</code> and <code>sequence_number</code></td><td><code>response.completed</code></td><td><code>response.usage</code> in the final event</td></tr>
+<tr><td>Messages</td><td><code>message_start</code>, <code>content_block_*</code>, <code>message_delta</code></td><td><code>message_stop</code></td><td><code>message_start</code> and <code>message_delta</code></td></tr>
+</tbody>
+</table>
+<code-tabs title="Stream a reply">
+<pre data-lang="bash" data-label="cURL">curl https://cn.nexusvai.xyz/v1/chat/completions \
+  -N \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $CANCRI_API_KEY" \
+  -d '{
+    "model": "deepseek-v4.1-flash",
+    "messages": [{"role": "user", "content": "Write a greeting."}],
+    "stream": true
+  }'</pre>
+<pre data-lang="python" data-label="Python">import os
+from openai import OpenAI
+
+client = OpenAI(base_url="https://cn.nexusvai.xyz/v1", api_key=os.environ["CANCRI_API_KEY"])
+
+stream = client.chat.completions.create(
+    model="deepseek-v4.1-flash",
+    messages=[{"role": "user", "content": "Write a greeting."}],
+    stream=True,
+)
+for chunk in stream:
+    if chunk.choices:
+        print(chunk.choices[0].delta.content or "", end="", flush=True)</pre>
+<pre data-lang="javascript" data-label="Node.js">import OpenAI from "openai";
+
+const client = new OpenAI({ baseURL: "https://cn.nexusvai.xyz/v1", apiKey: process.env.CANCRI_API_KEY });
+
+const stream = await client.chat.completions.create({
+  model: "deepseek-v4.1-flash",
+  messages: [{ role: "user", content: "Write a greeting." }],
+  stream: true,
+});
+for await (const chunk of stream) {
+  process.stdout.write(chunk.choices[0]?.delta?.content || "");
+}</pre>
+</code-tabs>
+<p>Once a stream starts, the HTTP status stays <code>200</code>. Check for <code>error</code> in Chat Completions chunks, <code>response.failed</code> or <code>response.incomplete</code> in Responses, and <code>event: error</code> in Messages.</p>
+<p>If you disconnect during generation, you still pay for the input and generated output. Non-streaming Messages requests to standard Claude 5.5, Claude 5.6, and Fable 5.2 can run to completion and incur the full charge.</p>
+
+<h2 id="rate-limit-headers">Rate limit headers</h2>
+<p>Rate limits measure requests per minute (RPM) and tokens per minute (TPM). Chat Completions and Responses report the tighter account or key limit in these headers.</p>
+<table>
+<thead><tr><th>Header</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td><code>x-ratelimit-limit-requests</code></td><td>RPM limit</td></tr>
+<tr><td><code>x-ratelimit-remaining-requests</code></td><td>Requests remaining</td></tr>
+<tr><td><code>x-ratelimit-reset-requests</code></td><td>Time until the full request allowance returns, such as <code>1s</code> or <code>6m0s</code></td></tr>
+<tr><td><code>x-ratelimit-limit-tokens</code></td><td>TPM limit</td></tr>
+<tr><td><code>x-ratelimit-remaining-tokens</code></td><td>Tokens remaining</td></tr>
+<tr><td><code>x-ratelimit-reset-tokens</code></td><td>Time until the full token allowance returns</td></tr>
+</tbody>
+</table>
+<p>Messages uses <code>anthropic-ratelimit-requests-limit</code>, <code>anthropic-ratelimit-requests-remaining</code>, <code>anthropic-ratelimit-requests-reset</code>, and the corresponding <code>anthropic-ratelimit-tokens-*</code> headers. Reset times are RFC 3339 timestamps. Remaining tokens round down to the nearest 1,000.</p>
+<p>For <code>429 rate_limit_exceeded</code>, check <code>error.limit</code> (<code>requests</code> or <code>tokens</code>) and <code>error.scope</code> (<code>account</code> or <code>key</code>).</p>
+
+<h2 id="errors">Errors</h2>
+<p>Check the HTTP status and <code>error.code</code>. If the response omits the code, use <code>error.type</code>.</p>
+<code-tabs title="Error responses">
+<pre data-lang="json" data-label="OpenAI">{
+  "error": {
+    "message": "Invalid API key. Provide a valid key as Bearer token (Authorization) or x-api-key header.",
+    "type": "authentication_error",
+    "code": "invalid_api_key"
+  }
+}</pre>
+<pre data-lang="json" data-label="Anthropic">{
+  "type": "error",
+  "error": {
+    "type": "rate_limit_error",
+    "message": "Rate limit reached for requests per minute (RPM): limit 150. Please try again in 1s.",
+    "code": "rate_limit_exceeded",
+    "limit": "requests",
+    "scope": "account",
+    "tier": 0
+  }
+}</pre>
+</code-tabs>
+<p>Chat Completions, Responses, models, balance, and the voice handshake use the OpenAI format. Messages also uses this format for authentication, JSON validation, and key restrictions.</p>
+<p>Messages uses the Anthropic format for protocol, model, billing, and rate limit errors. <code>/v1/messages/count_tokens</code> usually returns only <code>error.type</code> and <code>error.message</code>.</p>
+
+<h3 id="error-codes">Error codes</h3>
+<table>
+<thead><tr><th>HTTP</th><th><code>error.code</code></th><th>Cause or action</th></tr></thead>
+<tbody>
+<tr><td>400</td><td><code>invalid_request_parameter</code></td><td>Check <code>error.param</code> for the service tier or reasoning effort. Check numeric parameters for negative values.</td></tr>
+<tr><td>400</td><td><code>invalid_content_length</code></td><td>Use a nonnegative <code>Content-Length</code>.</td></tr>
+<tr><td>400</td><td><code>null</code></td><td>Send a valid JSON object with a <code>model</code>.</td></tr>
+<tr><td>400</td><td><code>unsupported_anthropic_content</code></td><td>The model cannot process this Messages content block.</td></tr>
+<tr><td>400</td><td><code>invalid_tool_configuration</code></td><td>Check the tool definition or selection in <code>error.param</code>.</td></tr>
+<tr><td>400</td><td><code>image_input_unsupported</code></td><td>Remove the image or choose a model that accepts images.</td></tr>
+<tr><td>400</td><td><code>invalid_limit</code></td><td>Set <code>limit</code> on <code>GET /v1/balance</code> to an integer from 0 to 100.</td></tr>
+<tr><td>400 / 422</td><td><code>model_request_invalid</code></td><td>Check the context length, input, and tool definitions.</td></tr>
+<tr><td>401</td><td><code>invalid_api_key</code></td><td>The API key is missing, invalid, or revoked.</td></tr>
+<tr><td>402</td><td><code>insufficient_balance</code></td><td>The estimated cost exceeds your balance. Add funds before retrying.</td></tr>
+<tr><td>402</td><td><code>model_not_priced</code></td><td>The model has no price yet. Choose another model.</td></tr>
+<tr><td>403</td><td><code>account_suspended</code></td><td>The account is suspended.</td></tr>
+<tr><td>403</td><td><code>model_ide_only</code></td><td>The model is available only in the Cancri Code desktop app.</td></tr>
+<tr><td>403</td><td><code>model_not_in_whitelist</code></td><td>The key’s allowlist excludes this model.</td></tr>
+<tr><td>403</td><td><code>model_not_in_group</code></td><td>The model is outside the key’s model group.</td></tr>
+<tr><td>403</td><td><code>endpoint_disabled</code></td><td>Use the web app to generate images or videos.</td></tr>
+<tr><td>404</td><td><code>model_not_found</code></td><td>The model ID is unknown or inactive. Messages returns <code>not_found_error</code> without a code.</td></tr>
+<tr><td>404</td><td><code>null</code></td><td>Check the endpoint path and HTTP method.</td></tr>
+<tr><td>408</td><td><code>request_body_timeout</code></td><td>The upload timed out. Check your connection or reduce the body size.</td></tr>
+<tr><td>410</td><td><code>market_discontinued</code></td><td>Remove <code>market: true</code> or replace the retired <code>px:</code> model ID.</td></tr>
+<tr><td>413</td><td><code>payload_too_large</code></td><td>The body exceeds 64 MiB or the model’s size limit.</td></tr>
+<tr><td>426</td><td><code>websocket_required</code></td><td>Send a WebSocket upgrade request to the voice endpoint.</td></tr>
+<tr><td>429</td><td><code>rate_limit_exceeded</code></td><td>You reached a rate limit. Wait for <code>Retry-After</code>.</td></tr>
+<tr><td>429</td><td><code>request_too_large</code></td><td>The estimated tokens exceed four times your TPM limit. Shorten the input or lower the output limit.</td></tr>
+<tr><td>429</td><td><code>free_plan_exhausted</code></td><td>You used your <a href="/api/docs/guides/free-tier/">free quota</a>. Check <code>error.resets_at</code>.</td></tr>
+<tr><td>429</td><td><code>key_token_quota_exhausted</code></td><td>The key reached its total token limit. Adjust it in the <a href="/api/console/keys/">console</a>.</td></tr>
+<tr><td>429</td><td><code>key_request_quota_exhausted</code></td><td>The key reached its total request limit.</td></tr>
+<tr><td>429</td><td><code>auth_rate_limited</code></td><td>Too many failed key checks from this network. Wait for <code>Retry-After</code>.</td></tr>
+<tr><td>429</td><td><code>upstream_rate_limit</code></td><td>The model is busy. Retry later or switch models.</td></tr>
+<tr><td>429</td><td><code>model_daily_capacity_exhausted</code></td><td>The model reached its daily capacity. Switch models.</td></tr>
+<tr><td>451</td><td><code>content_filter</code></td><td>The model rejected the content. Revise the input.</td></tr>
+<tr><td>401 / 403</td><td><code>upstream_auth_error</code></td><td>The model is temporarily unavailable. Switch models.</td></tr>
+<tr><td>4xx / 5xx</td><td><code>upstream_error</code></td><td>The model returned an error, an invalid response (<code>502</code>), or a timeout (<code>504</code>).</td></tr>
+<tr><td>503</td><td><code>service_unavailable</code></td><td>Authentication or balance lookup is temporarily unavailable.</td></tr>
+<tr><td>503</td><td><code>quota_check_failed</code></td><td>The billing check failed.</td></tr>
+<tr><td>503</td><td><code>rate_limiter_unavailable</code></td><td>The API could not check the key’s rate limit. <code>Retry-After: 1</code>.</td></tr>
+<tr><td>503</td><td><code>model_group_unavailable</code></td><td>The API could not verify the key’s model group.</td></tr>
+<tr><td>503</td><td><code>hyperdrive_quota_exhausted</code></td><td>Service is temporarily limited. <code>GET /v1/models</code> remains available.</td></tr>
+<tr><td>503</td><td><code>api_paused</code></td><td>API requests are paused. <code>GET /v1/models</code> remains available. <code>Retry-After: 86400</code>.</td></tr>
+<tr><td>503</td><td><code>maintenance_mode</code></td><td>All endpoints are under maintenance. <code>Retry-After: 600</code>.</td></tr>
+</tbody>
+</table>
+<p>For <code>live_*</code> codes, see <a href="/api/reference/realtime/#handshake-errors">voice handshake errors</a>.</p>
+
+<h3 id="retries">Retries</h3>
+<ul>
+<li>Stop automatic retries when <code>x-should-retry: false</code> is present. This includes insufficient balance, exhausted quotas, and requests over the token limit.</li>
+<li>Otherwise, wait the number of seconds in <code>Retry-After</code>. For temporary <code>429</code> and <code>5xx</code> errors without this header, use exponential backoff with jitter.</li>
+<li>For <code>400</code>, <code>401</code>, <code>403</code>, and <code>404</code>, check the request and configuration before retrying.</li>
+</ul>
+
+<h2 id="compatibility">Compatibility</h2>
+<p>Use the <code>/v1</code> endpoints with the official SDKs. For multi-turn conversations across models, include the conversation history in each request. Support for <code>previous_response_id</code>, <code>store</code>, <code>background</code>, and hosted tools varies by model.</p>
+<p>Some retired IDs resolve to replacement models. Check <a href="/api/reference/models/">GET /v1/models</a> for current IDs.</p>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/reference/chat-completions/" title="Chat Completions" icon="cube">Generate a reply and stream the result.</card>
+<card href="/api/docs/guides/error-codes/" title="Errors">Decide when to retry a request.</card>
+<card href="/api/docs/guides/rate-limits/" title="Rate limits">Find the RPM and TPM limits for your tier.</card>
+</cards>

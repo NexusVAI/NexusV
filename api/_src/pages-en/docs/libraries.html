@@ -1,0 +1,125 @@
+---
+title: SDKs and compatibility
+description: Connect the OpenAI SDK, Anthropic SDK, or a compatible framework to NexusVAI.
+---
+<p>Use the OpenAI SDK for Chat Completions or Responses. Use the Anthropic SDK for Messages. Before you start, <a href="/api/docs/quickstart/#create-key">set your API key</a> in <code>CANCRI_API_KEY</code> in the same terminal where you'll run the examples.</p>
+
+<h2 id="openai-sdk">OpenAI SDK</h2>
+<p>Install <code>openai</code> and set the Base URL and key in your shell. The SDK reads both when you create a client.</p>
+<code-tabs title="Install the OpenAI SDK">
+<pre data-lang="bash" data-label="Python">python -m pip install openai</pre>
+<pre data-lang="bash" data-label="Node.js">npm install openai</pre>
+</code-tabs>
+<code-tabs title="OpenAI SDK environment variables">
+<pre data-lang="bash" data-label="macOS / Linux">export OPENAI_BASE_URL="https://cn.nexusvai.xyz/v1"
+export OPENAI_API_KEY="$CANCRI_API_KEY"</pre>
+<pre data-lang="powershell" data-label="Windows PowerShell">$env:OPENAI_BASE_URL = "https://cn.nexusvai.xyz/v1"
+$env:OPENAI_API_KEY = $env:CANCRI_API_KEY</pre>
+</code-tabs>
+<code-tabs title="Send a Chat Completions request">
+<pre data-lang="python" data-label="Python">from openai import OpenAI
+
+client = OpenAI()
+response = client.chat.completions.create(
+    model="deepseek-v4.1-flash",
+    messages=[{"role": "user", "content": "What does HTTP 304 mean?"}],
+)
+print(response.choices[0].message.content)</pre>
+<pre data-lang="javascript" data-label="Node.js">import OpenAI from "openai";
+
+const client = new OpenAI();
+const response = await client.chat.completions.create({
+  model: "deepseek-v4.1-flash",
+  messages: [{ role: "user", content: "What does HTTP 304 mean?" }],
+});
+console.log(response.choices[0].message.content);</pre>
+</code-tabs>
+<p>The example prints the text from <a href="/api/docs/guides/chat-completions/">Chat Completions</a>. For <a href="/api/docs/guides/responses/">Responses</a>, call <code>client.responses.create</code> with <code>input</code> instead of <code>messages</code>.</p>
+
+<h2 id="anthropic-sdk">Anthropic SDK</h2>
+<p>Set the Base URL to <code>https://cn.nexusvai.xyz</code>. The SDK appends <code>/v1/messages</code>.</p>
+<code-tabs title="Install the Anthropic SDK">
+<pre data-lang="bash" data-label="Python">python -m pip install anthropic</pre>
+<pre data-lang="bash" data-label="Node.js">npm install @anthropic-ai/sdk</pre>
+</code-tabs>
+<code-tabs title="Anthropic SDK environment variables">
+<pre data-lang="bash" data-label="macOS / Linux">export ANTHROPIC_BASE_URL="https://cn.nexusvai.xyz"
+export ANTHROPIC_API_KEY="$CANCRI_API_KEY"</pre>
+<pre data-lang="powershell" data-label="Windows PowerShell">$env:ANTHROPIC_BASE_URL = "https://cn.nexusvai.xyz"
+$env:ANTHROPIC_API_KEY = $env:CANCRI_API_KEY</pre>
+</code-tabs>
+<code-tabs title="Send a Messages request">
+<pre data-lang="python" data-label="Python">from anthropic import Anthropic
+
+client = Anthropic()
+message = client.messages.create(
+    model="claude-sonnet-5-6",
+    max_tokens=1024,
+    messages=[{"role": "user", "content": "What does HTTP 304 mean?"}],
+)
+for block in message.content:
+    if block.type == "text":
+        print(block.text)</pre>
+<pre data-lang="javascript" data-label="Node.js">import Anthropic from "@anthropic-ai/sdk";
+
+const client = new Anthropic();
+const message = await client.messages.create({
+  model: "claude-sonnet-5-6",
+  max_tokens: 1024,
+  messages: [{ role: "user", content: "What does HTTP 304 mean?" }],
+});
+for (const block of message.content) {
+  if (block.type === "text") console.log(block.text);
+}</pre>
+</code-tabs>
+<p>The SDK sends <code>ANTHROPIC_API_KEY</code> in the <code>x-api-key</code> header. For <code>Authorization: Bearer</code>, set <code>ANTHROPIC_AUTH_TOKEN</code> instead.</p>
+
+<h2 id="frameworks">Frameworks and clients</h2>
+<table>
+<thead><tr><th>Framework or client</th><th>OpenAI</th><th>Anthropic</th></tr></thead>
+<tbody>
+<tr><td>Vercel AI SDK</td><td><code>@ai-sdk/openai</code> or <code>@ai-sdk/openai-compatible</code></td><td><code>@ai-sdk/anthropic</code></td></tr>
+<tr><td>LangChain</td><td><code>ChatOpenAI</code></td><td><code>ChatAnthropic</code></td></tr>
+</tbody>
+</table>
+<p>In LiteLLM, One API, or Cherry Studio, choose an OpenAI-compatible provider and set the Base URL to <code>https://cn.nexusvai.xyz/v1</code>.</p>
+<code-tabs title="Call a model from a framework">
+<pre data-lang="python" data-label="LangChain (Python)"># python -m pip install langchain-openai
+import os
+from langchain_openai import ChatOpenAI
+
+llm = ChatOpenAI(
+    model="deepseek-v4.1-flash",
+    base_url="https://cn.nexusvai.xyz/v1",
+    api_key=os.environ["CANCRI_API_KEY"],
+)
+print(llm.invoke("What does HTTP 304 mean?").content)</pre>
+<pre data-lang="javascript" data-label="Vercel AI SDK">// npm install ai @ai-sdk/openai-compatible
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+import { generateText } from "ai";
+
+const nexusvai = createOpenAICompatible({
+  name: "nexusvai",
+  baseURL: "https://cn.nexusvai.xyz/v1",
+  apiKey: process.env.CANCRI_API_KEY,
+});
+const { text } = await generateText({
+  model: nexusvai("deepseek-v4.1-flash"),
+  prompt: "What does HTTP 304 mean?",
+});
+console.log(text);</pre>
+</code-tabs>
+
+<h2 id="coding-tools">Coding tools</h2>
+<p>Set a custom Base URL in Codex CLI, Claude Code, OpenCode, OpenClaw, Aider, Cursor, Cline, or Continue. See <a href="/api/docs/guides/coding-tools/">coding tools</a> for each client's settings.</p>
+
+<h2 id="compatibility">Compatibility</h2>
+<p>All three APIs support streaming and report token counts in <code>usage</code>. Models that support function calling can request custom tools. Your account shares <a href="/api/docs/guides/rate-limits/">rate limits</a> across keys and protocols.</p>
+<p>For hosted tools, files, and conversation history, see <a href="/api/docs/guides/conventions/#supported-features">supported features</a>. To pass <code>base_url</code> and <code>api_key</code> directly (<code>baseURL</code> and <code>apiKey</code> in Node.js), see <a href="/api/docs/quickstart/#first-request">your first request</a>.</p>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/quickstart/" title="Quickstart" icon="bolt">Run an example and stream the reply.</card>
+<card href="/api/docs/guides/messages/" title="Messages" icon="cube">Read text and tool calls from content blocks.</card>
+<card href="/api/docs/guides/migration/" title="Migrate to NexusVAI" icon="bolt">Update an existing integration and test it.</card>
+</cards>

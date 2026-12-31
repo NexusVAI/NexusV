@@ -1,0 +1,116 @@
+---
+title: Codex CLI
+description: Configure Codex CLI to send Responses API requests to NexusVAI.
+tab: coding
+---
+<p>Codex reads the provider settings from <code>~/.codex/config.toml</code> and the API key from your shell. Codex runs tools such as <code>shell</code> and <code>apply_patch</code> on your computer.</p>
+
+<h2 id="prerequisites">What you need</h2>
+<ul>
+<li>Codex CLI installed.</li>
+<li>A <a href="/api/console/keys/">NexusVAI API key</a>.</li>
+<li>A model ID from <code>GET /v1/models</code>. This example uses <code>gpt-6.3-astra</code>.</li>
+</ul>
+
+<h2 id="configure">Configure Codex CLI</h2>
+<p>Open or create <code>~/.codex/config.toml</code> on macOS or Linux, or <code>%USERPROFILE%\.codex\config.toml</code> on Windows. Set <code>model</code> and <code>model_provider</code> before the first table, then add the provider:</p>
+<pre data-lang="toml" data-title="~/.codex/config.toml">model = "gpt-6.3-astra"
+model_provider = "cancri"
+
+[model_providers.cancri]
+name = "NexusVAI"
+base_url = "https://cn.nexusvai.xyz/v1"
+wire_api = "responses"
+env_key = "CANCRI_API_KEY"
+supports_websockets = true</pre>
+<p>The provider ID in <code>[model_providers.&lt;id&gt;]</code> must match <code>model_provider</code>. Use a new ID such as <code>cancri</code>. Codex reserves <code>[model_providers.openai]</code> for its built-in provider.</p>
+<p><code>name</code> sets the display name. <code>env_key</code> names the variable that holds your API key. <code>supports_websockets</code> enables <a href="#incremental-upload">incremental uploads</a> and is optional.</p>
+
+<h3 id="run">Set the key and start Codex</h3>
+<p>Replace <code>cancri_sk_...</code> with your key. Run both commands in the same terminal.</p>
+<code-tabs title="Start Codex CLI">
+<pre data-lang="bash" data-label="macOS / Linux">export CANCRI_API_KEY="cancri_sk_..."
+codex</pre>
+<pre data-lang="powershell" data-label="Windows PowerShell">$env:CANCRI_API_KEY = "cancri_sk_..."
+codex</pre>
+</code-tabs>
+<p>To keep the key across sessions, see <a href="/api/docs/guides/coding-tools/#api-key">Set your API key</a>.</p>
+
+<h2 id="verify">Verify the connection</h2>
+<p>Ask Codex to list the files in the current directory. After it replies, check recent requests with the same key:</p>
+<pre data-lang="bash" data-title="Check recent requests">curl "https://cn.nexusvai.xyz/v1/balance?limit=5" \
+  -H "Authorization: Bearer $CANCRI_API_KEY"</pre>
+<p>In <a href="/api/docs/guides/coding-tools/#verify"><code>recent_usage.data</code></a>, look for a new entry with <code>model</code> set to <code>gpt-6.3-astra</code>.</p>
+
+<h3 id="incremental-upload">Incremental uploads</h3>
+<p>By default, Codex uploads the full conversation on each turn. With a WebSocket connection, Codex can send only new content on later turns. This saves upload time on long conversations and prompts with images.</p>
+<p><a href="#incremental-upload-models">Check model support</a> and <a href="#incremental-upload-check">test the connection</a> before comparing upload times.</p>
+<callout type="info"><p>Billing stays the same. The model still reads the full context, and input token counts include that context.</p></callout>
+
+<h4 id="incremental-upload-enable">Enable incremental uploads</h4>
+<p>The example above already enables this option. For an existing provider, add the last line to its table and restart Codex:</p>
+<pre data-lang="toml" data-title="Provider settings">[model_providers.cancri]
+name = "NexusVAI"
+base_url = "https://cn.nexusvai.xyz/v1"
+wire_api = "responses"
+env_key = "CANCRI_API_KEY"
+supports_websockets = true</pre>
+<p>Keep your current key and <code>base_url</code>. The alternate URL <code>https://chat.nexusvai.xyz/functions/v1/api-gateway/v1</code> also supports WebSockets.</p>
+
+<h4 id="incremental-upload-models">Supported models</h4>
+<p>Incremental uploads work with <code>gpt-6.3-astra</code>, <code>gpt-6.2-astra</code>, <code>gpt-6.2-sol</code>, <code>gpt-6.1-sol</code>, and <code>gpt-6.1-terra</code>. Codex sends the full history for other models, including Claude, DeepSeek, and IDs ending in <code>-key</code>.</p>
+
+<h4 id="incremental-upload-check">Check the WebSocket connection</h4>
+<p>This test opens a connection without calling a model. It's free.</p>
+<code-tabs title="Test the WebSocket handshake">
+<pre data-lang="bash" data-label="macOS / Linux">curl -i --http1.1 --max-time 5 https://cn.nexusvai.xyz/v1/responses \
+  -H "Authorization: Bearer $CANCRI_API_KEY" \
+  -H "Connection: Upgrade" \
+  -H "Upgrade: websocket" \
+  -H "Sec-WebSocket-Version: 13" \
+  -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ=="</pre>
+<pre data-lang="powershell" data-label="Windows PowerShell">curl.exe -i --http1.1 --max-time 5 https://cn.nexusvai.xyz/v1/responses `
+  -H "Authorization: Bearer $env:CANCRI_API_KEY" `
+  -H "Connection: Upgrade" `
+  -H "Upgrade: websocket" `
+  -H "Sec-WebSocket-Version: 13" `
+  -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ=="</pre>
+</code-tabs>
+<table>
+<thead><tr><th>Response</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>101 Switching Protocols</code></td><td>The connection opened. Expect curl to time out after 5 seconds because the test sends no more data.</td></tr>
+<tr><td><code>401 invalid_api_key</code></td><td><code>CANCRI_API_KEY</code> is missing or invalid in this terminal.</td></tr>
+<tr><td><code>426 websocket_not_available</code></td><td>WebSockets are unavailable or a proxy stripped the upgrade request. Codex uses HTTP for the rest of the session.</td></tr>
+</tbody>
+</table>
+
+<h4 id="incremental-upload-limits">When Codex resends the full history</h4>
+<ul>
+<li>On the first turn, including any images you attach.</li>
+<li>On the first turn after a disconnect. Connections close after 30 minutes of inactivity.</li>
+<li>After you switch models, change reasoning effort, edit the history, or change the tool list.</li>
+</ul>
+
+<h4 id="incremental-upload-disable">Disable incremental uploads</h4>
+<p>Remove <code>supports_websockets</code> or set it to <code>false</code>, then restart Codex.</p>
+
+<h2 id="troubleshooting">Troubleshoot</h2>
+<table>
+<thead><tr><th>Problem</th><th>What to check</th></tr></thead>
+<tbody>
+<tr><td><code>401 invalid_api_key</code></td><td>Set the variable named by <code>env_key</code> in the terminal where you start <code>codex</code>.</td></tr>
+<tr><td><code>404 model_not_found</code></td><td>Copy the exact <code>model</code> ID from <code>GET /v1/models</code>.</td></tr>
+<tr><td>No entry in <code>/v1/balance</code></td><td>Check that <code>model_provider</code> matches the provider ID in the table.</td></tr>
+<tr><td><code>421 relay_path_not_supported</code> or <code>404 Not found: /v1/v1/responses</code></td><td>Use <code>https://cn.nexusvai.xyz/v1</code> for <code>base_url</code>. Include <code>/v1</code> once.</td></tr>
+<tr><td>No change in response time</td><td>Test a second turn on a <a href="#incremental-upload-models">supported model</a>. Uploads may take less time than model reasoning.</td></tr>
+<tr><td><code>failed to connect to Responses WebSocket</code></td><td><a href="#incremental-upload-check">Check the connection</a>. If your proxy blocks WebSockets, set <code>supports_websockets</code> to <code>false</code>.</td></tr>
+</tbody>
+</table>
+
+<h2 id="next-steps">Next steps</h2>
+<cards>
+<card href="/api/docs/guides/responses/" title="Responses">Check which fields Codex can send to /v1/responses.</card>
+<card href="/api/docs/models/" title="Model catalog" icon="cube">Compare model capabilities and prices.</card>
+<card href="/api/docs/guides/cc-switch/" title="CC Switch">Manage providers across coding tools.</card>
+</cards>

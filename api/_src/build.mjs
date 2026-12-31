@@ -2,8 +2,12 @@
 //
 //   node api/_src/build.mjs            build everything
 //   node api/_src/build.mjs --check    build, then exit 1 if any warning was printed
+//   node api/_src/build.mjs --dry      print warnings without writing anything
 //   node api/_src/build.mjs --clean    also delete pages this script generated earlier whose source is gone
 //                                      (opt-in: concurrent builds would otherwise delete each other's fresh pages)
+//
+// Languages: pages/x.html is Chinese and builds /api/x/; pages-en/x.html is English and builds /api/en/x/.
+// Both are required. In English sources write links as /api/x/ — the build adds /en/. Wording rules: STYLE.md.
 //
 // Page file = front matter + body:
 //   ---
@@ -29,15 +33,17 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { transformContent } from "./lib/content.mjs";
 import { LAYOUTS } from "./lib/layouts.mjs";
+import { LANGS, setLang, enUrl, localizeLinks, nav, missingNavLabels } from "./lib/lang.mjs";
 import { normUrl, stripTags } from "./lib/util.mjs";
 import { TABS, EXTRA_SEARCH } from "./nav.mjs";
 
 const SRC = path.dirname(fileURLToPath(import.meta.url));
-const PAGES = path.join(SRC, "pages");
+const PAGES = { zh: path.join(SRC, "pages"), en: path.join(SRC, "pages-en") };
 const API_ROOT = path.resolve(SRC, "..");
 const MANIFEST = path.join(SRC, ".generated.json");
 const CHECK = process.argv.includes("--check");
 const CLEAN = process.argv.includes("--clean");
+const DRY = process.argv.includes("--dry");
 
 const warnings = [];
 const warn = (msg) => warnings.push(msg);
@@ -88,10 +94,11 @@ const tabLinks = (tab) => tab.sidebar.flatMap((sec) => flatten(sec.items));
 const tabOf = (url) => TABS.find((t) => tabLinks(t).some((it) => normUrl(it.href) === normUrl(url)));
 
 // ── load pages ──────────────────────────────────────────────────────────
-const pages = walk(PAGES).map((file) => {
-  const rel = path.relative(PAGES, file);
+const loadPages = (lang) => walk(PAGES[lang]).map((file) => {
+  const key = path.relative(PAGES[lang], file).replace(/\\/g, "/");
+  const rel = `${path.basename(PAGES[lang])}/${key}`;
   const { meta, body } = parseFrontMatter(fs.readFileSync(file, "utf8"), rel);
-  const url = urlFor(rel);
+  const url = urlFor(key);
   const layout = meta.layout || "docs";
   if (!LAYOUTS[layout]) warn(`${rel}: unknown layout "${layout}"`);
   if (!meta.title) warn(`${rel}: missing title`);
@@ -100,7 +107,9 @@ const pages = walk(PAGES).map((file) => {
   const tab = meta.tab || (tabOf(navUrl) || {}).id || (layout === "home" ? "" : "overview");
   if (tab && !TABS.some((t) => t.id === tab)) warn(`${rel}: unknown tab "${tab}"`);
   return {
-    src: rel.replace(/\\/g, "/"),
+    src: rel,
+    key,
+    lang,
     url,
     navUrl,
     layout,
@@ -119,12 +128,30 @@ const pages = walk(PAGES).map((file) => {
   };
 });
 
-const byUrl = new Map(pages.map((p) => [normUrl(p.url), p]));
+const pages = LANGS.flatMap(loadPages);
+const byUrl = new Map(pages.filter((p) => p.lang === "zh").map((p) => [normUrl(p.url), p]));
+const enByUrl = new Map(pages.filter((p) => p.lang === "en").map((p) => [normUrl(p.url), p]));
+const headingIds = (p) => [...p.rawBody.matchAll(/<h[234]\b[^>]*\bid="([^"]+)"/g)].map((m) => m[1]);
+for (const [url, zh] of byUrl) {
+  const en = enByUrl.get(url);
+  if (!en) { warn(`${zh.src}: no English version (pages-en/${zh.key})`); continue; }
+  const a = headingIds(zh).join(" ");
+  const b = headingIds(en).join(" ");
+  if (a !== b) warn(`${zh.key}: heading ids differ between languages\n      zh: ${a}\n      en: ${b}`);
+}
+for (const [url, en] of enByUrl) {
+  if (!byUrl.has(url)) warn(`${en.src}: no Chinese version`);
+  const visible = en.rawBody.replace(/<(script|style)[\s\S]*?<\/\1>|<!--[\s\S]*?-->/g, "");
+  const han = (en.title + en.description + visible).match(/[^\n]{0,20}[\u3400-\u9fff][^\n]{0,20}/);
+  if (han) warn(`${en.src}: Chinese text left in the English page: ${han[0].trim()}`);
+}
 
 // ── render ──────────────────────────────────────────────────────────────
-const searchIndex = [];
+const searchIndexes = { zh: [], en: [] };
 const written = [];
 for (const page of pages) {
+  setLang(page.lang);
+  page.hasAlt = (page.lang === "zh" ? enByUrl : byUrl).has(normUrl(page.url));
   let toc = [];
   let text = "";
   if (page.transform) {
@@ -149,30 +176,44 @@ for (const page of pages) {
     }
   }
 
-  const html = LAYOUTS[page.layout](page);
-  const out = path.join(API_ROOT, page.url.replace(/^\/api\/?/, ""), "index.html");
-  fs.mkdirSync(path.dirname(out), { recursive: true });
-  fs.writeFileSync(out, html, "utf8");
+  let html = LAYOUTS[page.layout](page);
+  if (page.lang === "en") html = localizeLinks(html, (u) => enByUrl.has(normUrl(u)));
+  const publicUrl = page.lang === "en" ? enUrl(page.url) : page.url;
+  const out = path.join(API_ROOT, publicUrl.replace(/^\/api\/?/, ""), "index.html");
+  if (!DRY) {
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, html, "utf8");
+  }
   written.push(path.relative(API_ROOT, out).replace(/\\/g, "/"));
 
   if (page.search) {
-    searchIndex.push({
+    searchIndexes[page.lang].push({
       t: page.title,
-      u: page.url,
-      s: tab ? tab.label : "",
+      u: publicUrl,
+      s: tab ? nav(tab.label) : "",
       d: page.description,
       h: toc.map((h) => [h.id, h.text]),
       x: text.slice(0, 600),
     });
   }
 }
-for (const e of EXTRA_SEARCH) searchIndex.push({ t: e.title, u: e.url, s: "", d: "", h: [], x: e.text });
+for (const lang of LANGS) {
+  setLang(lang);
+  for (const e of EXTRA_SEARCH) searchIndexes[lang].push({ t: nav(e.title), u: e.url, s: "", d: "", h: [], x: lang === "en" ? e.textEn : e.text });
+}
+for (const label of missingNavLabels()) warn(`nav/en.mjs: no English for "${label}"`);
 
-fs.mkdirSync(path.join(API_ROOT, "assets"), { recursive: true });
-fs.writeFileSync(path.join(API_ROOT, "assets", "search-index.json"), JSON.stringify(searchIndex), "utf8");
+if (!DRY) {
+  fs.mkdirSync(path.join(API_ROOT, "assets"), { recursive: true });
+  fs.writeFileSync(path.join(API_ROOT, "assets", "search-index.json"), JSON.stringify(searchIndexes.zh), "utf8");
+  fs.writeFileSync(path.join(API_ROOT, "assets", "search-index.en.json"), JSON.stringify(searchIndexes.en), "utf8");
+  // English pages for crawlers; the Chinese ones are listed in /sitemap.xml. Both files are named in robots.txt.
+  const urls = pages.filter((p) => p.lang === "en" && p.key !== "docs/models/detail.html").map((p) => `  <url><loc>https://www.nexusvai.xyz${enUrl(p.url)}</loc></url>`);
+  fs.writeFileSync(path.join(API_ROOT, "sitemap-en.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`, "utf8");
+}
 
 // ── remove pages this script generated earlier but no longer produces (--clean only) ──
-if (CLEAN) {
+if (CLEAN && !DRY) {
   const stale = [];
   (function scan(dir) {
     for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -190,7 +231,7 @@ if (CLEAN) {
     console.log(`removed stale ${path.relative(API_ROOT, abs)}`);
   }
 }
-fs.writeFileSync(MANIFEST, JSON.stringify(written.sort(), null, 1), "utf8");
+if (!DRY) fs.writeFileSync(MANIFEST, JSON.stringify(written.sort(), null, 1), "utf8");
 
 // ── link checks ─────────────────────────────────────────────────────────
 const BUILT_ELSEWHERE = [/^\/api\/console(\/|$)/, /^\/api\/contact(\/|$)/, /^\/api\/models(\/|$)/, /^\/api\/assets\//];
@@ -208,7 +249,7 @@ for (const page of pages) {
   for (const m of page.rawBody.matchAll(/href="(\/api\/[^"#?]*)/g)) if (!exists(m[1])) warn(`${page.src}: link to missing page ${m[1]}`);
 }
 
-console.log(`built ${written.length} pages, search index ${searchIndex.length} entries`);
+console.log(`${DRY ? "checked" : "built"} ${written.length} pages, search index ${searchIndexes.zh.length} zh / ${searchIndexes.en.length} en entries`);
 if (warnings.length) {
   console.log(`\n${warnings.length} warning(s):`);
   for (const w of warnings) console.log(`  - ${w}`);

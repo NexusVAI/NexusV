@@ -1,0 +1,106 @@
+---
+title: Citation formatting
+description: Give sources stable IDs and turn citations in a model’s answer into links readers can check.
+tab: models
+lead: false
+css: /api/assets/oai/markdown.css, /api/assets/oai/select.css, /api/assets/oai/segmented.css, /api/assets/model-guides/widgets/gallery.css
+js: /api/assets/model-guide.js
+---
+<p>Ask the model to cite an ID next to each claim. Your application looks up that ID in the sources you sent and links the answer to the original passage.</p>
+
+<h2 id="overview">Plan the citation</h2>
+<p>Suppose a reader asks, “Can I work remotely four days a week?” Link the answer to the approval rule: “Yes, with your manager’s approval. [Handbook, line 2]”</p>
+
+<h2 id="choose-citable-units">Choose what readers can open</h2>
+<div class="table-wrapper md:max-w-5xl mx-auto overflow-x-auto"><table class="w-full">
+<thead><tr><th>Unit</th><th>Use it when</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td>Document</td><td>The reader needs the original source.</td><td>Employee handbook</td></tr>
+<tr><td>Passage</td><td>A paragraph contains the complete rule.</td><td>Remote work policy</td></tr>
+<tr><td>Line range</td><td>The reader needs the exact wording.</td><td><code>L1-L2</code> in a numbered passage</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="represent-citable-material">Label each source</h2>
+<p>Assign an ID to each passage. Store its title, URL, and version in your application. Include the ID and text in the request. Number the lines if you want to highlight a range.</p>
+<pre data-lang="text" data-title="Source">ID: turn0file1
+Title: Employee handbook
+[L1] Employees may work remotely up to three days a week.
+[L2] Additional days require a manager’s approval.</pre>
+
+<h2 id="define-citation-format">Define a citation format</h2>
+<p>Choose a marker that your prompt and parser both use. This example uses three Unicode characters, shown as escapes so you can read them.</p>
+<div class="table-wrapper md:max-w-5xl mx-auto overflow-x-auto"><table class="w-full">
+<thead><tr><th>Character</th><th>Name</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>\ue200</code></td><td><code>CITATION_START</code></td><td>Start a marker.</td></tr>
+<tr><td><code>\ue202</code></td><td><code>CITATION_DELIMITER</code></td><td>Separate fields.</td></tr>
+<tr><td><code>\ue201</code></td><td><code>CITATION_STOP</code></td><td>End a marker.</td></tr>
+</tbody>
+</table></div>
+<h3 id="template">Template</h3>
+<p>Start with <code>cite</code>, then add one or more source IDs. The optional last field is a locator, such as <code>L2</code> or <code>L1-L2</code>.</p>
+<pre data-lang="text" data-title="Marker">\ue200cite\ue202<source_id>\ue202<locator>\ue201</pre>
+<h3 id="example">Examples</h3>
+<pre data-lang="text" data-title="One source, a line range, and two sources">\ue200cite\ue202turn0file1\ue201
+\ue200cite\ue202turn0file1\ue202L1-L2\ue201
+\ue200cite\ue202turn0file1\ue202turn1file0\ue201</pre>
+
+<h2 id="write-effective-citation-instructions">Tell the model when to cite</h2>
+<p>Include an example of the marker in your instructions. In this Python string, the escapes become actual characters before you send the request.</p>
+<pre data-lang="python" data-title="Citation instructions">instructions = """Answer only from the supplied passages.
+After each supported sentence, add a marker like \ue200cite\ue202turn0file1\ue202L2\ue201.
+Use only IDs and lines from the passages. Cite each source that supports the claim.
+If sources disagree, explain the difference and cite both.
+If you can't find the answer, say what's missing."""</pre>
+
+<h2 id="parse-citations">Parse and verify the answer</h2>
+<p>Extract the IDs and offsets before you change the text. These examples skip markers that contain an unknown ID. Reserve IDs like <code>L2</code> for line references.</p>
+<details class="guide-disclosure" open><summary>Parser examples</summary>
+<code-tabs title="Extract citations">
+<pre data-lang="python" data-label="Python">import re
+
+marker = re.compile(r"\ue200cite\ue202([^\ue200\ue201]+)\ue201")
+
+def extract_citations(text, sources):
+    for match in marker.finditer(text):
+        ids = match[1].split("\ue202")
+        locator = ids.pop() if re.fullmatch(r"L\d+(?:-L\d+)?", ids[-1]) else None
+        if ids and all(key in sources for key in ids):
+            yield {"raw": match[0], "family": "cite",
+                   "source_ids": ids, "locator": locator,
+                   "start": match.start(), "end": match.end()}</pre>
+<pre data-lang="javascript" data-label="JavaScript">const marker = /\ue200cite\ue202([^\ue200\ue201]+)\ue201/g;
+
+function* extractCitations(text, sources) {
+  for (const match of text.matchAll(marker)) {
+    const ids = match[1].split("\ue202");
+    const locator = /^L\d+(?:-L\d+)?$/.test(ids.at(-1)) ? ids.pop() : null;
+    if (ids.length && ids.every(id => sources.has(id))) {
+      yield { raw: match[0], family: "cite", source_ids: ids, locator,
+        start: match.index, end: match.index + match[0].length };
+    }
+  }
+}</pre>
+</code-tabs>
+</details>
+<p>Pass a set of supplied IDs as <code>sources</code>. Check that each range exists and the passage supports the claim. Replace markers with links from the end of the text backward to preserve offsets.</p>
+
+<h2 id="examples">Examples by source type</h2>
+<h3 id="format-citations-for-retrieved-tool-context">Results from a search tool</h3>
+<h4 id="define-citable-units">Number the results</h4>
+<p>Increment <code>turnN</code> once per tool call. The first call might return <code>turn0file0</code> and <code>turn0file1</code>. The next starts at <code>turn1file0</code>.</p>
+<h4 id="write-prompt-instructions">Request a line reference</h4>
+<pre data-lang="text" data-title="Prompt">Use the handbook returned by the search tool.
+Cite the line that says who can approve an extra remote day.</pre>
+<pre data-lang="text" data-title="Sample answer">Your manager can approve an extra day. \ue200cite\ue202turn0file1\ue202L2\ue201</pre>
+<h3 id="format-citations-for-injected-context">Passages in the prompt</h3>
+<h4 id="define-citable-units-1">Label a passage</h4>
+<pre data-lang="xml" data-title="Context"><BLOCK id="block5">Additional remote days require a manager’s approval.</BLOCK></pre>
+<h4 id="write-prompt-instructions-1">Request the block ID</h4>
+<pre data-lang="text" data-title="Prompt">Who approves additional remote days? Cite the supporting BLOCK by its id.</pre>
+<pre data-lang="text" data-title="Sample answer">Your manager approves them. \ue200cite\ue202block5\ue201</pre>
+<cards>
+<card href="/api/docs/guides/responses/#tools" title="Function tools">Let the model request a search in your application.</card>
+<card href="/api/docs/guides/prompt-engineering/" title="Prompt engineering" icon="cube">Test answers with missing or conflicting evidence.</card>
+</cards>

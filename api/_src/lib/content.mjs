@@ -3,6 +3,7 @@
 import { esc, parseAttrs, stripTags } from "./util.mjs";
 import { highlight, canonicalLang, LANG_LABEL } from "./highlight.mjs";
 import { ICON } from "./icons.mjs";
+import { tr } from "./lang.mjs";
 
 const HEADING_ANCHOR_CLS =
   "shrink-0 self-center inline-flex items-center justify-center rounded-md p-0.5 opacity-0 transition-colors transition-opacity duration-200 ease-out text-info hover:text-info focus-visible:opacity-100 group-focus-within:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-300 group-hover:opacity-100 dark:focus-visible:outline-gray-600 motion-reduce:transition-none relative -top-0.5";
@@ -12,7 +13,9 @@ const CALLOUT_COLOR = { info: "primary", note: "primary", tip: "success", succes
 function langLabel(lang, label) {
   if (label) return label;
   const l = String(lang || "").toLowerCase();
-  return LANG_LABEL[l] || (l ? l.toUpperCase() : "代码");
+  if (l === "text" || l === "plaintext") return tr("文本", "Text");
+  if (l === "console") return tr("终端", "Terminal");
+  return LANG_LABEL[l] || (l ? l.toUpperCase() : tr("代码", "Code"));
 }
 
 function renderPane(p, hidden) {
@@ -31,14 +34,14 @@ export function renderCodeSample(panes, title) {
       ? `<div class="exclude-from-copy api-code-lang"><span class="_SelectControl_x887o_1" data-variant="ghost" data-size="sm" data-selected="true" aria-hidden="true">` +
         `<span class="_TriggerText_x887o_510"><span data-code-lang-label>${esc(panes[0].label)}</span></span>` +
         `<div class="_IndicatorWrapper_x887o_520">${ICON.selectChevrons()}</div></span>` +
-        `<select data-code-lang-select aria-label="选择代码语言">${panes
+        `<select data-code-lang-select aria-label="${tr("选择代码语言", "Select a language")}">${panes
           .map((p) => `<option value="${esc(p.key)}">${esc(p.label)}</option>`)
           .join("")}</select></div>`
       : "";
   return (
     `<div class="code-sample not-prose _root_1czwd_2" data-code-sample>` +
     `<div class="_header_1czwd_34"><div class="_title_1czwd_42 body-small">${esc(head)}</div>${select}` +
-    `<button type="button" class="_Button_6dmow_1 _copyButton_1czwd_168" data-color="primary" data-variant="ghost" data-size="sm" data-gutter-size="xs" data-icon-size="sm" aria-label="复制代码" data-copy-code>` +
+    `<button type="button" class="_Button_6dmow_1 _copyButton_1czwd_168" data-color="primary" data-variant="ghost" data-size="sm" data-gutter-size="xs" data-icon-size="sm" aria-label="${tr("复制代码", "Copy code")}" data-copy-code>` +
     `<span class="_ButtonInner_6dmow_4"><span class="api-copy-icon" data-copy-icon="copy">${ICON.copy()}</span><span class="api-copy-icon" data-copy-icon="check" hidden>${ICON.check()}</span></span></button>` +
     `<span aria-live="polite" class="sr-only" data-copy-status></span></div>` +
     `<div class="_body_1czwd_59 _bodySmall_1czwd_151 _bodyWithHeader_1czwd_139">${panes
@@ -75,7 +78,7 @@ export function renderHeading(level, id, innerHtml) {
   const iconCls = level === 2 ? "h-4 w-4" : level === 3 ? "h-3.5 w-3.5" : "h-2.5 w-2.5";
   return (
     `<h${level} id="${esc(id)}" class="group flex items-center ${gap} mt-7 mb-2 scroll-mt-[110px]"><span class="min-w-0">${innerHtml.trim()}</span>` +
-    `<button type="button" class="${HEADING_ANCHOR_CLS}" data-anchor-id="${esc(id)}" aria-label="复制「${esc(text)}」的链接" title="复制链接">${ICON.link(iconCls)}</button></h${level}>`
+    `<button type="button" class="${HEADING_ANCHOR_CLS}" data-anchor-id="${esc(id)}" aria-label="${tr(`复制「${esc(text)}」的链接`, `Copy link to ${esc(text)}`)}" title="${tr("复制链接", "Copy link")}">${ICON.link(iconCls)}</button></h${level}>`
   );
 }
 
@@ -108,7 +111,7 @@ export function transformContent(src, file) {
   html = html.replace(/\u0000CODE(\d+)\u0000/g, (_, i) => renderCodeSample([code[Number(i)]], code[Number(i)].title));
 
   // Imported samples already include the copy button's markup.
-  html = html.replaceAll('<button aria-label="Copy code"', '<button aria-label="复制代码"');
+  html = html.replaceAll('<button aria-label="Copy code"', `<button aria-label="${tr("复制代码", "Copy code")}"`);
 
   // 4) callouts / cards / tables
   html = html.replace(/<callout\b([^>]*)>([\s\S]*?)<\/callout>/g, (_, attrSrc, inner) => {
