@@ -89,7 +89,8 @@
 <tr><td>404</td><td>无（<code>null</code>）</td><td>端点不存在，例如 <code>/v1/embeddings</code>。</td></tr>
 <tr><td>413</td><td><code>payload_too_large</code></td><td>完整 JSON 请求体按 UTF-8 编码后超过 64 MiB（67108864 字节）。请缩短历史、精简工具输出或移除不必要的内联图片和音频后再发。</td></tr>
 <tr><td>422</td><td><code>content_review_blocked</code></td><td>Claude 新对话的首条消息未通过 NexusVAI 预审，请求未转发，不扣费。不要原样重试。是否计次取决于模型和账号资格，见<a href="/api/docs/guides/content-safety/#account-actions">累计拦截的处理</a>。</td></tr>
-<tr><td>422</td><td><code>content_review_text_required</code></td><td>Claude 新对话的首条消息只有图片或文件、没有文字。补充一句文字说明后重新发送，不计次。</td></tr>
+<tr><td>422</td><td><code>content_review_text_required</code></td><td>Claude 新对话的首条消息只有文件，或没有可审核的内容。补充一句文字说明后重新发送，不计次。</td></tr>
+<tr><td>422</td><td><code>content_review_image_blocked</code></td><td>Claude 新对话的首条消息只有图片，且图中文字未通过预审。请求未转发，不扣费、不计次。更换图片后重新发送。</td></tr>
 <tr><td>451</td><td><code>content_filter</code></td><td>请求内容触发了模型的安全审查。不要原样重试，重复触发会导致账号受限。见<a href="/api/docs/guides/content-safety/">内容安全与审核机制</a>。</td></tr>
 </tbody>
 </table></div>
@@ -185,7 +186,7 @@
 <ul>
 <li>响应带 <code>Retry-After</code> 时，按其取值（秒）等待后重试。</li>
 <li>对允许重试且没有 <code>Retry-After</code> 的 429 与 5xx，使用指数退避，并加入随机抖动。<code>503 content_review_unavailable</code> 会明确要求 SDK 不自动重试；由应用稍后再试。</li>
-<li>不要重试不可重试的错误：<code>402 insufficient_balance</code>、<code>429 request_too_large</code>、<code>429 free_plan_exhausted</code>、<code>429 key_token_quota_exhausted</code>、<code>429 key_request_quota_exhausted</code>、<code>422 content_review_blocked</code>、<code>422 content_review_text_required</code>。它们的响应都带 <code>x-should-retry: false</code>，官方 OpenAI 与 Anthropic SDK 读到这个响应头就不会自动重试。</li>
+<li>不要重试不可重试的错误：<code>402 insufficient_balance</code>、<code>429 request_too_large</code>、<code>429 free_plan_exhausted</code>、<code>429 key_token_quota_exhausted</code>、<code>429 key_request_quota_exhausted</code>、<code>422 content_review_blocked</code>、<code>422 content_review_image_blocked</code>、<code>422 content_review_text_required</code>。它们的响应都带 <code>x-should-retry: false</code>，官方 OpenAI 与 Anthropic SDK 读到这个响应头就不会自动重试。</li>
 <li>其他 4xx 说明请求本身有问题，修正后再发。</li>
 </ul>
 
