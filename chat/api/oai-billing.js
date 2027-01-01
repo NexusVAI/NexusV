@@ -633,13 +633,15 @@
         var face = Number(res && res.face_cny);
         // 2026-09-25：限时加赠由 cancri_card_redeem 在同一事务里发放，结果随 result 带回。
         var bonus = Number(res && res.result && res.result.promo_bonus_cny);
-        // 2026-09-27：每人每天只能参与一次，当天再兑只入主额度，result 带 promo_skipped。
-        var skipped = res && res.result && res.result.promo_skipped === "daily_limit";
+        // 次数用完时只入主额度，result 带 promo_skipped：daily_limit 当天用完，campaign_limit 整个活动用完。
+        var skipped = res && res.result && res.result.promo_skipped;
         var bonusText = isFinite(bonus) && bonus > 0
-          ? pick("，" + (res.result.promo_name || "活动") + "另加赠 " + fmtCny(bonus), " Bonus: " + fmtCny(bonus) + ".")
-          : skipped
-            ? pick("（今日加赠已达上限）", " You've already received today's bonus.")
-            : "";
+          ? pick("，" + (res.result.promo_name || "活动加赠") + " " + fmtCny(bonus) + " 已同时到账", " Bonus added: " + fmtCny(bonus) + ".")
+          : skipped === "daily_limit"
+            ? pick("（今日加赠次数已用完）", " You've reached today's bonus limit.")
+            : skipped === "campaign_limit"
+              ? pick("（本次活动加赠次数已用完）", " You've used all your bonuses for this offer.")
+              : "";
         var credited = isFinite(face) && face > 0
           ? pick("兑换成功，" + fmtCny(face) + " 已进入 API 额度余额", "Added " + fmtCny(face) + " to your API balance.")
           : pick("兑换成功，额度已到账", "Card redeemed. Credit added.");

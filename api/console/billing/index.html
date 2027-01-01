@@ -2,7 +2,7 @@
  Page saved with SingleFile 
  url: ./keys.html 
  saved date: Sun Jun 21 2026 20:32:42 GMT+0800 (GMT+08:00)
---><head><meta charset="utf-8"><script src="/js/site-lang.js?v=20261231-i18n"></script><script src="/chat/api/console-i18n.js?v=20261231-i18n"></script><script src="/js/clean-url.js"></script><style>body{transition:opacity ease-in 0.2s}</style>
+--><head><meta charset="utf-8"><script src="/js/site-lang.js?v=20261231-i18n"></script><script src="/chat/api/console-i18n.js?v=20270101-newyear"></script><script src="/js/clean-url.js"></script><style>body{transition:opacity ease-in 0.2s}</style>
         
         
         <link rel="icon" href="/favicon.ico" sizes="48x48" />
@@ -206,17 +206,26 @@
 .redeem-msg[data-s="err"]{color:var(--red-600,#ba2623)}
 .redeem-msg[data-s="ok"]{color:var(--green-600,#008635)}
 .redeem-msg[data-s="warn"]{color:var(--color-text-secondary)}
-.redeem-promo{display:flex;gap:14px;align-items:center;margin-top:16px;padding:14px 16px;border:1px solid #f0c987;border-radius:12px;background:linear-gradient(135deg,#fff8ec,#fff3dd);color:#6b4a12;text-decoration:none}
-.redeem-promo:hover{border-color:#e0a84a}
-.redeem-promo[hidden]{display:none}
-.redeem-promo__icon{flex:none;font-size:26px;line-height:1}
-.redeem-promo__body{flex:1;min-width:0}
-.redeem-promo__title{font-size:14px;font-weight:600;color:#4a3208}
-.redeem-promo__tag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;background:#d9480f;color:#fff;font-size:11px;font-weight:500;vertical-align:1px}
-.redeem-promo__desc{margin-top:4px;font-size:13px;line-height:1.6}
-.redeem-promo__cta{flex:none;font-size:13px;font-weight:600;color:#b45309;white-space:nowrap}
-html.dark .redeem-promo,[data-theme="dark"] .redeem-promo{background:linear-gradient(135deg,#2b2112,#231a0d);border-color:#6b4a12;color:#e9d3a8}
-html.dark .redeem-promo__title,[data-theme="dark"] .redeem-promo__title{color:#f5e2bb}
+/* 限时加赠：兑换页的活动卡片 + API 额度页的一行提示，到 data-promo-until 一起隐藏 */
+.redeem-promo{margin-top:24px;border:1px solid var(--color-border-primary-surface,rgba(128,128,128,.25));border-radius:12px;color:var(--color-text);overflow:hidden}
+.redeem-promo[hidden],.promo-note[hidden]{display:none}
+.redeem-promo__head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px}
+.redeem-promo__title{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;line-height:20px;color:var(--color-text-emphasis)}
+.redeem-promo__tag{padding:0 8px;border-radius:999px;background:var(--green-a50,#d9f4e4);color:var(--green-600,#008635);font-size:12px;font-weight:600;line-height:20px;white-space:nowrap}
+html.dark .redeem-promo__tag,[data-theme="dark"] .redeem-promo__tag{color:#5fd38d}
+.redeem-promo__desc{margin-top:4px;font-size:13px;line-height:20px;color:var(--color-text-secondary)}
+.redeem-promo__head .lkCln{flex:none}
+.redeem-promo__tiers{display:grid;grid-template-columns:repeat(3,1fr);border:solid var(--color-border-primary-surface,rgba(128,128,128,.25));border-width:1px 0}
+.redeem-promo__tier{padding:16px 20px}
+.redeem-promo__tier+.redeem-promo__tier{border-left:1px solid var(--color-border-primary-surface,rgba(128,128,128,.25))}
+.redeem-promo__card{font-size:13px;line-height:20px;color:var(--color-text-secondary)}
+.redeem-promo__bonus{margin-top:2px;font-size:20px;font-weight:600;line-height:28px;letter-spacing:var(--font-tracking-tight);color:var(--color-text-emphasis)}
+.redeem-promo__terms{display:grid;grid-template-columns:max-content 1fr;gap:6px 24px;margin:0;padding:16px 20px;font-size:13px;line-height:20px}
+.redeem-promo__terms dt{color:var(--color-text-secondary)}
+.redeem-promo__terms dd{margin:0}
+.promo-note{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:13px;line-height:20px;color:var(--color-text-secondary)}
+.promo-note a{color:var(--color-text-emphasis);font-weight:500;text-decoration:underline;text-underline-offset:3px}
+@media (max-width:640px){.redeem-promo__head{flex-direction:column;align-items:flex-start;padding:16px}.redeem-promo__tier{padding:12px 16px}.redeem-promo__terms{gap:6px 16px;padding:16px}}
 </style>
 <div class="zN58v"><div class="qmuXe"><div class="MGXR7">账单</div><div class="JfaJ8"><div class="flex"><div role="group" dir="ltr" class="r2DuD NDzF0" data-block="false" data-tab-switcher aria-label="Navigation tabs" tabindex="0" style="outline:none"><div class="PXVXS" data-tab-switcher-thumb id="bp-tab-thumb" style="width:60px;transform:translateX(2px);transition:width var(--segmented-control-transition-duration) var(--cubic-enter),transform var(--segmented-control-transition-duration) var(--cubic-enter)"></div><button type="button" id="bp-tab-api" data-state="on" role="radio" aria-checked="true" class="nCgbF" tabindex="-1"><span class="RZnns" aria-hidden="true">API 额度</span><span class="k-Psc">API 额度</span></button><button type="button" id="bp-tab-plan" data-state="off" role="radio" aria-checked="false" class="nCgbF" tabindex="-1"><span class="RZnns" aria-hidden="true">套餐</span><span class="k-Psc">套餐</span></button><button type="button" id="bp-tab-bills" data-state="off" role="radio" aria-checked="false" class="nCgbF" tabindex="-1"><span class="RZnns" aria-hidden="true">账单记录</span><span class="k-Psc">账单记录</span></button><button type="button" id="bp-tab-redeem" data-state="off" role="radio" aria-checked="false" class="nCgbF" tabindex="-1"><span class="RZnns" aria-hidden="true">兑换码</span><span class="k-Psc">兑换码</span></button></div></div></div></div><div class="oNUrP"><div class="qU2tu" style="--page-content-wrapper-max-width:900px">
 <div id="bp-panel-plan">
@@ -273,6 +282,7 @@ html.dark .redeem-promo__title,[data-theme="dark"] .redeem-promo__title{color:#f
 <a href="/api/console/billing/#redeem" class="lkCln" data-color="secondary" data-variant="solid" data-size="md"><span class="NBPKZ">兑换卡密</span></a>
 <a href="/api/console/usage/" class="lkCln" data-color="secondary" data-variant="solid" data-size="md"><span class="NBPKZ">查看用量</span></a>
 </div>
+<div class="promo-note" data-promo-until="2027-01-04T00:00:00+08:00"><span class="redeem-promo__tag">元旦加赠</span><span>1 月 3 日 24:00 前兑换充值卡，单张最高加赠 ¥12。</span><a href="/api/console/billing/#redeem">查看活动</a></div>
 <div id="convert-card" hidden></div>
 <div class="az2qq" data-variant="outline" data-color="primary" data-actions-placement="end"><div class="rlGOC"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path d="M13 12a1 1 0 1 0-2 0v4a1 1 0 1 0 2 0v-4Zm-1-2.5A1.25 1.25 0 1 0 12 7a1.25 1.25 0 0 0 0 2.5Z"></path><path fill-rule="evenodd" d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2ZM4 12a8 8 0 1 1 16 0 8 8 0 0 1-16 0Z" clip-rule="evenodd"></path></svg></div><div class="nCOFE"><div class="QoPCW"><div class="VZYeX"><strong>注意：</strong>API 额度仅用于开放平台 API（cancri_sk_）按量计费，与套餐分开计费。</div></div></div></div>
 </div>
@@ -302,16 +312,28 @@ html.dark .redeem-promo__title,[data-theme="dark"] .redeem-promo__title{color:#f
 </div>
 <div class="redeem-msg" id="redeem-msg"></div>
 <div class="az2qq" data-variant="outline" data-color="primary" data-actions-placement="end" style="margin-top:16px"><div class="rlGOC"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path d="M13 12a1 1 0 1 0-2 0v4a1 1 0 1 0 2 0v-4Zm-1-2.5A1.25 1.25 0 1 0 12 7a1.25 1.25 0 0 0 0 2.5Z"></path><path fill-rule="evenodd" d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2ZM4 12a8 8 0 1 1 16 0 8 8 0 0 1-16 0Z" clip-rule="evenodd"></path></svg></div><div class="nCOFE"><div class="QoPCW"><div class="VZYeX">卡密不区分大小写，可省略横线和空格。每张卡只能兑换一次，立即到账。服务暂不可用或尝试过于频繁时，请稍后重试。卡密无效、已作废或已被其他账号兑换时，请核对卡密或联系客服。</div></div></div></div>
-<!-- 2026-09-25 小长假加赠。发放逻辑在 DB（cancri_card_redeem + model_config_kv['card_bonus_promo']），
+<!-- 2027-01-01 元旦加赠。发放逻辑在 DB（cancri_card_redeem + model_config_kv['card_bonus_promo']），
      这张卡片只是展示；data-promo-until 过后由 oai-billing.js 隐藏。改档位两边一起改。 -->
-<a class="redeem-promo" data-promo-until="2026-10-08T00:00:00+08:00" href="https://wzyp.cn/shop/2ZSEX6O0" target="_blank" rel="noopener">
-<span class="redeem-promo__icon" aria-hidden="true">🥮</span>
-<span class="redeem-promo__body">
-<span class="redeem-promo__title">小长假加赠<span class="redeem-promo__tag">限时</span></span>
-<span class="redeem-promo__desc" style="display:block">充值 ¥5 / ¥10 / ¥50 / ¥100，分别加赠 ¥1 / ¥2 / ¥12 / ¥30。每个账号每天（北京时间）首张符合条件的卡自动加赠。¥1 卡不参与、不占次数。（2026-09-25 — 2026-10-07）</span>
-</span>
-<span class="redeem-promo__cta">去买卡 →</span>
-</a>
+<section class="redeem-promo" data-promo-until="2027-01-04T00:00:00+08:00" aria-labelledby="redeem-promo-title">
+<div class="redeem-promo__head">
+<div>
+<div class="redeem-promo__title"><span id="redeem-promo-title">元旦加赠</span><span class="redeem-promo__tag">限时</span></div>
+<div class="redeem-promo__desc">兑换指定面额的充值卡，加赠额度自动到账。</div>
+</div>
+<a href="https://wzyp.cn/shop/2ZSEX6O0" target="_blank" rel="noopener" class="lkCln" data-color="secondary" data-variant="solid" data-size="md"><span class="NBPKZ">购买充值卡</span></a>
+</div>
+<div class="redeem-promo__tiers">
+<div class="redeem-promo__tier"><div class="redeem-promo__card">¥10 充值卡</div><div class="redeem-promo__bonus">加赠 ¥1</div></div>
+<div class="redeem-promo__tier"><div class="redeem-promo__card">¥50 充值卡</div><div class="redeem-promo__bonus">加赠 ¥6</div></div>
+<div class="redeem-promo__tier"><div class="redeem-promo__card">¥100 充值卡</div><div class="redeem-promo__bonus">加赠 ¥12</div></div>
+</div>
+<dl class="redeem-promo__terms">
+<dt>兑换截止</dt><dd>2027 年 1 月 3 日 24:00（北京时间）</dd>
+<dt>加赠次数</dt><dd>每个账号每天最多 3 次，活动期间最多 6 次</dd>
+<dt>适用范围</dt><dd>仅限以上三种充值卡。其他卡密不参与，也不占次数</dd>
+<dt>限速档位</dt><dd>加赠额度不计入累计充值</dd>
+</dl>
+</section>
 <div class="billing-footer-nav">
 <a href="https://wzyp.cn/shop/2ZSEX6O0" target="_blank" rel="noopener"><div class="icon-item"><div class="icon-item-icon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M2 7a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7Zm2 4v6a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6H4Zm16-2H4V7a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2Zm-6 6a1 1 0 0 1 1-1h2a1 1 0 1 1 0 2h-2a1 1 0 0 1-1-1Z" clip-rule="evenodd"></path></svg></div><div class="icon-item-right"><div class="icon-item-title"><div class="icon-item-title text-base">去买卡</div><div class="pointer"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M9.293 7.293a1 1 0 0 1 1.414 0l4 4a1 1 0 0 1 0 1.414l-4 4a1 1 0 0 1-1.414-1.414L12.586 12 9.293 8.707a1 1 0 0 1 0-1.414Z" clip-rule="evenodd"></path></svg></div></div><div class="icon-item-desc text-sm">充值卡 ¥1 - ¥100 · 套餐卡 Go / Plus / Pro</div></div></div></a>
 <a href="/api/console/billing/#bills"><div class="icon-item"><div class="icon-item-icon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M7 2a3 3 0 0 0-3 3v14a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V8.828a3 3 0 0 0-.879-2.12l-3.828-3.83A3 3 0 0 0 13.172 2H7Zm5 2H7a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-9h-3a3 3 0 0 1-3-3V4Zm5.586 4L14 5.414V7a1 1 0 0 0 1 1h1.586Z" clip-rule="evenodd"></path></svg></div><div class="icon-item-right"><div class="icon-item-title"><div class="icon-item-title text-base">账单记录</div><div class="pointer"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M9.293 7.293a1 1 0 0 1 1.414 0l4 4a1 1 0 0 1 0 1.414l-4 4a1 1 0 0 1-1.414-1.414L12.586 12 9.293 8.707a1 1 0 0 1 0-1.414Z" clip-rule="evenodd"></path></svg></div></div><div class="icon-item-desc text-sm">查看历史订单与审核状态</div></div></div></a>
@@ -340,6 +362,6 @@ html.dark .redeem-promo__title,[data-theme="dark"] .redeem-promo__title{color:#f
 <script src="/chat/api/oai-community.js?v=20261231-i18n" defer></script>
 <script src="/api/assets/holiday/christmas-snow.js?v=20261231-i18n" defer></script>
 <script src="/api/assets/holiday/holiday-gift.js?v=20261231-i18n" defer></script>
-<script src="/chat/api/oai-billing.js?v=20261231-i18n"></script>
+<script src="/chat/api/oai-billing.js?v=20270101-newyear"></script>
 
 </body></html>
