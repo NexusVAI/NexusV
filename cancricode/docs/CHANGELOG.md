@@ -220,3 +220,4 @@
 - 2026-12-27：下载直链统一改为 `dl.nexusvai.xyz/cancri-code/3.7.7/Cancri-Code_3.7.7_x64-setup.exe`（3 处；客户端 `cancri-code` tauri 版本 3.7.7，CDN 回拉 sha256 与本地构建一致）。
 - 2026-12-28：下载直链统一改为 `dl.nexusvai.xyz/cancri-code/3.7.8/Cancri-Code_3.7.8_x64-setup.exe`（3 处；客户端 `cancri-code` tauri 版本 3.7.8，CDN 回拉 sha256 与本地构建一致）。
 - 2026-12-28 将三处 Windows 下载链接更新至 [Cancri Code 3.7.9](https://dl.nexusvai.xyz/cancri-code/3.7.9/Cancri-Code_3.7.9_x64-setup.exe)。
+- 2027-01-02：macOS 下载卡启用，链接为 `dl.nexusvai.xyz/cancri-code/3.7.11/Cancri-Code_3.7.11_aarch64.dmg`（Apple 芯片、macOS 13.5+；FAQ 同步更新）；Windows 下载直链统一改为 3.7.11（3 处）。

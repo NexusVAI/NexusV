@@ -22,7 +22,11 @@
     // runOnboardingAction 的 'open-cancri-code' 分支与 openCancriCodeDownload() 都保留着没删。
     var ONBOARDING_TASK_IDS = ['importMemory', 'community'];
     var COMMUNITY_URL = 'https://qm.qq.com/q/RNgltzNsSQ';
-    var CANCRI_CODE_URL = 'https://dl.nexusvai.xyz/cancri-code/3.7.9/Cancri-Code_3.7.9_x64-setup.exe';
+    // Mac 去下载页而不是直链：页面上写明了只支持 Apple 芯片，以及首次打开被系统拦下时怎么放行。
+    // iPadOS 的 platform 也是 MacIntel，用触点数排除。
+    var IS_MAC = /Mac/.test(navigator.platform) && !(navigator.maxTouchPoints > 1);
+    var CANCRI_CODE_URL = IS_MAC ? '/cancricode/#downloads' : 'https://dl.nexusvai.xyz/cancri-code/3.7.11/Cancri-Code_3.7.11_x64-setup.exe';
+    window.CANCRI_CODE_URL = CANCRI_CODE_URL;
     var SERVICE_STATUS_URL = 'https://nexusvai.github.io/ChatAI-status/status.html';
     var MEMORY_IMPORT_TEXT_LIMIT = 12000;
     var memoryImportCandidates = [];
@@ -1539,6 +1543,7 @@
             statusNav.setAttribute('href', SERVICE_STATUS_URL);
         }
         var accountDownload = document.getElementById('accountDownloadBtn');
+        if (accountDownload) accountDownload.href = CANCRI_CODE_URL;
         if (accountDownload) {
             accountDownload.addEventListener('click', function (e) {
                 // 原内联 onclick="event.stopPropagation()" 被页面 CSP（script-src 无
