@@ -255,6 +255,11 @@ html[data-cancri-theme="dark"] [data-cancri-section="downloads"] .u-grid-desktop
   background: var(--cancri-download-3) !important;
 }
 
+/* apple.svg is solid black: invert it on the dark chip. */
+html[data-cancri-theme="dark"] [data-cancri-section="downloads"] img[src$="apple.svg"] {
+  filter: invert(1);
+}
+
 /* Filled pills already follow --cancri-pill-* tokens; keep disabled muted. */
 html[data-cancri-theme="dark"] [data-cancri-section="downloads"] .btn_main_wrap[style*="pointer-events"],
 html[data-cancri-theme="dark"] [data-cancri-section="downloads"] .btn_main_wrap[style*="pointer-events"] .btn_main_text {
